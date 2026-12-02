@@ -21,6 +21,9 @@ namespace KraftForm.Game
         [Tooltip("Full-screen picture behind the game. Empty = plain Background colour.")]
         public Sprite Backdrop;
 
+        [Header("Board")]
+        public BoardPalette Board = new BoardPalette();
+
         /// <summary>The colour of a role; white when the theme does not list the role.</summary>
         public Color Get(UiRole role)
         {
