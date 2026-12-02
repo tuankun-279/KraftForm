@@ -98,7 +98,8 @@ namespace KraftForm.Game
             var rp = new RenderParams(_material)
             {
                 matProps = block,
-                camera = Camera,
+                // no camera filter: with the URP 2D renderer a camera-filtered RenderMeshInstanced is never drawn
+                // (Unity 6000.0.76, URP 17.0.4); the layer keeps it to the cameras that render that layer
                 layer = Layer,
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = false,
