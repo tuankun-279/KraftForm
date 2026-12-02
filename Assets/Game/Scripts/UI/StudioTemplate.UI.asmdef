@@ -1,0 +1,19 @@
+{
+    "name": "StudioTemplate.UI",
+    "rootNamespace": "StudioTemplate.UI",
+    "references": [
+        "StudioTemplate.Core",
+        "StudioTemplate.Services",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

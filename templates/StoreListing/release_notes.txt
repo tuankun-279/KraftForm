@@ -1,0 +1,6 @@
+Release notes for Play Console (paste each block into its language; max 500 characters each).
+<VERSION_NAME> (version code <VERSION_CODE>), since <PREVIOUS_VERSION>.
+
+<en-US>
+• <TODO: one line per change a player can notice.>
+</en-US>

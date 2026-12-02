@@ -1,0 +1,48 @@
+# Line endings: text files are stored with LF and checked out as the platform likes, except the files below.
+* text=auto
+
+# Unity YAML: merge with Unity's Smart Merge (UnityYAMLMerge). Set it up once per PC, see README "Smart Merge".
+*.unity    text eol=lf merge=unityyamlmerge
+*.prefab   text eol=lf merge=unityyamlmerge
+*.asset    text eol=lf merge=unityyamlmerge
+*.mat      text eol=lf merge=unityyamlmerge
+*.anim     text eol=lf merge=unityyamlmerge
+*.controller text eol=lf merge=unityyamlmerge
+*.overrideController text eol=lf merge=unityyamlmerge
+*.physicMaterial text eol=lf merge=unityyamlmerge
+*.spriteatlas text eol=lf merge=unityyamlmerge
+*.spriteatlasv2 text eol=lf merge=unityyamlmerge
+*.meta     text eol=lf merge=unityyamlmerge
+
+# Code and data
+*.cs       text diff=csharp
+*.asmdef   text eol=lf
+*.asmref   text eol=lf
+*.json     text eol=lf
+*.md       text
+*.uss      text
+*.uxml     text
+*.shader   text
+*.hlsl     text
+*.ps1      text eol=crlf
+*.bat      text eol=crlf
+*.sh       text eol=lf
+*.py       text eol=lf
+
+# Binary assets (no diff, no merge). Git LFS is not used: free GitHub accounts get 1 GB of LFS storage.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.psd  binary
+*.tga  binary
+*.webp binary
+*.ttf  binary
+*.otf  binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.fbx  binary
+*.tgz  binary
+*.zip  binary
+*.aab  binary
+*.apk  binary

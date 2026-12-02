@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cloud Code module GameRanks: CheckIn, SubmitScore and GetTop for the leaderboards (see Ranks.cs).
+    Deployed by `ugs deploy` through ../Deploy/GameRanks.ccmr.
+    A game that must replay or check a run on the server can add its rules (plain C# without UnityEngine) here, for
+    example: <Compile Include="../../../Assets/Game/Scripts/Core/**/*.cs" LinkBase="GameCore" />
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>GameRanks</AssemblyName>
+    <RootNamespace>GameRanks</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Com.Unity.Services.CloudCode.Core" Version="0.0.*" />
+    <PackageReference Include="Com.Unity.Services.CloudCode.Apis" Version="0.0.*" />
+  </ItemGroup>
+
+</Project>

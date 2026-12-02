@@ -1,0 +1,11 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/leaderboards.schema.json",
+  "SortOrder": "desc",
+  "UpdateType": "keepBest",
+  "Name": "Players today",
+  "ResetConfig": {
+    "Start": "<RESET_START_UTC>",
+    "Schedule": "0 17 * * *",
+    "Archive": true
+  }
+}

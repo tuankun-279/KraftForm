@@ -1,0 +1,80 @@
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.utmp/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+# Unity-generated projects sit in the root; Tools/CloudCode/GameRanks has its own csproj and sln that stay in git
+/*.csproj
+/*.sln
+*.unityproj
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Builds
+*.apk
+*.aab
+*.unitypackage
+crashlytics-build.properties
+
+# Local scratch
+/raw_*.png
+/ArtRef/raw*.png
+/_to_delete/
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+.DS_Store
+Thumbs.db
+
+# Firebase packages are too big for git: Tools/GetGooglePackages.ps1 downloads them into GooglePackages/
+GooglePackages/
+# Firebase Android libraries the dependency resolver copies out of those packages
+/Assets/GeneratedLocalRepo/
+/Assets/GeneratedLocalRepo.meta
+# made by Firebase from Assets/google-services.json on every import
+/Assets/Plugins/Android/FirebaseApp.androidlib/
+/Assets/Plugins/Android/FirebaseApp.androidlib.meta
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta
+
+# Cloud Code module build output
+Tools/CloudCode/Build/
+Tools/CloudCode/*/bin/
+Tools/CloudCode/*/obj/
+
+# Secrets and signing: never in git
+*.keystore
+*.jks
+*.p12
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+*service-account*.json
+play-upload*.json
+
+# Local Claude permissions (copy of templates/claude-settings.local.json)
+.claude/settings.local.json
+
+# Python
+__pycache__/
+
+# Copied model-project sources, only present while a game is being set up from them
+_src/

@@ -1,0 +1,22 @@
+{
+  "_README": "Not deployed (the .template extension is skipped). Copy one of the two examples below into its own file, for example weekly_main.lb or mode_a.lb. The file name without .lb is the board id the game passes to Ranks.SubmitScore. Delete this _README key in the copy. Replace <RESET_START_UTC> with a FUTURE UTC time like 2030-01-01T17:00:00Z: UGS refuses a board whose Start is in the past. Add the board id to Boards in Tools/CloudCode/GameRanks/Ranks.cs.",
+
+  "ExampleWeeklyBoard (file weekly_main.lb)": {
+    "$schema": "https://ugs-config-schemas.unity3d.com/v1/leaderboards.schema.json",
+    "SortOrder": "asc",
+    "UpdateType": "keepBest",
+    "Name": "Weekly challenge",
+    "ResetConfig": {
+      "Start": "<RESET_START_UTC>",
+      "Schedule": "0 17 * * 3",
+      "Archive": true
+    }
+  },
+
+  "ExampleModeBoard (file mode_a.lb)": {
+    "$schema": "https://ugs-config-schemas.unity3d.com/v1/leaderboards.schema.json",
+    "SortOrder": "desc",
+    "UpdateType": "keepBest",
+    "Name": "Mode A, all time"
+  }
+}

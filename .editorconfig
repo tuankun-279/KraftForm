@@ -1,0 +1,38 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+# private fields: _camelCase, consts and static readonly: PascalCase (the template's style)
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = underscore_camel
+dotnet_naming_rule.private_fields.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_fields.required_modifiers =
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+[*.{json,asmdef,asmref,yml,yaml}]
+indent_style = space
+indent_size = 4
+
+[Packages/manifest.json]
+indent_size = 2
+
+[*.{ps1,bat}]
+end_of_line = crlf
+
+[*.{unity,prefab,asset,meta,mat,anim,controller}]
+# Unity writes these; leave them as Unity saves them
+trim_trailing_whitespace = false
+insert_final_newline = false

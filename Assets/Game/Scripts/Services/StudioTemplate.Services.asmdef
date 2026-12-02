@@ -1,0 +1,51 @@
+{
+    "name": "StudioTemplate.Services",
+    "rootNamespace": "StudioTemplate.Game",
+    "references": [
+        "StudioTemplate.Core",
+        "Google.Play.AppUpdate",
+        "Google.Play.Common",
+        "Google.Play.Core",
+        "Google.Play.Review",
+        "Google.Play.Games",
+        "Unity.Services.Core",
+        "Unity.Services.Authentication",
+        "Unity.Services.CloudCode",
+        "Unity.Services.Leaderboards"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.google.firebase.crashlytics",
+            "expression": "",
+            "define": "ST_CRASHLYTICS"
+        },
+        {
+            "name": "com.google.play.review",
+            "expression": "",
+            "define": "ST_REVIEW"
+        },
+        {
+            "name": "com.google.play.games",
+            "expression": "",
+            "define": "ST_PLAYGAMES"
+        },
+        {
+            "name": "com.unity.services.leaderboards",
+            "expression": "",
+            "define": "ST_UGS"
+        },
+        {
+            "name": "com.google.firebase.remote-config",
+            "expression": "",
+            "define": "ST_REMOTECONFIG"
+        }
+    ],
+    "noEngineReferences": false
+}
