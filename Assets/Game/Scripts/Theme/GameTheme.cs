@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// One look of the game (for example dark or light): UI colours by role plus a camera background and an optional
-    /// backdrop picture. Create assets with Assets > Create > StudioTemplate > Theme and pass one to
+    /// backdrop picture. Create assets with Assets > Create > KraftForm > Theme and pass one to
     /// <see cref="Themes.Set"/>. A game may add its own fields (for example world or board colours) here.
     /// </summary>
-    [CreateAssetMenu(menuName = "StudioTemplate/Theme", fileName = "Theme")]
+    [CreateAssetMenu(menuName = "KraftForm/Theme", fileName = "Theme")]
     public sealed class GameTheme : ScriptableObject
     {
         public bool Dark = true;

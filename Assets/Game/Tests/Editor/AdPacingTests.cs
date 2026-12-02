@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using StudioTemplate.Core;
+using KraftForm.Core;
 
-namespace StudioTemplate.Tests
+namespace KraftForm.Tests
 {
     public class AdPacingTests
     {

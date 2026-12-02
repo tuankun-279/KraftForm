@@ -7,7 +7,7 @@ using Firebase.Extensions;
 using Firebase.RemoteConfig;
 #endif
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Firebase Remote Config with in-code defaults. The game registers every key with its default first

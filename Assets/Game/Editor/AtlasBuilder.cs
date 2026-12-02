@@ -5,22 +5,22 @@ using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.U2D;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
-    /// Packs the UI art into one sprite atlas (Tools/StudioTemplate/Build Atlases):
+    /// Packs the UI art into one sprite atlas (Tools/KraftForm/Build Atlases):
     /// Art/Atlases/UI.spriteatlasv2 holds the folders in <see cref="ArtPaths.AtlasFolders"/> (and the logo), so screens
     /// batch into few draw calls. Backgrounds stay separate full-screen images. Run it again after changing any UI image.
     /// </summary>
     public static class AtlasBuilder
     {
-        [MenuItem("Tools/StudioTemplate/Build Atlases")]
+        [MenuItem("Tools/KraftForm/Build Atlases")]
         public static void BuildAll()
         {
             Directory.CreateDirectory(ArtPaths.Atlases);
             BuildUiAtlas();
             AssetDatabase.SaveAssets();
-            Debug.Log("[StudioTemplate] Atlases built.");
+            Debug.Log("[KraftForm] Atlases built.");
         }
 
         public static void BuildUiAtlas()

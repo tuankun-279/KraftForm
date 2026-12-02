@@ -1,6 +1,6 @@
 using System;
 
-namespace StudioTemplate.Core
+namespace KraftForm.Core
 {
     /// <summary>
     /// JavaScript number rules in C#, for ports of the studio's HTML5 prototypes. A port must give the same levels, the

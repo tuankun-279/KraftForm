@@ -2,7 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
     /// Import settings for the UI art (folders in <see cref="ArtPaths"/>). Only import settings: no UI is built here.
@@ -14,7 +14,7 @@ namespace StudioTemplate.EditorTools
     /// </summary>
     public sealed class UIAssetImporter : AssetPostprocessor
     {
-        const string Marker = "StudioTemplate-art";
+        const string Marker = "KraftForm-art";
         /// <summary>UI/Common shapes that stretch with 9-slice borders. Add the names your art uses.</summary>
         public static readonly string[] NineSlice = { "ui_button", "ui_card", "ui_pill", "ui_square", "ui_bar", "ui_frame" };
 

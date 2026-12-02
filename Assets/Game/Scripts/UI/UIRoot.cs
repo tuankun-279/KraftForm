@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>
     /// The UI canvas prefab root. Holds the screens; layout, sprites and animations are set in the prefab and the game

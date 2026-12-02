@@ -1,10 +1,10 @@
 using System.Collections;
 using NUnit.Framework;
-using StudioTemplate.Game;
+using KraftForm.Game;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace StudioTemplate.Tests
+namespace KraftForm.Tests
 {
     public class AppLifecycleTests
     {

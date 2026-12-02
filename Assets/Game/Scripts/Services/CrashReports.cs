@@ -6,7 +6,7 @@ using Firebase.Crashlytics;
 using Firebase.Extensions;
 #endif
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Firebase Crashlytics: crashes and uncaught exceptions from players' phones show up in the Firebase console

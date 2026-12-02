@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// App-wide defaults and background events, set up before the first scene loads.

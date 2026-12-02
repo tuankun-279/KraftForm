@@ -1,8 +1,8 @@
-using StudioTemplate.Game;
+using KraftForm.Game;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>
     /// Swaps an image between two sprites with the theme: glow sprites are baked for the card colour they sit on,

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Reads the phone's light/dark setting for the "System" theme choice. Android reads the night bits of the
@@ -24,7 +24,7 @@ namespace StudioTemplate.Game
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning("[StudioTemplate] Could not read the system theme: " + e.Message);
+                Debug.LogWarning("[KraftForm] Could not read the system theme: " + e.Message);
                 return true;
             }
 #else

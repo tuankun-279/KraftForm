@@ -14,7 +14,7 @@ using Unity.Services.Leaderboards;
 using GooglePlayGames;
 #endif
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>One row of a leaderboard as the game shows it.</summary>
     public class BoardRow

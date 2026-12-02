@@ -1,12 +1,12 @@
 {
-    "name": "StudioTemplate.Tests.Editor",
-    "rootNamespace": "StudioTemplate.Tests",
+    "name": "KraftForm.Tests.Editor",
+    "rootNamespace": "KraftForm.Tests",
     "references": [
-        "StudioTemplate.Core",
-        "StudioTemplate.Services",
-        "StudioTemplate.UI",
-        "StudioTemplate",
-        "StudioTemplate.Editor",
+        "KraftForm.Core",
+        "KraftForm.Services",
+        "KraftForm.UI",
+        "KraftForm",
+        "KraftForm.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -17,7 +17,8 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

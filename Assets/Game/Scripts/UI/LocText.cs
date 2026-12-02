@@ -1,8 +1,8 @@
-using StudioTemplate.Game;
+using KraftForm.Game;
 using TMPro;
 using UnityEngine;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>
     /// Translates a fixed text placed in a prefab (a button label, a heading). The English typed in the prefab is the

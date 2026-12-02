@@ -1,11 +1,11 @@
 {
-    "name": "StudioTemplate.Tests.PlayMode",
-    "rootNamespace": "StudioTemplate.Tests",
+    "name": "KraftForm.Tests.PlayMode",
+    "rootNamespace": "KraftForm.Tests",
     "references": [
-        "StudioTemplate.Core",
-        "StudioTemplate.Services",
-        "StudioTemplate.UI",
-        "StudioTemplate",
+        "KraftForm.Core",
+        "KraftForm.Services",
+        "KraftForm.UI",
+        "KraftForm",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

@@ -6,7 +6,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
     /// Two fixes for the Play Console checks on every Android build:
@@ -74,7 +74,7 @@ namespace StudioTemplate.EditorTools
             }
             if (!changed) return;
             doc.Save(file);
-            Debug.Log("[StudioTemplate] Screen orientation features marked optional in " + file);
+            Debug.Log("[KraftForm] Screen orientation features marked optional in " + file);
         }
     }
 }

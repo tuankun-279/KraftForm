@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Short vibrations, gated by <see cref="Enabled"/>: a tick for a small action, a tap for a confirmed action,

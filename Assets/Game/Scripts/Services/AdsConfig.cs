@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>One rewarded ad placement and its ad unit ids per platform.</summary>
     [Serializable]
@@ -22,7 +22,7 @@ namespace StudioTemplate.Game
     /// (Assets > Google Mobile Ads > Settings); use the placeholder "&lt;ADMOB_APP_ID&gt;" in notes and keep the real
     /// value in the game's own values table, outside git.
     /// </summary>
-    [CreateAssetMenu(menuName = "StudioTemplate/Ads Config", fileName = "AdsConfig")]
+    [CreateAssetMenu(menuName = "KraftForm/Ads Config", fileName = "AdsConfig")]
     public sealed class AdsConfig : ScriptableObject
     {
         public const string ResourcePath = "AdsConfig";

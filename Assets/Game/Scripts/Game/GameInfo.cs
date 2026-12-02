@@ -1,4 +1,4 @@
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// The game assembly. Gameplay code that is not pure logic (pure logic goes in Core) lives in this folder. Rename
@@ -6,6 +6,6 @@ namespace StudioTemplate.Game
     /// </summary>
     public static class GameInfo
     {
-        public const string Name = "StudioTemplate";
+        public const string Name = "KraftForm: Puzzle";
     }
 }

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace StudioTemplate.Core
+namespace KraftForm.Core
 {
     /// <summary>
     /// A stable sort. JS <c>Array.prototype.sort</c> is stable (ES2019+); C# <c>List.Sort</c> and <c>Array.Sort</c>

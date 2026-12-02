@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using StudioTemplate.Core;
+using KraftForm.Core;
 
-namespace StudioTemplate.Tests
+namespace KraftForm.Tests
 {
     /// <summary>Golden vectors produced by Node 22 from the HTML5 prototypes' own functions.</summary>
     public class JsMathTests

@@ -3,7 +3,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
     /// Stops an Android build whose Play Games web client id is empty. Without it the plugin throws when the game asks

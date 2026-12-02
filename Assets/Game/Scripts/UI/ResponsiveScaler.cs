@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>
     /// Scales a canvas designed at 1080 x 1920 to any screen (plan, part 4). Phones taller than 16:9 keep the design

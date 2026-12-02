@@ -4,13 +4,13 @@ using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
     /// The studio's mobile project settings in one place, because a repo made from the template has no ProjectSettings
     /// of its own yet and Unity's defaults are wrong for a phone game (Mono, ARMv7, landscape allowed, no render
     /// pipeline asset, Android capped at 30 fps by default).
-    /// <c>Tools/StudioTemplate/Project/Apply Mobile Settings</c> sets them; <see cref="Problems"/> lists what is still
+    /// <c>Tools/KraftForm/Project/Apply Mobile Settings</c> sets them; <see cref="Problems"/> lists what is still
     /// off and an EditMode test fails while the list is not empty. Commit ProjectSettings/ after applying.
     /// Per-game values (company, product name, package id, version) stay manual: see templates/new-game-checklist.md.
     /// </summary>
@@ -21,7 +21,7 @@ namespace StudioTemplate.EditorTools
         /// editor tools and packages that still read UnityEngine.Input working.</summary>
         public const int InputHandling = 2;
 
-        [MenuItem("Tools/StudioTemplate/Project/Apply Mobile Settings")]
+        [MenuItem("Tools/KraftForm/Project/Apply Mobile Settings")]
         public static void Apply()
         {
             var android = NamedBuildTarget.Android;

@@ -1,4 +1,4 @@
-namespace StudioTemplate.Core
+namespace KraftForm.Core
 {
     /// <summary>
     /// When an interstitial may show, as pure rules so they can be tested and tuned from remote config. Same rules as

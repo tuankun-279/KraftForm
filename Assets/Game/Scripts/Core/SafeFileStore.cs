@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 
-namespace StudioTemplate.Core
+namespace KraftForm.Core
 {
     /// <summary>
     /// A save file that survives a crash in the middle of a write and a damaged copy. Each save writes a temp file,

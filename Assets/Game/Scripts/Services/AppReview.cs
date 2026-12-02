@@ -6,7 +6,7 @@ using Google.Play.Common;
 using Google.Play.Review;
 #endif
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Google Play In-App Review: after a good run (<see cref="StreakToAsk"/> wins in a row without leaving a level

@@ -1,6 +1,6 @@
 {
-    "name": "StudioTemplate.Core",
-    "rootNamespace": "StudioTemplate.Core",
+    "name": "KraftForm.Core",
+    "rootNamespace": "KraftForm.Core",
     "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],

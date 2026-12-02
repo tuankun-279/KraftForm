@@ -1,13 +1,17 @@
 {
-    "name": "StudioTemplate.UI",
-    "rootNamespace": "StudioTemplate.UI",
+    "name": "KraftForm.Editor",
+    "rootNamespace": "KraftForm.EditorTools",
     "references": [
-        "StudioTemplate.Core",
-        "StudioTemplate.Services",
+        "KraftForm.Core",
+        "KraftForm.Services",
+        "KraftForm.UI",
+        "KraftForm",
         "UnityEngine.UI",
         "Unity.TextMeshPro"
     ],
-    "includePlatforms": [],
+    "includePlatforms": [
+        "Editor"
+    ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,

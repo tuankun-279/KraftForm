@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Decides whether this device shows ads. The rule comes from the game's remote content: <see cref="Mode"/> 0 = nobody,

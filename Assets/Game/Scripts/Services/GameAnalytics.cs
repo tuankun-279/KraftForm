@@ -5,7 +5,7 @@ using Firebase.Analytics;
 using Firebase.Extensions;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Firebase Analytics events. Events logged before Firebase is up wait in a short queue. Without a Firebase

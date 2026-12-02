@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 
-namespace StudioTemplate.Core
+namespace KraftForm.Core
 {
     /// <summary>
     /// A set that remembers insertion order, like a JS <c>Set</c>. C# <c>HashSet</c> gives no order guarantee, so a

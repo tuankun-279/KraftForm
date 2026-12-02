@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// What a UI element is, so the theme can colour it. Set on the element's ThemeRole component.

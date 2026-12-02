@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using NUnit.Framework;
-using StudioTemplate.Game;
+using KraftForm.Game;
 
-namespace StudioTemplate.Tests
+namespace KraftForm.Tests
 {
     public class RemoteFlagsTests
     {

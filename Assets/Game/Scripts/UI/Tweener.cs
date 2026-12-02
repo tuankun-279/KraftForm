@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>Tiny tween runner driven by the app's Update, so nothing depends on coroutines or packages.</summary>
     public sealed class Tweener

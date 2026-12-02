@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>
     /// Keeps its RectTransform inside Screen.safeArea (notches, rounded corners, gesture bar) and, on screens wider

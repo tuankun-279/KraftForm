@@ -1,13 +1,17 @@
 {
-    "name": "StudioTemplate",
-    "rootNamespace": "StudioTemplate.Game",
+    "name": "KraftForm.Services",
+    "rootNamespace": "KraftForm.Game",
     "references": [
-        "StudioTemplate.Core",
-        "StudioTemplate.Services",
-        "StudioTemplate.UI",
-        "UnityEngine.UI",
-        "Unity.TextMeshPro",
-        "Unity.InputSystem"
+        "KraftForm.Core",
+        "Google.Play.AppUpdate",
+        "Google.Play.Common",
+        "Google.Play.Core",
+        "Google.Play.Review",
+        "Google.Play.Games",
+        "Unity.Services.Core",
+        "Unity.Services.Authentication",
+        "Unity.Services.CloudCode",
+        "Unity.Services.Leaderboards"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

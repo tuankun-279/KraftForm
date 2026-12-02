@@ -5,7 +5,7 @@ using GoogleMobileAds.Common;
 using GoogleMobileAds.Ump.Api;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// AdMob rewarded ads in front of a reward, with Google's consent form (UMP) first. Placements are named in

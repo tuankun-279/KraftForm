@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
     /// Where the art lives. One place for the editor tools, so moving a folder means changing it here only.

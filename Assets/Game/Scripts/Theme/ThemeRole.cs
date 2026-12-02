@@ -1,8 +1,8 @@
-using StudioTemplate.Game;
+using KraftForm.Game;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>
     /// Colours this Image or Text from the current theme by its role (set on the prefab). Sprites stay on the prefab;

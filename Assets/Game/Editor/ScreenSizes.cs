@@ -1,15 +1,15 @@
 using System;
 using System.Reflection;
-using StudioTemplate.UI;
+using KraftForm.UI;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace StudioTemplate.EditorTools
+namespace KraftForm.EditorTools
 {
     /// <summary>
     /// The screens a portrait phone game must look right on, as Game view sizes:
-    /// Tools/StudioTemplate/Screens/Add Game View Sizes adds them to the Game view's size menu (current platform group),
+    /// Tools/KraftForm/Screens/Add Game View Sizes adds them to the Game view's size menu (current platform group),
     /// <see cref="Select"/> switches the Game view to one, for checking each screen by hand or from a script.
     /// Unity has no public API for Game view sizes, so this goes through the editor's internal GameViewSizes types.
     /// </summary>
@@ -72,7 +72,7 @@ namespace StudioTemplate.EditorTools
             return -1;
         }
 
-        [MenuItem("Tools/StudioTemplate/Screens/Add Game View Sizes")]
+        [MenuItem("Tools/KraftForm/Screens/Add Game View Sizes")]
         public static int AddAll()
         {
             var group = Group();
@@ -86,7 +86,7 @@ namespace StudioTemplate.EditorTools
                 added++;
             }
             if (added > 0) SizesType.GetMethod("SaveToHDD")?.Invoke(typeof(ScriptableSingleton<>).MakeGenericType(SizesType).GetProperty("instance").GetValue(null), null);
-            Debug.Log("[StudioTemplate] Game view sizes: " + added + " added, " + (All.Length - added) + " already there.");
+            Debug.Log("[KraftForm] Game view sizes: " + added + " added, " + (All.Length - added) + " already there.");
             return added;
         }
 
@@ -96,13 +96,13 @@ namespace StudioTemplate.EditorTools
         /// (<see cref="ResponsiveScaler"/>), and the UI column stays at most 1080 units wide and centred
         /// (<see cref="SafeAreaFitter.MaxWidth"/>).
         /// </summary>
-        [MenuItem("Tools/StudioTemplate/Screens/Apply Layout Rules")]
+        [MenuItem("Tools/KraftForm/Screens/Apply Layout Rules")]
         public static void ApplyLayoutRules()
         {
             int count = 0;
             if (!AssetDatabase.IsValidFolder(UiPrefabFolder))
             {
-                Debug.LogWarning("[StudioTemplate] No folder " + UiPrefabFolder + ": nothing to do.");
+                Debug.LogWarning("[KraftForm] No folder " + UiPrefabFolder + ": nothing to do.");
                 return;
             }
             foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { UiPrefabFolder }))
@@ -120,7 +120,7 @@ namespace StudioTemplate.EditorTools
                 }
                 finally { PrefabUtility.UnloadPrefabContents(root); }
             }
-            Debug.Log("[StudioTemplate] Layout rules applied to " + count + " prefab(s) in " + UiPrefabFolder + ".");
+            Debug.Log("[KraftForm] Layout rules applied to " + count + " prefab(s) in " + UiPrefabFolder + ".");
         }
 
         /// <summary>Switch the Game view to one of <see cref="All"/>; returns false when the size is missing.</summary>

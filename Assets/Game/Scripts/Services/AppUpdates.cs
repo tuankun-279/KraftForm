@@ -5,7 +5,7 @@ using Google.Play.AppUpdate;
 using Google.Play.Common;
 #endif
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Google Play in-app updates. At start the game asks Play whether a newer version is out:

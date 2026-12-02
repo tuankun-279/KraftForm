@@ -3,12 +3,12 @@ using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// One AdMob interstitial kept loaded. Consent and SDK start are shared with <see cref="RewardedAds"/>: call
     /// <c>RewardedAds.Init()</c> first, then <see cref="Init"/>. When to show is decided by the game (for example with
-    /// <c>StudioTemplate.Core.AdPacing</c> and values from <see cref="RemoteFlags"/>); <see cref="Show"/> only shows.
+    /// <c>KraftForm.Core.AdPacing</c> and values from <see cref="RemoteFlags"/>); <see cref="Show"/> only shows.
     /// When nothing can be shown, <c>done</c> runs at once, so the game never waits on an ad.
     /// </summary>
     public static class InterstitialAds

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace StudioTemplate.UI
+namespace KraftForm.UI
 {
     /// <summary>Base for a screen prefab: shows and hides itself and plays its "In" clip if it has one.</summary>
     public abstract class UIScreen : MonoBehaviour

@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace StudioTemplate.Game
+namespace KraftForm.Game
 {
     /// <summary>
     /// Text lookup by English wording. English is the source text and the fallback: code writes
     /// <c>Loc.T("Level complete")</c> and a missing translation simply shows the English. Sentences with numbers or
     /// names use a format: <c>Loc.F("Level {0} / {1}", n, total)</c>. Texts placed in a UI prefab carry a
-    /// <see cref="StudioTemplate.UI.LocText"/> and follow <see cref="Changed"/>.
+    /// <see cref="KraftForm.UI.LocText"/> and follow <see cref="Changed"/>.
     ///
     /// Registration point: the template ships no translations. A game registers one dictionary per language at start-up,
     /// before the first <c>Loc.T</c> call:
