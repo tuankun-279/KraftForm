@@ -15,6 +15,8 @@ namespace KraftForm.Game
         public Button Pause;
         public TMP_Text LevelLabel;
         public TMP_Text Timer;
+        [Tooltip("Frame rate readout, shown in development builds and the Editor only.")]
+        public TMP_Text Fps;
 
         [Header("Stage")]
         [Tooltip("The board and tray area; the board view fills this rectangle.")]

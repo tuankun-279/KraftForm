@@ -260,6 +260,12 @@ namespace KraftForm.EditorTools
             timer.sizeDelta = new Vector2(220 * U, 30 * U); timer.anchoredPosition = new Vector2(0, 0);
             hud.Timer = Label(timer, theme, UiRole.Text, 27.2f, FontStyles.Bold, "Ready");
 
+            var fps = Node("Fps", bar);
+            fps.anchorMin = fps.anchorMax = new Vector2(1, 0.5f); fps.pivot = new Vector2(1, 0.5f);
+            fps.sizeDelta = new Vector2(60 * U, 30 * U); fps.anchoredPosition = Vector2.zero;
+            hud.Fps = Label(fps, theme, UiRole.TextMuted, 11, FontStyles.Normal, "60 fps\n16.7 ms", TextAlignmentOptions.Right);
+            fps.gameObject.SetActive(false);
+
             // the silhouette chips row comes with the UI step; its height is kept so the board has the reference size
             var chips = Node("ChipsSpace", screen);
             TopStrip(chips, 52 * U, 43 * U);

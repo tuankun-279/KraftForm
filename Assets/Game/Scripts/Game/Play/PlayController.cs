@@ -146,6 +146,50 @@ namespace KraftForm.Game
             View.Draw(Session, Layout, Input, now, _doneAt, _hintT0);
             UpdateTimer();
             UpdateHud(now);
+            UpdateFps(now);
+        }
+
+        // ---------- frame rate readout (development builds and the Editor only) ----------
+        readonly char[] _fpsBuf = new char[24];
+        double _fpsFrom = double.NaN, _logFrom = double.NaN, _worstMs, _logWorstMs, _lastFrameAt;
+        int _fpsFrames, _logFrames, _logMinFps = int.MaxValue;
+
+        void UpdateFps(double now)
+        {
+            if (Hud.Fps == null || !Debug.isDebugBuild) return;
+            if (!Hud.Fps.gameObject.activeSelf) Hud.Fps.gameObject.SetActive(true);
+            if (double.IsNaN(_fpsFrom)) { _fpsFrom = _logFrom = _lastFrameAt = now; return; }
+            double dt = now - _lastFrameAt;
+            _lastFrameAt = now;
+            _fpsFrames++; _logFrames++;
+            if (dt > _worstMs) _worstMs = dt;
+            if (dt > _logWorstMs) _logWorstMs = dt;
+            if (now - _fpsFrom < 500) return;
+            int fps = (int)Math.Round(_fpsFrames * 1000.0 / (now - _fpsFrom));
+            if (fps < _logMinFps) _logMinFps = fps;
+            int n = 0;
+            n = WriteInt(_fpsBuf, n, fps);
+            foreach (char ch in " fps\nmax ") _fpsBuf[n++] = ch;
+            n = WriteInt(_fpsBuf, n, (int)Math.Round(_worstMs));
+            _fpsBuf[n++] = ' '; _fpsBuf[n++] = 'm'; _fpsBuf[n++] = 's';
+            Hud.Fps.SetCharArray(_fpsBuf, 0, n);
+            _fpsFrom = now; _fpsFrames = 0; _worstMs = 0;
+            // on devices, a line in logcat every 5 s (adb logcat -s Unity) for frame-rate checks over USB
+            if (!Application.isEditor && now - _logFrom >= 5000)
+            {
+                Debug.Log($"[Perf] fps avg {_logFrames * 1000.0 / (now - _logFrom):0.0} min {_logMinFps} worst frame {_logWorstMs:0.0} ms, board calls {View.Batch.CallsLastFrame}, quads {View.Batch.QuadsLastFrame}, zoom {Layout.Zoom:0.00}");
+                _logFrom = now; _logFrames = 0; _logWorstMs = 0; _logMinFps = int.MaxValue;
+            }
+        }
+
+        static int WriteInt(char[] buf, int n, int v)
+        {
+            v = Math.Max(0, Math.Min(9999, v));
+            if (v >= 1000) buf[n++] = (char)('0' + v / 1000);
+            if (v >= 100) buf[n++] = (char)('0' + v / 100 % 10);
+            if (v >= 10) buf[n++] = (char)('0' + v / 10 % 10);
+            buf[n++] = (char)('0' + v % 10);
+            return n;
         }
 
         /// <summary>Follow the stage rectangle of the HUD prefab: lay out again when it changes (rotation, resize).</summary>
