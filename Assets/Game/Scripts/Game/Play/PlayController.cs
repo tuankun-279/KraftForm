@@ -158,8 +158,11 @@ namespace KraftForm.Game
                 BoardCamera.orthographicSize = ph / 2;
                 BoardCamera.transform.SetPositionAndRotation(new Vector3(pw / 2, ph / 2, -10), Quaternion.identity);
             }
-            Hud.Stage.GetWorldCorners(_corners);   // overlay canvas: world = screen px
-            var r = Rect.MinMaxRect(_corners[0].x, _corners[0].y, _corners[2].x, _corners[2].y);
+            Hud.Stage.GetWorldCorners(_corners);
+            var root = Canvas != null ? Canvas.rootCanvas : null;
+            var uiCam = root != null && root.renderMode != RenderMode.ScreenSpaceOverlay ? root.worldCamera : null;
+            Vector2 a = RectTransformUtility.WorldToScreenPoint(uiCam, _corners[0]), b = RectTransformUtility.WorldToScreenPoint(uiCam, _corners[2]);
+            var r = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
             float k = (Canvas != null ? Canvas.rootCanvas.scaleFactor : 1f) * (float)BoardLayout.CssPx;
             if (r == _stage && Mathf.Approximately(k, _k)) return;
             _stage = r; _k = k;

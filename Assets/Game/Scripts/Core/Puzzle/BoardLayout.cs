@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace KraftForm.Core
 {
@@ -20,8 +20,9 @@ namespace KraftForm.Core
     {
         const int N = Rules.N;
 
-        /// <summary>Reference canvas units (1080 x 1920 portrait) per CSS pixel: a 1080 px phone shows 392.7 CSS px.</summary>
-        public const double CssPx = 2.75;
+        /// <summary>Reference canvas units (1080 x 1920 portrait) per CSS pixel: the canvas is 360 CSS px wide, the most
+        /// common Android width (a 1080 px phone at device pixel ratio 3), so the port matches the reference at 360 px.</summary>
+        public const double CssPx = 3;
         public const double ZoomMax = 2;
         public const int TrayColumns = 3;
         /// <summary>Gap between the kraft table and the tray (px).</summary>

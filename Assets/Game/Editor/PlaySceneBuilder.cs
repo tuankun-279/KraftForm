@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using KraftForm.Game;
 using KraftForm.UI;
@@ -28,7 +28,7 @@ namespace KraftForm.EditorTools
         public const string ScenePath = "Assets/Game/Scenes/Play.unity";
 
         /// <summary>Reference units per CSS px (see BoardLayout.CssPx).</summary>
-        const float U = 2.75f;
+        const float U = 3f;
 
         [MenuItem("Tools/KraftForm/Build/Play Scene")]
         public static void Build()
@@ -262,11 +262,11 @@ namespace KraftForm.EditorTools
 
             // the silhouette chips row comes with the UI step; its height is kept so the board has the reference size
             var chips = Node("ChipsSpace", screen);
-            TopStrip(chips, 52 * U, 47 * U);
+            TopStrip(chips, 52 * U, 43 * U);
 
             // stage: board and tray, between the chips and the hint button
             var stage = Node("Stage", screen);
-            Stretch(stage, 0, 0, (44 + 8 + 47 + 8) * U, (48 + 8) * U);
+            Stretch(stage, 0, 0, (44 + 8 + 43 + 8) * U, (48 + 8) * U);
             hud.Stage = stage;
 
             var badge = Node("ZoomBadge", stage);
