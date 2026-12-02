@@ -1,4 +1,4 @@
-{
+﻿{
     "name": "KraftForm.Editor",
     "rootNamespace": "KraftForm.EditorTools",
     "references": [
@@ -7,7 +7,8 @@
         "KraftForm.UI",
         "KraftForm",
         "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

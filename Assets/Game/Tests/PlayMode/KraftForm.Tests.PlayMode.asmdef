@@ -1,4 +1,4 @@
-{
+﻿{
     "name": "KraftForm.Tests.PlayMode",
     "rootNamespace": "KraftForm.Tests",
     "references": [
@@ -6,7 +6,9 @@
         "KraftForm.Services",
         "KraftForm.UI",
         "KraftForm",
-        "UnityEngine.TestRunner"
+        "UnityEngine.TestRunner",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
