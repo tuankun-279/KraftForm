@@ -159,6 +159,15 @@ namespace KraftForm.Core
             if (Done[0] && Done[1] && Done[2]) Finished = true;
         }
 
+        /// <summary>
+        /// The player touched a piece: the clock starts now, not at the first placement (startClock in the reference,
+        /// owner decision 2026-12-01). Not during the tutorial or once the level is over.
+        /// </summary>
+        public void StartClock()
+        {
+            if (!Started && !Tutorial && !Finished && Level != null) Started = true;
+        }
+
         /// <summary>Advance the clock (unscaled real time). Runs only after the first placement, while not paused or finished.</summary>
         public void Tick(double dtMs)
         {
