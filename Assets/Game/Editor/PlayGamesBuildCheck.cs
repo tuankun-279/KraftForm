@@ -21,6 +21,8 @@ namespace KraftForm.EditorTools
         public void OnPreprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.Android) return;
+            // development builds are device tests (owner, 2026-12-02): they may run without Play Games sign-in
+            if ((report.summary.options & BuildOptions.Development) != 0) return;
             var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(SettingsAsset);
             var id = asset != null ? new SerializedObject(asset).FindProperty("mWebClientId") : null;
             if (id == null || string.IsNullOrEmpty(id.stringValue))
