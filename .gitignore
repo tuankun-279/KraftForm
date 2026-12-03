@@ -71,6 +71,7 @@ Tools/CloudCode/*/obj/
 *.jks
 *.p12
 google-services.json
+google-services.json.meta
 GoogleService-Info.plist
 service-account*.json
 *service-account*.json
