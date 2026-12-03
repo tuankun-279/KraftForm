@@ -1,0 +1,22 @@
+Release notes for Play Console (paste each block into its language; max 500 characters each).
+0.1.0 (version code 1), first release.
+
+<en-US>
+First test version of KraftForm: Puzzle, a paper-craft puzzle.
+• Fill three silhouettes at once from one shared tray of folded paper pieces, as fast as you can.
+• Level map, daily challenge with a day streak, and a short guided first level.
+• Hints add 10 seconds each.
+• English and Vietnamese. Plays offline.
+• No sign-in or online leaderboards yet.
+Send feedback via Play Store tester feedback: levels too hard or unclear, any bug or crash.
+</en-US>
+
+<vi-VN>
+Bản thử nghiệm đầu tiên của KraftForm: Puzzle, game giải đố xếp giấy.
+• Lấp đầy ba hình bóng cùng lúc từ khay chung các mảnh giấy gấp, càng nhanh càng tốt.
+• Bản đồ màn chơi, thử thách hằng ngày có chuỗi ngày, màn đầu hướng dẫn ngắn.
+• Gợi ý: mỗi lần cộng 10 giây.
+• Tiếng Việt và tiếng Anh. Chơi offline.
+• Chưa có đăng nhập và xếp hạng online.
+Gửi phản hồi của người thử nghiệm qua Play Store: màn quá khó hoặc khó hiểu, lỗi hoặc crash.
+</vi-VN>
