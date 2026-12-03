@@ -18,8 +18,23 @@ namespace KraftForm.Game
         public RectTransform Viewport;
         public RectTransform Content;
         public MapNodeItem NodePrefab;
-        public Image ZonePrefab;
         public Image DotPrefab;
+        [Header("Map art (generated, Art/UI/Map and Art/Map)")]
+        [Tooltip("The ground mesh, tinted per region kind.")]
+        public MapGround Ground;
+        [Tooltip("The road along the level trail.")]
+        public MapRibbon Road;
+        [Tooltip("One ribbon per river or stream, made from this prefab under WaterLayer.")]
+        public MapRibbon WaterPrefab;
+        [Tooltip("Layers in drawing order; pooled sprites are made under them from SpritePrefab.")]
+        public RectTransform PatchLayer, PaddyLayer, FenceLayer, FlowerLayer, WaterLayer, PondLayer, ReedLayer, PlankLayer, DotLayer, ObjectLayer, SmokeLayer, DrifterLayer, RibbonLayer, NodeLayer, PuffLayer;
+        [Tooltip("A plain raycast-free Image, pivot at the bottom centre: every scenery sprite is one of these.")]
+        public Image SpritePrefab;
+        [Tooltip("The batch ribbon between batches (paper ribbon and its label).")]
+        public MapBatchRibbon RibbonPrefab;
+        [Tooltip("Every map sprite, looked up by name (map_tree, map_house, ...).")]
+        public Sprite[] Sprites;
+        public Sprite NodeDone, NodeNext, NodeLocked, FlagOpen, FlagDone;
         public RectTransform Crane;
         public RectTransform CraneShadow;
         [Tooltip("The crane's image and its two wing poses (generated art): wings up while the flap is high.")]

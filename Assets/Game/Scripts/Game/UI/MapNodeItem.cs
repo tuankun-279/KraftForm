@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,9 +9,9 @@ namespace KraftForm.Game
     {
         public RectTransform Rect;
         public RectTransform Disc;
+        [Tooltip("The node art: cream when cleared, red when current, dashed paper when locked.")]
         public Image Face;
-        public Image Rim;
-        public Image Locked;
+        public Image Shadow;
         public TMP_Text Number;
         public GameObject Best;
         public TMP_Text BestText;

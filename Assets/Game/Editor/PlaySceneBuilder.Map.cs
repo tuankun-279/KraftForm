@@ -8,12 +8,13 @@ using UnityEngine.UI;
 namespace KraftForm.EditorTools
 {
     // The level map screen (#levels): bar, masked map viewport with pooled items, Replay / Next buttons.
-    // Region art comes from the ChatGPT pipeline; until it is in, regions are flat ground tints from the reference.
+    // The map art is generated with the Codex CLI (ArtRef/prompts raw5-raw10, cut by ArtRef/tools/cut_batch2.py).
     public static partial class PlaySceneBuilder
     {
         const string MapNodePath = "Assets/Game/Prefabs/MapNode.prefab";
-        const string MapZonePath = "Assets/Game/Prefabs/MapZone.prefab";
-        const string MapDotPath = "Assets/Game/Prefabs/MapDot.prefab";
+        const string MapSpritePath = "Assets/Game/Prefabs/MapSprite.prefab";
+        const string MapWaterPath = "Assets/Game/Prefabs/MapWater.prefab";
+        const string MapRibbonPath = "Assets/Game/Prefabs/MapBatchRibbon.prefab";
 
         static MapView BuildMap(Transform parent)
         {
@@ -37,15 +38,49 @@ namespace KraftForm.EditorTools
             var bg = vp.gameObject.AddComponent<Image>();
             bg.color = Hex("#c3dd9b"); bg.raycastTarget = true;
             vp.gameObject.AddComponent<RectMask2D>();
+            // the map scrolls every frame: its own canvas, so the rest of the UI is not re-batched with it
+            vp.gameObject.AddComponent<Canvas>();
+            vp.gameObject.AddComponent<GraphicRaycaster>();
             view.Viewport = vp;
-            var content = Node("Content", vp);
-            content.anchorMin = content.anchorMax = content.pivot = new Vector2(0, 1);
-            content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
+            // world units inside (x 0..400, y up = -world y); MapController scales and scrolls it
+            var content = Layer("Content", vp);
             view.Content = content;
 
-            view.ZonePrefab = ZonePrefab();
-            view.DotPrefab = DotPrefab();
+            var ground = Layer("Ground", content).gameObject.AddComponent<MapGround>();
+            ground.raycastTarget = false;
+            ground.Texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.MapTextures + "/ground.png");
+            view.Ground = ground;
+            view.PatchLayer = Layer("Patches", content);
+            view.PaddyLayer = Layer("Paddies", content);
+            view.FenceLayer = Layer("Pens", content);
+            view.FlowerLayer = Layer("Flowers", content);
+            view.WaterLayer = Layer("Waters", content);
+            view.WaterPrefab = RibbonPrefab(MapWaterPath, "water.png", 4);
+            view.PondLayer = Layer("Ponds", content);
+            view.ReedLayer = Layer("Reeds", content);
+            var road = Layer("Road", content).gameObject.AddComponent<MapRibbon>();
+            road.raycastTarget = false;
+            road.Texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.MapTextures + "/road.png");
+            road.RepeatWidths = 3;
+            view.Road = road;
+            view.PlankLayer = Layer("Planks", content);
+            view.DotLayer = Layer("Dots", content);
+            view.ObjectLayer = Layer("Objects", content);
+            view.SmokeLayer = Layer("Smoke", content);
+            view.DrifterLayer = Layer("Boats", content);
+            view.RibbonLayer = Layer("Ribbons", content);
+            view.NodeLayer = Layer("Nodes", content);
+
+            view.SpritePrefab = SpritePrefab();
+            view.DotPrefab = view.SpritePrefab;
             view.NodePrefab = NodePrefab();
+            view.RibbonPrefab = BatchRibbonPrefab();
+            view.Sprites = MapSprites();
+            view.NodeDone = Spr("map_node_cream");
+            view.NodeNext = Spr("map_node_red");
+            view.NodeLocked = Spr("map_node_locked");
+            view.FlagOpen = Spr("map_flag_yellow");
+            view.FlagDone = Spr("map_flag_red");
 
             var shadow = Node("CraneShadow", content);
             shadow.anchorMin = shadow.anchorMax = new Vector2(0, 1); shadow.pivot = new Vector2(0.5f, 0.5f);
@@ -60,18 +95,23 @@ namespace KraftForm.EditorTools
             view.CraneUp = Spr("crane_red_up");
             view.CraneDown = Spr("crane_red_down");
 
+            // paper clouds over the levels not made yet: a band, its paper puffs and the ribbon note
             var cloud = Node("Clouds", content);
             cloud.anchorMin = cloud.anchorMax = new Vector2(0, 1); cloud.pivot = new Vector2(0, 0);
             var cimg = cloud.gameObject.AddComponent<Image>();
             cimg.color = Hex("#f3eadb"); cimg.raycastTarget = false;
+            var puffs = Node("Puffs", cloud);
+            puffs.anchorMin = puffs.anchorMax = puffs.pivot = Vector2.zero;
+            puffs.sizeDelta = Vector2.zero;
+            view.PuffLayer = puffs;
             var note = Node("Note", cloud);
             note.anchorMin = note.anchorMax = new Vector2(0.5f, 0); note.pivot = new Vector2(0.5f, 0.5f);
-            note.sizeDelta = new Vector2(300 * U, 24 * U);
-            var nimg = Paper(note, UiRole.Text, "paper_ribbon", 1.1f, true);
+            note.sizeDelta = new Vector2(300, 24);
+            var nimg = Paper(note, UiRole.Text, "paper_ribbon", 1.1f * U, true);
             view.CloudButton = note.gameObject.AddComponent<Button>();
             view.CloudButton.targetGraphic = nimg;
             var nt = Node("Text", note); Stretch(nt);
-            view.CloudNote = Label(nt, UiRole.Surface, 11, FontStyles.Bold, "-");
+            view.CloudNote = Label(nt, UiRole.Surface, 11 / U, FontStyles.Bold, "-");
             view.CloudBand = cloud;
 
             // .lbtns: Replay (flex .8) and Next, each with an accent layer that follows the crane
@@ -107,27 +147,70 @@ namespace KraftForm.EditorTools
             return lb;
         }
 
-        static Image ZonePrefab()
+        /// <summary>An empty world-unit layer under the map content, top-left anchored.</summary>
+        static RectTransform Layer(string name, Transform parent)
         {
-            var go = new GameObject("MapZone", typeof(RectTransform), typeof(Image));
+            var rt = Node(name, parent);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.zero;
+            return rt;
+        }
+
+        /// <summary>The one pooled scenery sprite: a raycast-free Image; MapController sets sprite, size and pivot.</summary>
+        static Image SpritePrefab()
+        {
+            var go = new GameObject("MapSprite", typeof(RectTransform), typeof(Image));
+            go.layer = LayerMask.NameToLayer("UI");
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 1);
-            go.GetComponent<Image>().raycastTarget = false;
-            var p = PrefabUtility.SaveAsPrefabAsset(go, MapZonePath);
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0.5f, 0.06f);
+            var img = go.GetComponent<Image>();
+            img.sprite = Spr("ui_circle"); img.raycastTarget = false;
+            var p = PrefabUtility.SaveAsPrefabAsset(go, MapSpritePath);
             Object.DestroyImmediate(go);
             return p.GetComponent<Image>();
         }
 
-        static Image DotPrefab()
+        static MapRibbon RibbonPrefab(string path, string texture, float repeat)
         {
-            var go = new GameObject("MapDot", typeof(RectTransform), typeof(Image));
+            var go = new GameObject("MapWater", typeof(RectTransform), typeof(CanvasRenderer));
+            go.layer = LayerMask.NameToLayer("UI");
+            var r = go.AddComponent<MapRibbon>();
+            r.raycastTarget = false;
+            r.Texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.MapTextures + "/" + texture);
+            r.RepeatWidths = repeat;
+            var p = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return p.GetComponent<MapRibbon>();
+        }
+
+        /// <summary>The ribbon between batches: dark paper ribbon, label in paper colour (batchRibbon of the reference).</summary>
+        static MapBatchRibbon BatchRibbonPrefab()
+        {
+            var go = new GameObject("MapBatchRibbon", typeof(RectTransform));
+            go.layer = LayerMask.NameToLayer("UI");
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0.5f, 0.5f);
-            var img = go.GetComponent<Image>();
-            img.sprite = Spr("ui_circle"); img.raycastTarget = false;
-            var p = PrefabUtility.SaveAsPrefabAsset(go, MapDotPath);
+            rt.sizeDelta = new Vector2(84, 20);
+            var r = go.AddComponent<MapBatchRibbon>();
+            r.Rect = rt;
+            r.Paper = Paper(rt, UiRole.Text, "paper_ribbon", 1.1f * U);
+            var t = Node("Text", rt); Stretch(t);
+            r.Label = Label(t, UiRole.Surface, 10 / U, FontStyles.Bold | FontStyles.UpperCase, "Batch 2");
+            var p = PrefabUtility.SaveAsPrefabAsset(go, MapRibbonPath);
             Object.DestroyImmediate(go);
-            return p.GetComponent<Image>();
+            return p.GetComponent<MapBatchRibbon>();
+        }
+
+        /// <summary>Every sprite of Art/UI/Map (generated with the Codex CLI, cut by ArtRef/tools/cut_batch2.py).</summary>
+        static Sprite[] MapSprites()
+        {
+            var list = new System.Collections.Generic.List<Sprite>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Sprite", new[] { ArtPaths.UI + "/Map" }))
+            {
+                var sp = AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(guid));
+                if (sp != null) list.Add(sp);
+            }
+            return list.ToArray();
         }
 
         /// <summary>A level node: 30-unit disc (r = 15 world units), number, best time, flag every fifth level.</summary>
@@ -144,16 +227,11 @@ namespace KraftForm.EditorTools
             it.Disc = disc;
             var sh = Node("Shadow", disc);
             sh.sizeDelta = new Vector2(32, 16); sh.anchoredPosition = new Vector2(3, -6);
-            Paint(sh, UiRole.Shadow, 1, false, "ui_circle");
-            var rim = Node("Rim", disc);
-            rim.sizeDelta = new Vector2(30, 28); rim.anchoredPosition = new Vector2(0, -3);
-            it.Rim = Paint(rim, UiRole.Fold, 1, false, "ui_circle");
+            it.Shadow = Paint(sh, UiRole.Shadow, 1, false, "ui_circle");
             var face = Node("Face", disc);
-            face.sizeDelta = new Vector2(30, 28);
-            it.Face = Paint(face, UiRole.Surface, 1, false, "ui_circle");
-            var locked = Node("Locked", disc);
-            locked.sizeDelta = new Vector2(30, 28);
-            it.Locked = Paint(locked, UiRole.TextMuted, 0.6f, false, "ui_ring");
+            face.sizeDelta = new Vector2(34, 34); face.anchoredPosition = new Vector2(0, -1);
+            it.Face = face.gameObject.AddComponent<Image>();
+            it.Face.sprite = Spr("map_node_cream"); it.Face.preserveAspect = true; it.Face.raycastTarget = false;
             var num = Node("Number", disc);
             num.sizeDelta = new Vector2(30, 28);
             it.Number = Disp(Label(num, UiRole.Text, 16 / U, FontStyles.Bold, "1"));
@@ -163,13 +241,13 @@ namespace KraftForm.EditorTools
             var bt = Node("Text", best); Stretch(bt);
             it.BestText = Label(bt, UiRole.PositiveText, 8.5f / U, FontStyles.Bold, "0:00.0");
             it.Best = best.gameObject;
+            // gate flag every fifth level: pole foot at the disc's upper right (the art is pole + cloth)
             var flag = Node("Flag", rt);
-            flag.anchoredPosition = new Vector2(12, -6 + 26 / 2f); flag.sizeDelta = new Vector2(1.4f, 26);
-            Paint(flag, UiRole.Text);
-            var cloth = Node("Cloth", flag);
-            cloth.anchorMin = cloth.anchorMax = new Vector2(0, 1); cloth.pivot = new Vector2(0, 1);
-            cloth.sizeDelta = new Vector2(14, 10);
-            it.FlagCloth = Paint(cloth, UiRole.Gold, 1, false, "ui_half");
+            var fs = Spr("map_flag_yellow");
+            float fh = 30, fw = fs != null ? fh * fs.rect.width / fs.rect.height : 16;
+            flag.pivot = new Vector2(0.1f, 0); flag.anchoredPosition = new Vector2(12, 6); flag.sizeDelta = new Vector2(fw, fh);
+            it.FlagCloth = flag.gameObject.AddComponent<Image>();
+            it.FlagCloth.sprite = fs; it.FlagCloth.raycastTarget = false;
             it.Flag = flag.gameObject;
             var p = PrefabUtility.SaveAsPrefabAsset(go, MapNodePath);
             Object.DestroyImmediate(go);
