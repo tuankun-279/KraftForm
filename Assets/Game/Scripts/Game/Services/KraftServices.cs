@@ -1,13 +1,14 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using KraftForm.Core;
 using UnityEngine;
 
 namespace KraftForm.Game
 {
     /// <summary>
-    /// Starts the game's services in the locked order (2026-12-01): crash reports, analytics (release builds only),
-    /// Remote Config with the locked defaults, then Google's consent form (UMP) and only after it the ads SDK. Every
-    /// service degrades to a no-op without its config (no google-services.json, no network, the Editor).
+    /// Starts the game's services in the locked order (2026-12-01): Remote Config with the locked defaults, then
+    /// Google's consent form (UMP), and only once it allows collection: crash reports, analytics (release builds only)
+    /// and the ads SDK. Analytics and Crashlytics are off in the manifest until then. Every service degrades to a
+    /// no-op without its config (no google-services.json, no network, the Editor).
     /// </summary>
     public static class KraftServices
     {
@@ -28,17 +29,20 @@ namespace KraftForm.Game
         {
             if (_started) return;
             _started = true;
-            CrashReports.Init();
             GameAnalytics.EchoToConsole = Debug.isDebugBuild;
-            if (SendAnalytics) GameAnalytics.Init();
             RemoteFlags.SetDefaults(RemoteDefaults);
             RemoteFlags.Ready += () => ApplyPacing(p);
             RemoteFlags.Init();
             ApplyPacing(p);
-            // consent first; the ads SDK starts inside after the form (RewardedAds runs the UMP flow)
-            RewardedAds.Init();
-            InterstitialAds.Init();
             Pacing.StartSession(Time.realtimeSinceStartupAsDouble);
+            // consent first; nothing is collected and no ad SDK starts before the form is answered or not required
+            Consent.Run(() =>
+            {
+                CrashReports.Init();
+                if (SendAnalytics) GameAnalytics.Init();
+                RewardedAds.Init();
+                InterstitialAds.Init();
+            });
         }
 
         static void ApplyPacing(Progress p)

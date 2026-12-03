@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
@@ -27,25 +27,17 @@ namespace KraftForm.Game
         static readonly Dictionary<string, float> RetryAt = new Dictionary<string, float>();
         static readonly Dictionary<string, int> Failures = new Dictionary<string, int>();
         static AdsConfig _config;
-        static bool _initStarted, _sdkStarted, _sdkReady, _consentChecked;
+        static bool _initStarted, _sdkStarted, _sdkReady;
 
         /// <summary>The Mobile Ads SDK has started (consent allowed it). Other ad formats wait for this.</summary>
         public static bool SdkReady => _sdkReady;
         /// <summary>Fires on the main thread when the SDK has started.</summary>
         public static event Action SdkStarted;
 
-        /// <summary>The player's region needs a way to change the consent choice later (Settings shows the button).</summary>
-        public static bool PrivacyOptionsRequired
-        {
-            get
-            {
-                if (!_consentChecked) return false;
-                try { return ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required; }
-                catch (Exception) { return false; }
-            }
-        }
-
-        /// <summary>Ask for consent if needed, then start the SDK and load one ad per placement. Safe to call again.</summary>
+        /// <summary>
+        /// Start the SDK and load one ad per placement. Call only after <see cref="Consent"/> allowed it (the consent
+        /// form runs first, at startup). Safe to call again.
+        /// </summary>
         public static void Init()
         {
             if (_initStarted) return;
@@ -53,54 +45,8 @@ namespace KraftForm.Game
             _config = AdsConfig.Load();
             Placements.Clear();
             Placements.AddRange(_config.Names);
-            try
-            {
-                // runs the queued callbacks below in Update; MobileAds.Initialize would create it too, but the consent
-                // callbacks come before that
-                MobileAdsEventExecutor.Initialize();
-                // a returning player who already answered can get ads while the consent info refreshes
-                if (ConsentInformation.CanRequestAds()) StartSdk();
-                var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = false };
-                ConsentInformation.Update(request, updateError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-                {
-                    if (updateError != null)
-                    {
-                        Debug.LogWarning("[Ads] consent update failed: " + updateError.Message);
-                        _consentChecked = true;
-                        StartSdk();
-                        return;
-                    }
-                    ConsentForm.LoadAndShowConsentFormIfRequired(formError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-                    {
-                        if (formError != null) Debug.LogWarning("[Ads] consent form failed: " + formError.Message);
-                        _consentChecked = true;
-                        StartSdk();
-                    }));
-                }));
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Ads] init failed, rewards stay free: " + e.Message);
-            }
-        }
-
-        /// <summary>Settings > Privacy options: the form where the player changes the consent choice.</summary>
-        public static void ShowPrivacyOptions(Action done = null)
-        {
-            try
-            {
-                ConsentForm.ShowPrivacyOptionsForm(error => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-                {
-                    if (error != null) Debug.LogWarning("[Ads] privacy options failed: " + error.Message);
-                    StartSdk();
-                    done?.Invoke();
-                }));
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Ads] privacy options failed: " + e.Message);
-                done?.Invoke();
-            }
+            try { StartSdk(); }
+            catch (Exception e) { Debug.LogWarning("[Ads] init failed, rewards stay free: " + e.Message); }
         }
 
         static void StartSdk()

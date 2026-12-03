@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Firebase Analytics and Crashlytics start switched off. The game switches them on from code after Google's
+     consent form (UMP) has been answered or is not required (KraftForm.Game.Consent). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="com.zyerkun.kraftform.consent"
+          android:versionCode="1"
+          android:versionName="1.0">
+    <application>
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+    </application>
+</manifest>

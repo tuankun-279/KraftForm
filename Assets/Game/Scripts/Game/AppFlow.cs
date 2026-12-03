@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using KraftForm.Core;
 using KraftForm.UI;
 using UnityEngine;
@@ -107,7 +107,7 @@ namespace KraftForm.Game
             Settings.LangVi.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "vi"));
             Settings.LangEn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "en"));
             Settings.Reset.onClick.AddListener(ResetConfirm.Open);
-            Settings.Privacy.onClick.AddListener(() => RewardedAds.ShowPrivacyOptions());
+            Settings.Privacy.onClick.AddListener(() => Consent.ShowPrivacyOptions());
             Settings.VersionTap.onClick.AddListener(VersionTapped);
             ResetConfirm.A.Button.onClick.AddListener(() => { Save.ResetProgress(); ResetConfirm.Close(); CloseSettings(); Show(Home); });
             ResetConfirm.B.Button.onClick.AddListener(ResetConfirm.Close);
@@ -381,7 +381,7 @@ namespace KraftForm.Game
 
         void RenderSettings()
         {
-            Settings.Privacy.gameObject.SetActive(RewardedAds.PrivacyOptionsRequired);
+            Settings.Privacy.gameObject.SetActive(Consent.PrivacyOptionsRequired);
             Seg(Settings.SoundOn, P.Settings.Sound == "on"); Seg(Settings.SoundOff, P.Settings.Sound == "off");
             Seg(Settings.VibrateOn, P.Settings.Vibrate == "on"); Seg(Settings.VibrateOff, P.Settings.Vibrate == "off");
             Seg(Settings.LangVi, P.Settings.Lang == "vi"); Seg(Settings.LangEn, P.Settings.Lang == "en");

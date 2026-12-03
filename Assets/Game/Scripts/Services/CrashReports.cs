@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 #if ST_CRASHLYTICS && !UNITY_EDITOR
 using Firebase;
@@ -12,6 +12,7 @@ namespace KraftForm.Game
     /// Firebase Crashlytics: crashes and uncaught exceptions from players' phones show up in the Firebase console
     /// (Crashlytics), with custom keys such as the mode and level. Built only when the Crashlytics package is in the
     /// project (define ST_CRASHLYTICS from the asmdef version define); in the editor and without the package it does nothing.
+    /// Collection is off in the manifest; <see cref="Init"/> runs after the consent step and switches it on.
     /// </summary>
     public static class CrashReports
     {
@@ -31,6 +32,8 @@ namespace KraftForm.Game
                     if (task.IsFaulted || task.Result != DependencyStatus.Available) { Debug.LogWarning("[Crashlytics] off: " + (task.IsFaulted ? task.Exception?.Message : task.Result.ToString())); return; }
                     try
                     {
+                        // off in the manifest until the consent step allows it (Consent, KraftConsent.androidlib)
+                        Crashlytics.IsCrashlyticsCollectionEnabled = true;
                         Crashlytics.ReportUncaughtExceptionsAsFatal = true;
                         _ready = true;
                     }
