@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -9,7 +9,13 @@ namespace KraftForm.EditorTools
     /// Development APK for device tests (debug signing, test ads, FPS readout, no Play Games sign-in needed):
     /// <c>Tools/KraftForm/Build/Android Dev APK</c>, or headless with
     /// <c>-buildTarget Android -executeMethod KraftForm.EditorTools.AndroidBuild.DevApkBatch</c>.
-    /// Output: Builds/Android/KraftForm-dev.apk (not in git). Release builds (AAB, keystore) come later.
+    /// Output: Builds/Android/KraftForm-dev.apk (not in git).
+    /// Release AAB: <c>-buildTarget Android -executeMethod KraftForm.EditorTools.AndroidBuild.ReleaseAabBatch</c>.
+    /// Signing: the keystore path and alias come from <c>signing.local.json</c> at the project root (gitignored; the
+    /// studio keystore shared with Caro and Circuit Cube); the passwords only from the environment variables
+    /// <c>KF_KEYSTORE_PASS</c> and <c>KF_KEY_PASS</c>, set by the owner in his own terminal. Nothing is saved to
+    /// ProjectSettings: the signing fields are cleared after the build. Output: Builds/Android/KraftForm-release.aab.
+    /// Building is not uploading: the upload to Play Console is a separate step the owner approves.
     /// </summary>
     public static class AndroidBuild
     {
@@ -34,6 +40,63 @@ namespace KraftForm.EditorTools
             var s = report.summary;
             Debug.Log($"[AndroidBuild] {s.result}: {s.outputPath}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime}");
             return s.result == BuildResult.Succeeded;
+        }
+
+        public const string ReleaseAabPath = "Builds/Android/KraftForm-release.aab";
+        const string SigningFile = "signing.local.json";
+
+        [System.Serializable]
+        sealed class Signing { public string keystore; public string alias; }
+
+        [MenuItem("Tools/KraftForm/Build/Android Release AAB")]
+        public static bool ReleaseAab()
+        {
+            if (!File.Exists(SigningFile)) { Debug.LogError("[AndroidBuild] " + SigningFile + " is missing (keystore path and alias)."); return false; }
+            var sig = JsonUtility.FromJson<Signing>(File.ReadAllText(SigningFile));
+            string storePass = System.Environment.GetEnvironmentVariable("KF_KEYSTORE_PASS");
+            string keyPass = System.Environment.GetEnvironmentVariable("KF_KEY_PASS");
+            if (string.IsNullOrEmpty(sig?.keystore) || !File.Exists(sig.keystore)) { Debug.LogError("[AndroidBuild] keystore not found: " + sig?.keystore); return false; }
+            if (string.IsNullOrEmpty(storePass) || string.IsNullOrEmpty(keyPass)) { Debug.LogError("[AndroidBuild] set KF_KEYSTORE_PASS and KF_KEY_PASS first."); return false; }
+            Directory.CreateDirectory(Path.GetDirectoryName(ReleaseAabPath));
+            EditorUserBuildSettings.buildAppBundle = true;
+            EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = sig.keystore;
+            PlayerSettings.Android.keyaliasName = sig.alias;
+            PlayerSettings.Android.keystorePass = storePass;
+            PlayerSettings.Android.keyaliasPass = keyPass;
+            try
+            {
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { PlaySceneBuilder.ScenePath },
+                    locationPathName = ReleaseAabPath,
+                    target = BuildTarget.Android,
+                    targetGroup = BuildTargetGroup.Android,
+                    options = BuildOptions.None,
+                });
+                var s = report.summary;
+                Debug.Log($"[AndroidBuild] release {s.result}: {s.outputPath}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime}");
+                return s.result == BuildResult.Succeeded;
+            }
+            finally
+            {
+                // keep the personal path and the passwords out of ProjectSettings (which is in git)
+                PlayerSettings.Android.keystorePass = "";
+                PlayerSettings.Android.keyaliasPass = "";
+                PlayerSettings.Android.keystoreName = "";
+                PlayerSettings.Android.keyaliasName = "";
+                PlayerSettings.Android.useCustomKeystore = false;
+                EditorUserBuildSettings.buildAppBundle = false;
+            }
+        }
+
+        public static void ReleaseAabBatch()
+        {
+            bool ok = false;
+            try { ok = ReleaseAab(); }
+            catch (System.Exception e) { Debug.LogException(e); }
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
         public static void DevApkBatch()

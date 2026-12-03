@@ -62,6 +62,8 @@ Tools/CloudCode/*/obj/
 
 # Secrets and signing: never in git
 *.keystore
+# release signing: keystore path and alias on this PC (passwords never stored; see AndroidBuild.ReleaseAab)
+/signing.local.json
 *.jks
 *.p12
 google-services.json
