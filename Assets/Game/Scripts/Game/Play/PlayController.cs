@@ -122,6 +122,7 @@ namespace KraftForm.Game
         public void Begin(Level lv, bool tutorial)
         {
             Session.Start(lv, tutorial);
+            KraftTrack.Current = lv;
             Input.Reset();
             Pointers.Reset();
             Array.Clear(_doneAt, 0, 3);
@@ -135,6 +136,7 @@ namespace KraftForm.Game
             RenderChips();
             UpdateFrame();
             TutorialStep = tutorial ? 0 : -1;
+            if (tutorial) KraftTrack.Log("tutorial_begin");
             SyncTutorial();
             if (!tutorial) ShowToast(KraftText.TapToStart);
         }
@@ -212,6 +214,13 @@ namespace KraftForm.Game
         {
             switch (o)
             {
+                case BoardInput.Outcome.PickedFromTray:
+                    Sfx.Play(Sfx.Cue.Pick);
+                    break;
+                case BoardInput.Outcome.SentBack:
+                case BoardInput.Outcome.Returned:
+                    Sfx.Play(Sfx.Cue.Back);
+                    break;
                 case BoardInput.Outcome.TrayTap:
                     ShowToast(KraftText.DragHint);
                     Haptics.Play(Haptics.Kind.Tick);
@@ -220,12 +229,15 @@ namespace KraftForm.Game
                 case BoardInput.Outcome.Swapped:
                     if (TutorialStep == 1) EndTutorial();   // playing on after the explanation also ends the guide
                     if (o == BoardInput.Outcome.Swapped) ShowToast(KraftText.Swap);
+                    Sfx.Play(o == BoardInput.Outcome.Swapped ? Sfx.Cue.Swap : Sfx.Cue.Place);
                     Haptics.Play(Haptics.Kind.Tick);
                     double now = Now;
                     for (int i = 0; i < Session.JustDone.Count; i++)
                     {
                         _doneAt[Session.JustDone[i]] = now;
                         ShowToast(KraftText.ShapeDone);
+                        Sfx.Play(Sfx.Cue.Shape);
+                        KraftTrack.Log("shape_complete", ("shape", Session.JustDone[i]), ("seconds", KraftTrack.Seconds(Session.ElapsedMs)));
                         Haptics.Play(Session.Finished ? Haptics.Kind.Success : Haptics.Kind.Tap);
                     }
                     if (Session.JustDone.Count > 0) RenderChips();
@@ -245,6 +257,8 @@ namespace KraftForm.Game
                 case LevelSession.HintResult.Shown:
                     _hintT0 = Now;
                     ShowToast(KraftText.HintUsed);
+                    Sfx.Play(Sfx.Cue.Tap);
+                    KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target));
                     break;
             }
         }
@@ -254,7 +268,7 @@ namespace KraftForm.Game
         void SyncTutorial()
         {
             if (TutorialStep < 0) { Hud.Tutorial.SetActive(false); return; }
-            if (TutorialStep == 0 && Session.Done[0]) TutorialStep = 1;
+            if (TutorialStep == 0 && Session.Done[0]) { TutorialStep = 1; KraftTrack.Log("tutorial_step", ("step", 1)); }
             int placed = TutorialStep == 0 ? Session.TutorialPlaced() : 0;
             Hud.TutorialText.text = Loc.T(TutorialStep == 1 ? KraftText.Tut3 : placed > 0 ? KraftText.Tut2 : KraftText.Tut1);
             Hud.TutorialGo.Label.text = Loc.T(KraftText.TutGo);
@@ -269,6 +283,7 @@ namespace KraftForm.Game
             Session.Tutorial = false;
             Hud.Tutorial.SetActive(false);
             ShowToast(KraftText.TapToStart);
+            KraftTrack.Log("tutorial_complete", ("guided", 1));
             TutorialEnded?.Invoke();
         }
 

@@ -23,7 +23,13 @@ namespace KraftForm.Game
             _rt = (RectTransform)transform;
         }
 
-        public void OnPointerDown(PointerEventData e) { if (_sel.IsInteractable()) { _down = true; _t = 0; } }
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (!_sel.IsInteractable()) return;
+            _down = true; _t = 0;
+            Sfx.Play(Sfx.Cue.Tap);
+            Haptics.Play(Haptics.Kind.Tick);   // buzz(6) on every button press
+        }
         public void OnPointerUp(PointerEventData e) { _down = false; _t = 0; }
         public void OnPointerExit(PointerEventData e) { if (_down) { _down = false; _t = 0; } }
 

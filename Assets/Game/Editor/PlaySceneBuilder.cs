@@ -40,6 +40,7 @@ namespace KraftForm.EditorTools
             EnsureTmpEssentials();
             UiSpriteBuilder.BuildAll();
             Fonts.Build();
+            SfxBuilder.Build();
             _theme = BuildTheme();
             var material = BuildMaterial();
             var ui = BuildUi();
@@ -195,6 +196,13 @@ namespace KraftForm.EditorTools
 
             var back = camGo.AddComponent<Backdrop>();
             back.Theme = theme; back.Material = material; back.Camera = cam; back.Canvas = uiGo.GetComponent<Canvas>();
+
+            var audioGo = new GameObject("Audio");
+            var sfx = audioGo.AddComponent<Sfx>();
+            sfx.Source = audioGo.AddComponent<AudioSource>();
+            sfx.Source.playOnAwake = false;
+            for (int i = 0; i < SfxBuilder.Cues.Length; i++)
+                sfx.Clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxBuilder.Folder + "/sfx_" + SfxBuilder.Cues[i].name + ".wav");
 
             var appGo = new GameObject("App");
             var app = appGo.AddComponent<AppFlow>();

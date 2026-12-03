@@ -53,12 +53,17 @@ namespace KraftForm.Game
             Save.Load();
             ApplySettings();
             Wire();
+            KraftServices.Start(P);
         }
 
         void Start()
         {
             Show(Home);
-            if (Save.LoadIssue != SaveService.Issue.None) OpenSaveNotice();
+            if (Save.LoadIssue != SaveService.Issue.None)
+            {
+                KraftTrack.Log("save_corrupt", ("restored", Save.LoadIssue == SaveService.Issue.Restored ? 1 : 0));
+                OpenSaveNotice();
+            }
         }
 
         void Wire()
@@ -75,7 +80,7 @@ namespace KraftForm.Game
             MapCtl.PlayNext += PlayNext;
             Home.Howto.Button.onClick.AddListener(() => ShowHowto(null));
             Howto.Back.onClick.AddListener(() => Show(Home));
-            Howto.Ok.Button.onClick.AddListener(() => { var f = _howtoThen; _howtoThen = null; if (f != null) f(); else Show(Home); });
+            Howto.Ok.Button.onClick.AddListener(() => { KraftTrack.Log("tutorial_complete"); var f = _howtoThen; _howtoThen = null; if (f != null) f(); else Show(Home); });
 
             Play.PauseRequested += () => Pause.Open();
             Play.Finished += OnFinished;
@@ -102,6 +107,8 @@ namespace KraftForm.Game
             Settings.LangVi.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "vi"));
             Settings.LangEn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "en"));
             Settings.Reset.onClick.AddListener(ResetConfirm.Open);
+            Settings.Privacy.onClick.AddListener(() => RewardedAds.ShowPrivacyOptions());
+            Settings.VersionTap.onClick.AddListener(VersionTapped);
             ResetConfirm.A.Button.onClick.AddListener(() => { Save.ResetProgress(); ResetConfirm.Close(); CloseSettings(); Show(Home); });
             ResetConfirm.B.Button.onClick.AddListener(ResetConfirm.Close);
 
@@ -171,26 +178,37 @@ namespace KraftForm.Game
             var lv = _gen.Generate(P.Seed, num, P.BaseOf);
             Show(Play.Hud);
             Play.Begin(lv, num == 0 && !P.TutDone);
+            TrackStart(lv);
         }
+
+        void TrackStart(Level lv) => KraftTrack.Log("level_start", ("replay", P.Cleared.Contains(lv.Key) ? 1 : 0));
 
         void StartDaily()
         {
             var lv = _gen.GenerateDaily(TodayKey());
             Show(Play.Hud);
             Play.Begin(lv, false);
+            TrackStart(lv);
         }
 
         void GiveUp()
         {
             var lv = Play.Session.Level;
+            KraftTrack.Log("level_restart", ("seconds", KraftTrack.Seconds(Play.Session.ElapsedMs)), ("moves", Play.Session.Moves));
             P.RecordGiveUp(lv);
             Save.Persist();
             ConfirmGiveUp.Close();
             Pause.Close();
             Play.Begin(lv, false);
+            TrackStart(lv);
         }
 
-        void QuitToHome() => Show(Home);
+        void QuitToHome()
+        {
+            if (!Play.Session.Finished) KraftTrack.Log("level_quit", ("seconds", KraftTrack.Seconds(Play.Session.ElapsedMs)), ("moves", Play.Session.Moves));
+            KraftTrack.Current = null;
+            Show(Home);
+        }
 
         // ---------- result ----------
 
@@ -198,8 +216,12 @@ namespace KraftForm.Game
         {
             var s = Play.Session;
             var lv = s.Level;
+            bool first = !P.Cleared.Contains(lv.Key);
+            KraftTrack.Log("level_complete", ("seconds", s.FinalMs / 1000.0), ("moves", s.Moves), ("hints", s.Hints), ("first", first ? 1 : 0));
             var r = P.RecordClear(lv, s.FinalMs, TodayKey(), YesterdayKey());
+            if (lv.IsDaily) KraftTrack.Log("daily_complete", ("streak", P.Daily.Streak));
             Save.Persist();
+            Sfx.Play(Sfx.Cue.Win);
             ShowResult(lv, r);
         }
 
@@ -207,6 +229,7 @@ namespace KraftForm.Game
         void ShowResult(Level lv, Progress.ClearResult r)
         {
             int rate = Progress.Rate(r.Ms, lv.Tier);
+            KraftTrack.Log("clear_popup", ("rate", rate));
             Result.Word.text = Loc.T(KraftText.Rates[rate]);
             var lines = KraftText.Cheers[rate];
             Result.Sub.text = Loc.T(lines[UnityEngine.Random.Range(0, lines.Length)]);
@@ -226,14 +249,33 @@ namespace KraftForm.Game
             {
                 _resultNext = null;
                 Result.gameObject.SetActive(false);
-                if (lv.IsDaily) { Show(Home); return; }
-                if (r.EndOfBatch) { OpenBatch(lv.Num / Rules.Batch); return; }
-                ShowMap(r.FirstClear ? lv.Num : -1);   // the crane flies from the level just cleared
+                if (lv.IsDaily) { Show(Home); return; }   // never an ad after the daily
+                Action next = () =>
+                {
+                    if (r.EndOfBatch) { OpenBatch(lv.Num / Rules.Batch); return; }
+                    ShowMap(r.FirstClear ? lv.Num : -1);   // the crane flies from the level just cleared
+                };
+                if (r.FirstClear && AdAfterClear(lv.Num)) { InterstitialAds.Show("between_levels", () => next()); return; }
+                next();
             };
+        }
+
+        /// <summary>Ads.afterClear(): only after a first clear of a numbered level (never after the daily, a give-up or a replay).</summary>
+        bool AdAfterClear(int num)
+        {
+            var pace = KraftServices.Pacing;
+            if (!pace.Enabled) return false;
+            bool show = pace.OnEligibleEnd(num + 1, Time.realtimeSinceStartupAsDouble, UnityEngine.Random.value);
+            if (P.Ads == null) P.Ads = new AdsInfo();
+            P.Ads.Left = pace.Left;
+            Save.Persist();
+            if (show) KraftTrack.Log("ad_interstitial_show", ("next_after", pace.Left), ("session_count", pace.ShownThisSession));
+            return show;
         }
 
         void Update()
         {
+            KraftServices.Tick();
             if (_resultNext != null && Time.unscaledTimeAsDouble - _resultAt >= 1.9) _resultNext();
             if (_making) MakeStep();
         }
@@ -247,6 +289,7 @@ namespace KraftForm.Game
         {
             _verdict = P.Judge(b);
             _makeBatch = b;
+            KraftTrack.Log("batch_complete", ("batch", b + 1), ("next_base", _verdict.Next), ("delta", _verdict.Delta), ("give_ups", _verdict.GiveUps));
             Batch.Title.text = Loc.F(KraftText.BatchDone, b + 1);
             Batch.TotalValue.text = PlayController.Format(_verdict.Total);
             Batch.MedianValue.text = PlayController.Format(_verdict.Median);
@@ -316,8 +359,29 @@ namespace KraftForm.Game
             RenderSettings();
         }
 
+        int _taps;
+        double _tapsAt;
+
+        /// <summary>Five taps on the version line switch the simulated Remote Config ads flag (kept from the reference for tests).</summary>
+        void VersionTapped()
+        {
+            double t = Time.unscaledTimeAsDouble;
+            if (t - _tapsAt > 1.5) _taps = 0;
+            _tapsAt = t;
+            if (++_taps < 5) return;
+            _taps = 0;
+            if (P.Ads == null) P.Ads = new AdsInfo();
+            P.Ads.Rc = !P.Ads.Rc;
+            P.Ads.Left = KraftServices.Pacing.Roll(UnityEngine.Random.value);
+            KraftServices.Pacing.Left = P.Ads.Left;
+            KraftServices.Pacing.Enabled = P.Ads.Rc || RemoteFlags.Bool("ads_enabled");
+            Save.Persist();
+            Toast.Show(Loc.T(P.Ads.Rc ? KraftText.AdsOn : KraftText.AdsOff));
+        }
+
         void RenderSettings()
         {
+            Settings.Privacy.gameObject.SetActive(RewardedAds.PrivacyOptionsRequired);
             Seg(Settings.SoundOn, P.Settings.Sound == "on"); Seg(Settings.SoundOff, P.Settings.Sound == "off");
             Seg(Settings.VibrateOn, P.Settings.Vibrate == "on"); Seg(Settings.VibrateOff, P.Settings.Vibrate == "off");
             Seg(Settings.LangVi, P.Settings.Lang == "vi"); Seg(Settings.LangEn, P.Settings.Lang == "en");
@@ -338,6 +402,7 @@ namespace KraftForm.Game
         {
             Loc.Set(P.Settings.Lang == "en" ? Loc.English : "vi");
             Haptics.Enabled = P.Settings.Vibrate == "on";
+            Sfx.On = P.Settings.Sound == "on";
             AudioListener.volume = P.Settings.Sound == "on" ? 1 : 0;
             if (Home != null && Home.isActiveAndEnabled) RenderHome();
         }

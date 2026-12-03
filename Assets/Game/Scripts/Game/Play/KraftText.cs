@@ -49,6 +49,7 @@ namespace KraftForm.Game
         public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
         public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: make 20 new levels";
+        public const string PrivacyOptions = "Privacy options", AdsOn = "Simulated Remote Config: ads ON", AdsOff = "Simulated Remote Config: ads OFF";
         public const string LevelsN = "Levels {0}–{1}";
 
         static bool _done;
@@ -100,6 +101,7 @@ namespace KraftForm.Game
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
                 { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: tạo 20 màn mới" },
+                { PrivacyOptions, "Tùy chọn quyền riêng tư" }, { AdsOn, "Remote Config giả lập: quảng cáo BẬT" }, { AdsOff, "Remote Config giả lập: quảng cáo TẮT" },
                 { LevelsN, "Màn {0}–{1}" },
             };
             Loc.Register("vi", vi);

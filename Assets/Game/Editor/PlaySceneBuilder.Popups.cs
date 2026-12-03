@@ -98,7 +98,12 @@ namespace KraftForm.EditorTools
             var reset = Node("Reset", card); LE(reset, 48);
             view.Reset = Btn(reset, BtnKind.Danger, KraftText.Reset).Button;
             // the "progress is saved on this device only" line of v9.1 is left out (owner, 2026-12-03)
+            var priv = Node("Privacy", card); LE(priv, 44);
+            view.Privacy = Btn(priv, BtnKind.Normal, KraftText.PrivacyOptions).Button;
             view.Version = Text(card, "Version", UiRole.TextMuted, 12, FontStyles.Normal, "KraftForm: Puzzle", TextAlignmentOptions.Center);
+            view.Version.raycastTarget = true;
+            view.VersionTap = view.Version.gameObject.AddComponent<Button>();
+            view.VersionTap.transition = Selectable.Transition.None;
             return view;
         }
 
