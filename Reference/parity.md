@@ -8,6 +8,7 @@ The HTML5 file `Reference/html5/index.html` (v9.1) is the spec. Every difference
 |---|---|---|---|---|
 | 2026-12-02 | Board zoom | One finger only drags pieces; panning needs two fingers. | When zoomed in (>1x), a one-finger drag that starts on empty board space pans the board after the 6 px threshold. A touch on a piece still drags it. Two fingers still pinch. Double tap still resets to 1x. At 1x nothing changes. | Owner (Tuan) found two-finger panning awkward on a phone. |
 | 2026-12-03 | Pause > Give up and replay | Replays at once; the confirm card `#confirmOv` exists but is never opened. | Opens the confirm popup "Give up this level?". Give up and replay restarts the same level (give-up counted). Keep playing returns to the Pause card. | Owner (Tuan) asked for a confirmation popup. |
+| 2026-12-03 | Settings | Shows "Progress is saved on this device only. Reinstalling loses it." under Reset progress | The line is not shown | Owner (Tuan) asked to remove it. |
 
 ## Known differences (technical, not visible as design changes)
 

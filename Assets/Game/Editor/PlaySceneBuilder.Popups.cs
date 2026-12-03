@@ -97,7 +97,7 @@ namespace KraftForm.EditorTools
             SegRow(card, KraftText.Language, "VI", "EN", false, out view.LangVi, out view.LangEn);
             var reset = Node("Reset", card); LE(reset, 48);
             view.Reset = Btn(reset, BtnKind.Danger, KraftText.Reset).Button;
-            Text(card, "Local", UiRole.TextMuted, 12, FontStyles.Normal, KraftText.LocalNote, TextAlignmentOptions.Center, true);
+            // the "progress is saved on this device only" line of v9.1 is left out (owner, 2026-12-03)
             view.Version = Text(card, "Version", UiRole.TextMuted, 12, FontStyles.Normal, "KraftForm: Puzzle", TextAlignmentOptions.Center);
             return view;
         }
