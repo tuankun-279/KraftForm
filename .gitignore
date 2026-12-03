@@ -78,3 +78,6 @@ __pycache__/
 
 # Copied model-project sources, only present while a game is being set up from them
 _src/
+
+# Raw ChatGPT downloads (the cut sprites and references are committed)
+ArtRef/raw*.png

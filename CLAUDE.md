@@ -30,6 +30,24 @@ This repo started from `unity-mobile-game-template` (Unity 6000.0.76f1, Android 
 - **Ports from HTML5** follow the studio skill `html5-to-unity-port`: the prototype is read-only, golden vectors
   first, `JsMath`/`StableSort`/`OrderedSet` wherever JS and C# differ.
 
+## Art: every visual is an imported asset
+
+Owner decision 2026-12-03.
+
+- Every visual in the game is an imported asset (sprite, texture, 9-slice): kraft paper texture, folded corners,
+  ribbons, buttons, cards, chips, icons, the paper crane, map regions, houses, trees, river, level nodes, clouds,
+  confetti, board table and cells, the app icon and store graphics. No procedurally drawn art, CSS-like shapes or
+  runtime-generated textures for visuals.
+- All art is generated with ChatGPT on the Windows PC following the studio skill `chatgpt-art-pipeline`: references
+  committed to `ArtRef/`, prompts in English, palette hex codes from the locked Origami kraft theme
+  (`Reference/html5/index.html` `:root`), no text or logos in images.
+- Raw downloads `ArtRef/raw*.png` stay out of git; cutting scripts live in `ArtRef/tools/`; cut sprites go to
+  `Assets/Game/Art/...`; atlases are rebuilt with `Tools/KraftForm/Build Atlases`.
+- The look is locked (Origami on kraft paper, HTML5 v9.1); its screenshots are the layout and colour reference. The
+  first generated batch is shown to the owner next to the HTML5 screens before the rest is generated.
+- Board cells may keep instanced rendering, but sample sprite textures from the pipeline.
+- Builds run in batchmode with the Unity Editor closed.
+
 ## Where things are
 
 | Path | What |
