@@ -1,0 +1,18 @@
+﻿using KraftForm.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace KraftForm.Game
+{
+    /// <summary>Settings popup: three on/off-style segment rows, reset and the version line.</summary>
+    public sealed class SettingsView : MonoBehaviour
+    {
+        public Button Close;
+        [Tooltip("Tap on the dim area outside the card closes it.")]
+        public Button Backdrop;
+        public LabeledButton SoundOn, SoundOff, VibrateOn, VibrateOff, LangVi, LangEn;
+        public Button Reset;
+        public TMP_Text Version;
+    }
+}

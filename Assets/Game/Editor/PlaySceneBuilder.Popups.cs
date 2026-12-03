@@ -1,0 +1,192 @@
+using KraftForm.Game;
+using KraftForm.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace KraftForm.EditorTools
+{
+    // Popups of the UI prefab (.overlay .card.modal, .pausepop, .setpop, .cele). Sizes in CSS px.
+    public static partial class PlaySceneBuilder
+    {
+        /// <summary>
+        /// A full-screen overlay with a modal card. <paramref name="pause"/>: the opaque pause scrim that hides the
+        /// board (kraft + 72% ink), centred text; otherwise the 50% dim, text on the left.
+        /// </summary>
+        static RectTransform Overlay(Transform parent, string name, bool pause, out RectTransform card, out Button backdrop)
+        {
+            var ov = Node(name, parent);
+            Stretch(ov);
+            var bgImg = Paint(ov, pause ? UiRole.Background : UiRole.Overlay, pause ? 1f : 1f, true);
+            backdrop = ov.gameObject.AddComponent<Button>();
+            backdrop.transition = Selectable.Transition.None;
+            var nav = backdrop.navigation; nav.mode = Navigation.Mode.None; backdrop.navigation = nav;
+            if (pause)
+            {
+                var scrim = Node("Scrim", ov);
+                Stretch(scrim);
+                Paint(scrim, UiRole.Text, 0.88f);   // 72% ink in the reference; raised for linear-space blending
+            }
+            var area = Node("Area", ov);
+            Stretch(area, 24 * U, 24 * U, 24 * U, 24 * U);
+            card = Node("Card", area);
+            card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
+            card.sizeDelta = new Vector2(Mathf.Min(320, 360 - 48) * U, 100);
+            var img = Paint(card, UiRole.Surface, 1, true, "ui_cut22");
+            DropShadow(img, 4, 0.6f);
+            Fold(card, 22, true);
+            VStack(card, pause ? 10 : 10, 20, 20, 20, 20, pause ? TextAnchor.UpperCenter : TextAnchor.UpperLeft);
+            FitHeight(card);
+            card.gameObject.AddComponent<PopIn>();
+            ov.gameObject.SetActive(false);
+            return ov;
+        }
+
+        static PopupView BuildPause(Transform parent)
+        {
+            var ov = Overlay(parent, "Pause", true, out var card, out _);
+            var view = ov.gameObject.AddComponent<PopupView>();
+            view.Card = card;
+            var crane = Crane(card, "Crane", 64, true);
+            LE(crane, 64 * 0.64f, -1, 64);
+            card.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
+            view.Title = Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, KraftText.Paused, TextAlignmentOptions.Center, true);
+            view.Note = Text(card, "Note", UiRole.TextMuted, 16, FontStyles.Normal, KraftText.PausedNote, TextAlignmentOptions.Center, true);
+            view.A = CardBtn(card, "Resume", BtnKind.Primary, KraftText.Resume);
+            view.B = CardBtn(card, "GiveUp", BtnKind.Normal, KraftText.GiveUpReplay);
+            view.C = CardBtn(card, "Home", BtnKind.Normal, KraftText.Home);
+            return view;
+        }
+
+        static LabeledButton CardBtn(Transform card, string name, BtnKind kind, string text)
+        {
+            var rt = Node(name, card);
+            LE(rt, kind == BtnKind.Primary ? 55 : 48, -1, 272);
+            return Btn(rt, kind, text, kind == BtnKind.Primary ? 17.6f : 16);
+        }
+
+        /// <summary>A question or notice card: title, note, a main button (danger or primary) and an optional second one.</summary>
+        static PopupView BuildQuestion(Transform parent, string name, string title, string note, string yes, string no, bool pause, bool primary = false)
+        {
+            var ov = Overlay(parent, name, pause, out var card, out _);
+            var view = ov.gameObject.AddComponent<PopupView>();
+            view.Card = card;
+            var align = pause ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
+            view.Title = Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, title, align, true);
+            view.Note = Text(card, "Note", UiRole.TextMuted, 16, FontStyles.Normal, note, align, true);
+            view.A = CardBtn(card, "Yes", primary ? BtnKind.Primary : BtnKind.Danger, yes);
+            if (no != null) view.B = CardBtn(card, "No", BtnKind.Normal, no);
+            if (name == "ResetConfirm") ov.SetAsLastSibling();
+            return view;
+        }
+
+        static SettingsView BuildSettings(Transform parent)
+        {
+            var ov = Overlay(parent, "Settings", false, out var card, out var backdrop);
+            var view = ov.gameObject.AddComponent<SettingsView>();
+            view.Backdrop = backdrop;
+            card.GetComponent<VerticalLayoutGroup>().spacing = 6 * U;
+            var bar = Node("Bar", card);
+            LE(bar, 44);
+            HStack(bar, 10, 0, 0, 0, 0, TextAnchor.MiddleLeft);
+            var t = Text(bar, "Title", UiRole.Text, 23.2f, FontStyles.Bold, KraftText.Settings, TextAlignmentOptions.Left, true);
+            LE((RectTransform)t.transform, -1, -1, -1, 1);
+            view.Close = IconBtn(bar, "Close", "icon_close");
+            SegRow(card, KraftText.Sound, KraftText.On, KraftText.Off, true, out view.SoundOn, out view.SoundOff);
+            SegRow(card, KraftText.Vibrate, KraftText.On, KraftText.Off, true, out view.VibrateOn, out view.VibrateOff);
+            SegRow(card, KraftText.Language, "VI", "EN", false, out view.LangVi, out view.LangEn);
+            var reset = Node("Reset", card); LE(reset, 48);
+            view.Reset = Btn(reset, BtnKind.Danger, KraftText.Reset).Button;
+            Text(card, "Local", UiRole.TextMuted, 12, FontStyles.Normal, KraftText.LocalNote, TextAlignmentOptions.Center, true);
+            view.Version = Text(card, "Version", UiRole.TextMuted, 12, FontStyles.Normal, "KraftForm: Puzzle", TextAlignmentOptions.Center);
+            return view;
+        }
+
+        /// <summary>A settings row: label left, a two-button segment right (.seg on the fold colour, pressed = accent).</summary>
+        static void SegRow(Transform card, string label, string a, string b, bool loc, out LabeledButton on, out LabeledButton off)
+        {
+            var row = Node(label, card);
+            LE(row, 44);
+            HStack(row, 12, 0, 0, 0, 0, TextAnchor.MiddleLeft);
+            var l = Text(row, "Label", UiRole.Text, 16, FontStyles.Normal, label, TextAlignmentOptions.Left, true);
+            LE((RectTransform)l.transform, -1, -1, -1, 1);
+            var seg = Node("Seg", row);
+            Paint(seg, UiRole.Fold);
+            HStack(seg, 0);
+            on = SegBtn(seg, a, loc);
+            off = SegBtn(seg, b, loc);
+        }
+
+        static LabeledButton SegBtn(Transform seg, string text, bool loc)
+        {
+            var rt = Node(text, seg);
+            LE(rt, 38, -1, 52);
+            var img = Paint(rt, UiRole.Transparent, 1, true);
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;
+            var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
+            var t = Node("Text", rt); Stretch(t);
+            return new LabeledButton { Button = b, Label = Label(t, UiRole.Text, 16, FontStyles.Bold, text, TextAlignmentOptions.Center, loc) };
+        }
+
+        /// <summary>.cele: the clear popup over the board, tap anywhere to go on.</summary>
+        static ResultView BuildResult(Transform parent)
+        {
+            var ov = Node("Result", parent);
+            Stretch(ov);
+            Paint(ov, UiRole.Overlay, 1, true);
+            var view = ov.gameObject.AddComponent<ResultView>();
+            view.Tap = ov.gameObject.AddComponent<Button>();
+            view.Tap.transition = Selectable.Transition.None;
+            var card = Node("Card", ov);
+            card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
+            card.sizeDelta = new Vector2(280 * U, 100);
+            Card(card, 10);
+            VStack(card, 0, 26, 26, 20, 16, TextAnchor.UpperCenter);
+            FitHeight(card);
+            view.Card = card;
+            var stars = Node("Stars", card);
+            LE(stars, 36);
+            HStack(stars, 14 + 10, 0, 0, 0, 0, TextAnchor.MiddleCenter);
+            for (int i = 0; i < 3; i++)
+            {
+                var holder = Node("Star" + i, stars);
+                LE(holder, 24, -1, 24);
+                var star = Node("Diamond", holder);
+                Place(star, new Vector2(0.5f, 0.5f), 0, 0, 24, 24);
+                star.localRotation = Quaternion.Euler(0, 0, 45);
+                Paint(star, UiRole.TextMuted, 0.28f);
+                var on = Node("On", star); Stretch(on);
+                view.StarsOn[i] = Paint(on, UiRole.Gold);
+                var half = Node("Light", on); Stretch(half);
+                Paint(half, UiRole.GoldLight, 1, false, "ui_half").rectTransform.localRotation = Quaternion.Euler(0, 0, -45 + 45);
+                view.Stars[i] = star;
+            }
+            view.Word = Text(card, "Word", UiRole.Accent, 40, FontStyles.Bold, "Excellent!");
+            view.Word.enableAutoSizing = true; view.Word.fontSizeMin = 28 * U; view.Word.fontSizeMax = 40 * U;
+            view.Word.textWrappingMode = TextWrappingModes.NoWrap;
+            view.Sub = Text(card, "Sub", UiRole.TextMuted, 15.2f, FontStyles.Normal, "-");
+            var tm = Text(card, "Time", UiRole.Text, 32, FontStyles.Bold, "0:00.0", TextAlignmentOptions.Center, false, -0.02f);
+            view.Time = tm;
+            var badge = Node("Best", card);
+            LE(badge, 24, -1, 130);
+            Paint(badge, UiRole.Text, 1, false, "ui_ribbon");
+            var bt = Node("Text", badge); Stretch(bt);
+            Label(bt, UiRole.Surface, 13.6f, FontStyles.Bold, KraftText.NewBest, TextAlignmentOptions.Center, true);
+            view.BestBadge = badge.gameObject;
+            view.Splits = Text(card, "Splits", UiRole.TextMuted, 12, FontStyles.Normal, "-");
+            for (int i = 0; i < 16; i++)
+            {
+                var bit = Node("Bit" + i, card);
+                bit.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                bit.anchorMin = bit.anchorMax = new Vector2(0.5f, 0.6f);
+                bit.sizeDelta = new Vector2(9 * U, 9 * U);
+                var img = bit.gameObject.AddComponent<Image>();
+                img.color = _theme.Board.Piece(i % 7); img.raycastTarget = false;
+                view.Bits[i] = bit;
+            }
+            ov.gameObject.SetActive(false);
+            return view;
+        }
+    }
+}

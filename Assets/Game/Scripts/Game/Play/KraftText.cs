@@ -3,51 +3,102 @@ using System.Collections.Generic;
 namespace KraftForm.Game
 {
     /// <summary>
-    /// The game's texts: English keys (the source) with the Vietnamese of the HTML5 reference v9.1 (STR.vi). Only the
-    /// texts the play screen uses so far; the UI step adds the rest.
+    /// The game's texts, ported from STR of the HTML5 reference v9.1: the key is the English text (Loc's source
+    /// language) and the Vietnamese comes from STR.vi. Placeholders {n}, {s}, {t}, {p} became {0}.
     /// </summary>
     public static class KraftText
     {
-        public const string Level = "Level";
-        public const string Daily = "Today's challenge";
-        public const string Ready = "Ready";
-        public const string Hint = "Hint (+10 s)";
-        public const string HintUsed = "Hint: +10 s";
+        public const string Tagline = "Fill 3 silhouettes from one shared tray of pieces, as fast as you can.";
+        public const string Level = "Level", Batch = "Batch", Cleared = "Cleared", Levels = "Levels", Howto = "How to play", Settings = "Settings";
+        public const string PlayN = "Play Level {0}", NextN = "Next · Level {0}", ReplayLast = "Replay Level {0}", GiveUp = "Give up", Paused = "Paused";
+        public const string PausedNote = "The timer is stopped. The board is hidden.", Resume = "Resume", GiveUpReplay = "Give up and replay";
+        public const string Home = "Home", GiveUpQ = "Give up this level?", GiveUpNote = "You will replay this same level from the start, timer at 0.";
+        public const string Tut1 = "Drag the piece the hand shows onto the marked cells", Tut2 = "Nice! Place the other piece to fill the shape";
+        public const string Tut3 = "A finished shape lights up and gives its pieces back to the tray. Reuse them for the other two shapes. Drop a piece on another to swap them.";
+        public const string TutGo = "Start the clock";
+        public const string SaveRestoredT = "Progress restored", SaveRestoredN = "The main save was damaged, so the game used the backup copy. Your progress is safe.";
+        public const string SaveResetT = "Save could not be read", SaveResetN = "Both the main save and the backup were damaged, so the game starts again from Level 1. The damaged copy is kept on this device, not deleted.";
+        public const string KeepPlaying = "Keep playing", YourTime = "Time", NewBest = "New best!", Replay = "Replay level";
+        public const string Rate3 = "Excellent!", Rate2 = "Great!", Rate1 = "Well done!", Rate0 = "Complete!";
+        public static readonly string[][] Cheers =
+        {
+            new[] { "Finishing is what counts!", "Next time will be faster!", "Piece by piece, nicely done!" },
+            new[] { "Faster every level!", "Keep it up!", "You did it!" },
+            new[] { "Neatly done!", "You're in the groove!", "Impressive speed!" },
+            new[] { "Fast as a flying crane!", "Lightning-quick folding!", "Flawless!" },
+        };
+        public static readonly string[] Rates = { Rate0, Rate1, Rate2, Rate3 };
+        public const string Next = "Next level", Best = "Best", Moves = "Pieces placed";
+        public static readonly string[] ShapeNames = { "Shape 1", "Shape 2", "Shape 3" };
+        public const string BatchDone = "Batch {0} done!", NextBatch = "Next batch", MakeBatch = "Make 20 new levels", Making = "Making levels… {0}/20";
+        public const string StartN = "Start Level {0}";
+        public const string TotalTime = "Total time", Median = "Median time", GiveUps = "Give-ups";
+        public const string NewBatchT = "20 new levels", NewBatchWhy = "Made just for you, based on how you played the last batch.";
+        public const string GotIt = "Got it", Sound = "Sound", Vibrate = "Vibration", Language = "Language", On = "On", Off = "Off";
+        public const string Reset = "Reset progress", ResetQ = "Reset all progress?", ResetNote = "Best times and level batches will be lost. This cannot be undone.";
+        public const string QuitQ = "Leave this level?", QuitNote = "The time so far will be lost. Next time this level starts from 0.", QuitYes = "Leave to home";
         public const string HintWait = "Place the hinted piece first";
-        public const string DragHint = "Drag a piece into a silhouette";
-        public const string Swap = "Swap";
-        public const string ShapeDone = "Shape done!";
-        public const string TapToStart = "The timer starts when you touch the first piece";
-        public const string Paused = "Paused";
-        public const string PausedNote = "The timer is stopped. The board is hidden.";
-        public const string Resume = "Resume";
-        public const string Next = "Next level";
-        public const string Time = "Time";
+        public const string Cancel = "Cancel", Done = "Done", Swap = "Swap", ShapeDone = "Shape done!";
+        public const string H1 = "Drag a piece from the tray into a silhouette. Pieces only fit inside silhouettes.";
+        public const string H2 = "Tap a placed piece to send it back. Drop on another piece to send that one back.";
+        public const string H3 = "Fill a silhouette and it lights up; its pieces return to the tray for reuse.";
+        public const string H4 = "The tray can't fill all 3 at once. Finish all 3 as fast as you can. The timer starts at your first touch.";
+        public const string Daily = "Today's challenge", DailyNew = "A new level every day · Not played", DailyDone = "Done · {0}";
+        public const string StreakDays = "day streak", Streak = "Day streak", Ready = "Ready", TapToStart = "The timer starts when you touch the first piece";
+        public const string Hint = "Hint (+10 s)", HintUsed = "Hint: +10 s", DragHint = "Drag a piece into a silhouette";
+        public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
+        public const string Pieces = "{0} pcs";
 
         static bool _done;
+
+        /// <summary>Before any scene object wakes up, so prefab texts (LocText) find their translations.</summary>
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Boot() => Register();
 
         public static void Register()
         {
             if (_done) return;
             _done = true;
-            Loc.Register("vi", new Dictionary<string, string>
+            var vi = new Dictionary<string, string>
             {
-                { Level, "Màn" },
-                { Daily, "Thử thách hôm nay" },
-                { Ready, "Sẵn sàng" },
-                { Hint, "Gợi ý (+10 giây)" },
-                { HintUsed, "Gợi ý: +10 giây" },
+                { Tagline, "Ghép 3 hình bóng từ một khay mảnh chung, càng nhanh càng tốt." },
+                { Level, "Màn" }, { Batch, "Đợt" }, { Cleared, "Đã xong" }, { Levels, "Danh sách màn" }, { Howto, "Cách chơi" }, { Settings, "Cài đặt" },
+                { PlayN, "Chơi Màn {0}" }, { NextN, "Chơi tiếp · Màn {0}" }, { ReplayLast, "Chơi lại Màn {0}" }, { GiveUp, "Bỏ cuộc" }, { Paused, "Tạm dừng" },
+                { PausedNote, "Đồng hồ đã dừng. Bảng được che lại." }, { Resume, "Chơi tiếp" }, { GiveUpReplay, "Bỏ cuộc và chơi lại" },
+                { Home, "Trang chính" }, { GiveUpQ, "Bỏ cuộc màn này?" }, { GiveUpNote, "Bạn sẽ chơi lại đúng màn này từ đầu, đồng hồ về 0." },
+                { Tut1, "Kéo mảnh có bàn tay chỉ vào ô được đánh dấu" }, { Tut2, "Đúng rồi! Đặt nốt mảnh còn lại để lấp kín hình" },
+                { Tut3, "Hình đã xong thì sáng lên và trả mảnh về khay. Hãy dùng lại các mảnh đó cho hai hình còn lại. Thả mảnh đè lên mảnh khác để đổi chỗ." },
+                { TutGo, "Bắt đầu tính giờ" },
+                { SaveRestoredT, "Đã khôi phục tiến trình" }, { SaveRestoredN, "Dữ liệu lưu chính bị lỗi nên game đã dùng bản dự phòng. Tiến trình của bạn vẫn còn." },
+                { SaveResetT, "Không đọc được dữ liệu lưu" }, { SaveResetN, "Cả bản chính và bản dự phòng đều bị lỗi, nên game bắt đầu lại từ Màn 1. Bản lỗi vẫn được giữ lại trên máy, không bị xóa." },
+                { KeepPlaying, "Chơi tiếp" }, { YourTime, "Thời gian" }, { NewBest, "Kỷ lục mới!" }, { Replay, "Chơi lại màn này" },
+                { Rate3, "Xuất sắc!" }, { Rate2, "Tuyệt vời!" }, { Rate1, "Làm tốt lắm!" }, { Rate0, "Hoàn thành!" },
+                { "Fast as a flying crane!", "Nhanh như hạc giấy bay!" }, { "Lightning-quick folding!", "Đôi tay gấp giấy thần tốc!" }, { "Flawless!", "Không chê vào đâu được!" },
+                { "Neatly done!", "Ghép rất gọn gàng!" }, { "You're in the groove!", "Bạn đang vào nhịp rồi!" }, { "Impressive speed!", "Tốc độ đáng nể!" },
+                { "Faster every level!", "Mỗi màn một nhanh hơn!" }, { "Keep it up!", "Giữ phong độ nhé!" }, { "You did it!", "Bạn làm được rồi!" },
+                { "Finishing is what counts!", "Hoàn thành là đáng khen!" }, { "Next time will be faster!", "Lần sau sẽ nhanh hơn!" }, { "Piece by piece, nicely done!", "Từng mảnh một, rất tốt!" },
+                { Next, "Màn tiếp theo" }, { Best, "Tốt nhất" }, { Moves, "Số lần đặt mảnh" },
+                { "Shape 1", "Hình 1" }, { "Shape 2", "Hình 2" }, { "Shape 3", "Hình 3" },
+                { BatchDone, "Xong đợt {0}!" }, { NextBatch, "Đợt tiếp theo" }, { MakeBatch, "Sinh 20 màn mới" }, { Making, "Đang sinh màn… {0}/20" },
+                { StartN, "Bắt đầu Màn {0}" },
+                { TotalTime, "Tổng thời gian" }, { Median, "Thời gian trung vị" }, { GiveUps, "Số lần bỏ cuộc" },
+                { NewBatchT, "20 màn mới" }, { NewBatchWhy, "Được tạo riêng cho bạn, theo cách bạn đã chơi đợt vừa rồi." },
+                { GotIt, "Đã hiểu" }, { Sound, "Âm thanh" }, { Vibrate, "Rung" }, { Language, "Ngôn ngữ" }, { On, "Bật" }, { Off, "Tắt" },
+                { Reset, "Xóa tiến trình" }, { ResetQ, "Xóa toàn bộ tiến trình?" }, { ResetNote, "Kỷ lục và các đợt màn sẽ mất. Không hoàn tác được." },
+                { QuitQ, "Thoát màn này?" }, { QuitNote, "Thời gian đang chạy sẽ mất. Lần sau vào lại, màn này bắt đầu từ 0." }, { QuitYes, "Thoát về trang chính" },
                 { HintWait, "Đặt mảnh đang được gợi ý trước đã" },
-                { DragHint, "Kéo mảnh vào hình bóng" },
-                { Swap, "Đổi chỗ" },
-                { ShapeDone, "Xong một hình!" },
-                { TapToStart, "Đồng hồ chạy khi bạn chạm mảnh đầu tiên" },
-                { Paused, "Tạm dừng" },
-                { PausedNote, "Đồng hồ đã dừng. Bảng được che lại." },
-                { Resume, "Chơi tiếp" },
-                { Next, "Màn tiếp theo" },
-                { Time, "Thời gian" },
-            });
+                { Cancel, "Hủy" }, { Done, "Xong" }, { Swap, "Đổi chỗ" }, { ShapeDone, "Xong một hình!" },
+                { H1, "Kéo mảnh từ khay vào hình bóng. Mảnh chỉ đặt được bên trong hình bóng." },
+                { H2, "Chạm mảnh đã đặt để nhấc về khay. Thả đè lên mảnh khác thì mảnh kia về khay." },
+                { H3, "Lấp kín một hình thì hình sáng lên và các mảnh quay về khay để dùng tiếp." },
+                { H4, "Khay không đủ mảnh cho cả 3 hình cùng lúc. Xong cả 3 hình càng nhanh càng tốt. Đồng hồ chạy khi bạn chạm mảnh đầu tiên." },
+                { Daily, "Thử thách hôm nay" }, { DailyNew, "Màn mới mỗi ngày · Chưa chơi" }, { DailyDone, "Đã xong · {0}" },
+                { StreakDays, "ngày liên tiếp" }, { Streak, "Chuỗi ngày chơi" }, { Ready, "Sẵn sàng" }, { TapToStart, "Đồng hồ chạy khi bạn chạm mảnh đầu tiên" },
+                { Hint, "Gợi ý (+10 giây)" }, { HintUsed, "Gợi ý: +10 giây" }, { DragHint, "Kéo mảnh vào hình bóng" },
+                { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
+                { Pieces, "{0} mảnh" },
+            };
+            Loc.Register("vi", vi);
         }
     }
 }

@@ -5,10 +5,11 @@ using UnityEngine;
 namespace KraftForm.Game
 {
     /// <summary>
-    /// Runs one level on the play screen: generates it, feeds pointer input and real time to the Core session, draws the
-    /// board and fills the HUD. Port of the play parts of the HTML5 reference v9.1 (startLevel, loop, pause, hint, the
-    /// feedback of place/checkTargets). The clock uses unscaled real time and stops while the app is in the background,
-    /// with the board covered. No allocation per frame while playing.
+    /// Runs one level on the play screen: feeds pointer input and real time to the Core session, draws the board, fills
+    /// the HUD (timer, chips, hint, guide ribbon). Port of the play parts of the HTML5 reference v9.1 (startLevel,
+    /// loop, pause, hint, the level-1 guide, the feedback of place/checkTargets). The clock uses unscaled real time and
+    /// stops while paused or in the background. The app flow (<see cref="AppFlow"/>) opens popups and screens.
+    /// No allocation per frame while playing.
     /// </summary>
     public sealed class PlayController : MonoBehaviour
     {
@@ -20,24 +21,31 @@ namespace KraftForm.Game
         [Header("UI")]
         public Canvas Canvas;
         public PlayHud Hud;
+        public Toast Toast;
 
-        [Header("Level (until the home and map screens exist)")]
+        [Header("Level (used when the app flow does not start one)")]
         public int PlayerSeed = 20261201;
-        [Tooltip("0-based level number to start with.")]
-        public int FirstLevel;
         [Tooltip("-1 = the tier the batch rules give; 0..5 forces a tier (testing).")]
         [Range(-1, 5)] public int ForceTier = -1;
 
         /// <summary>Real-time delay between the last silhouette and the result (the reference's 650 ms).</summary>
         public const double FinishDelayMs = 650;
-        const double ToastMs = 1100, ToastFadeMs = 200;
 
         public LevelSession Session { get; } = new LevelSession();
         public BoardLayout Layout { get; } = new BoardLayout();
         public BoardInput Input { get; private set; }
         public BoardView View { get; private set; }
         public PointerFeed Pointers { get; private set; }
-        public int Num { get; private set; }
+        public int Num => Session.Level != null ? Session.Level.Num : -1;
+        /// <summary>Level-1 guide: 0 = the hand moves the pieces of shape 1, 1 = the explanation; -1 = off.</summary>
+        public int TutorialStep { get; private set; } = -1;
+
+        /// <summary>The level is finished (after the short delay): the app shows the result.</summary>
+        public event Action Finished;
+        /// <summary>The player asked to pause, or the app went to the background: the app opens the pause popup.</summary>
+        public event Action PauseRequested;
+        /// <summary>The level-1 guide ended (the save marks it done).</summary>
+        public event Action TutorialEnded;
 
         readonly LevelGenerator _gen = new LevelGenerator();
         readonly double[] _doneAt = new double[3];
@@ -45,11 +53,12 @@ namespace KraftForm.Game
         readonly char[] _timer = new char[8];
         static readonly string[] ZoomTexts = BuildZoomTexts();
         Action<BoardInput.Outcome> _onOutcome;
-        double _hintT0, _toastAt = double.NegativeInfinity, _finishedAt = double.NaN;
+        double _hintT0, _finishedAt = double.NaN;
         int _lastTenth = int.MinValue;
         Rect _stage;
         float _k;
         int _zoomShown = -1;
+        bool _finishSent, _active;
 
         static string[] BuildZoomTexts()
         {
@@ -73,62 +82,70 @@ namespace KraftForm.Game
                 View.SetPalette(Theme.Board);
                 if (BoardCamera != null) BoardCamera.backgroundColor = Theme.CameraBackground;
             }
-            Hud.Pause.onClick.AddListener(Pause);
-            Hud.Resume.onClick.AddListener(ResumePlay);
+            Hud.Pause.onClick.AddListener(RequestPause);
             Hud.Hint.onClick.AddListener(UseHint);
-            Hud.Next.onClick.AddListener(() => StartNumbered(Num + 1));
+            if (Hud.TutorialGo.Button != null) Hud.TutorialGo.Button.onClick.AddListener(EndTutorial);
         }
 
         void OnEnable()
         {
             PointerFeed.Enable();
-            AppLifecycle.WentToBackground += Pause;
+            AppLifecycle.WentToBackground += OnBackground;
         }
 
         void OnDisable()
         {
-            AppLifecycle.WentToBackground -= Pause;
+            AppLifecycle.WentToBackground -= OnBackground;
         }
 
         void Start()
         {
-            if (Session.Level == null) StartNumbered(FirstLevel);
+            // a scene without the app flow (tests, the play scene on its own) starts level 1 by itself
+            if (Session.Level == null && FindFirstObjectByType<AppFlow>() == null) StartNumbered(0);
         }
 
-        /// <summary>Start numbered level <paramref name="num"/> (0-based) of this player.</summary>
-        public void StartNumbered(int num)
+        /// <summary>Start numbered level <paramref name="num"/> (0-based) with the given batch bases (tests and the stand-alone scene).</summary>
+        public void StartNumbered(int num, Func<int, int> batchBase = null, int seed = int.MinValue)
         {
+            int s = seed == int.MinValue ? PlayerSeed : seed;
             Level lv;
             if (ForceTier >= 0)
             {
-                lv = _gen.Build(Hash.Hash2(PlayerSeed, num), ForceTier);
+                lv = _gen.Build(Hash.Hash2(s, num), ForceTier);
                 lv.Num = num; lv.Batch = num / Rules.Batch; lv.Idx = num % Rules.Batch;
             }
-            else lv = _gen.Generate(PlayerSeed, num, _ => 1);
-            Begin(lv);
+            else lv = _gen.Generate(s, num, batchBase ?? (_ => 1));
+            Begin(lv, false);
         }
 
-        /// <summary>startLevel(): a fresh run of <paramref name="lv"/>, clock at 0, zoom 1x.</summary>
-        public void Begin(Level lv)
+        /// <summary>startLevel(): a fresh run of <paramref name="lv"/>, clock at 0, zoom 1x, with the level-1 guide or not.</summary>
+        public void Begin(Level lv, bool tutorial)
         {
-            Num = lv.Num;
-            Session.Start(lv, false);
+            Session.Start(lv, tutorial);
             Input.Reset();
             Pointers.Reset();
             Array.Clear(_doneAt, 0, 3);
             _finishedAt = double.NaN;
+            _finishSent = false;
             _lastTenth = int.MinValue;
             _stage = default;   // force a layout pass for the new tray
+            _active = true;
             Hud.LevelLabel.text = lv.IsDaily ? Loc.T(KraftText.Daily) : Loc.T(KraftText.Level) + " " + (lv.Num + 1);
             Hud.HintLabel.text = Loc.T(KraftText.Hint);
-            Hud.PauseTitle.text = Loc.T(KraftText.Paused);
-            Hud.PauseNote.text = Loc.T(KraftText.PausedNote);
-            Hud.ResumeLabel.text = Loc.T(KraftText.Resume);
-            Hud.NextLabel.text = Loc.T(KraftText.Next);
-            Hud.PauseCover.SetActive(false);
-            Hud.Finished.SetActive(false);
+            RenderChips();
             UpdateFrame();
-            ShowToast(KraftText.TapToStart);
+            TutorialStep = tutorial ? 0 : -1;
+            SyncTutorial();
+            if (!tutorial) ShowToast(KraftText.TapToStart);
+        }
+
+        /// <summary>Stop drawing and reading input (another screen is up).</summary>
+        public void Deactivate()
+        {
+            _active = false;
+            Input.CancelDrag();
+            View.Batch.Begin();
+            View.Batch.End();
         }
 
         void Update() => Step();
@@ -136,60 +153,21 @@ namespace KraftForm.Game
         /// <summary>One frame of play: input, clock, board drawing and HUD. Public so tests can measure it.</summary>
         public void Step()
         {
-            if (Session.Level == null) return;
+            if (!_active || Session.Level == null) return;
             double now = Now;
             UpdateFrame();
             Pointers.Update(now, _onOutcome);
             Session.Tick(Time.unscaledDeltaTime * 1000.0);
             if (Session.Finished && double.IsNaN(_finishedAt)) _finishedAt = now;
-            if (!double.IsNaN(_finishedAt) && !Hud.Finished.activeSelf && now - _finishedAt >= FinishDelayMs) ShowFinished();
-            View.Draw(Session, Layout, Input, now, _doneAt, _hintT0);
-            UpdateTimer();
-            UpdateHud(now);
-            UpdateFps(now);
-        }
-
-        // ---------- frame rate readout (development builds and the Editor only) ----------
-        readonly char[] _fpsBuf = new char[24];
-        double _fpsFrom = double.NaN, _logFrom = double.NaN, _worstMs, _logWorstMs, _lastFrameAt;
-        int _fpsFrames, _logFrames, _logMinFps = int.MaxValue;
-
-        void UpdateFps(double now)
-        {
-            if (Hud.Fps == null || !Debug.isDebugBuild) return;
-            if (!Hud.Fps.gameObject.activeSelf) Hud.Fps.gameObject.SetActive(true);
-            if (double.IsNaN(_fpsFrom)) { _fpsFrom = _logFrom = _lastFrameAt = now; return; }
-            double dt = now - _lastFrameAt;
-            _lastFrameAt = now;
-            _fpsFrames++; _logFrames++;
-            if (dt > _worstMs) _worstMs = dt;
-            if (dt > _logWorstMs) _logWorstMs = dt;
-            if (now - _fpsFrom < 500) return;
-            int fps = (int)Math.Round(_fpsFrames * 1000.0 / (now - _fpsFrom));
-            if (fps < _logMinFps) _logMinFps = fps;
-            int n = 0;
-            n = WriteInt(_fpsBuf, n, fps);
-            foreach (char ch in " fps\nmax ") _fpsBuf[n++] = ch;
-            n = WriteInt(_fpsBuf, n, (int)Math.Round(_worstMs));
-            _fpsBuf[n++] = ' '; _fpsBuf[n++] = 'm'; _fpsBuf[n++] = 's';
-            Hud.Fps.SetCharArray(_fpsBuf, 0, n);
-            _fpsFrom = now; _fpsFrames = 0; _worstMs = 0;
-            // on devices, a line in logcat every 5 s (adb logcat -s Unity) for frame-rate checks over USB
-            if (!Application.isEditor && now - _logFrom >= 5000)
+            if (!_finishSent && !double.IsNaN(_finishedAt) && now - _finishedAt >= FinishDelayMs)
             {
-                Debug.Log($"[Perf] fps avg {_logFrames * 1000.0 / (now - _logFrom):0.0} min {_logMinFps} worst frame {_logWorstMs:0.0} ms, board calls {View.Batch.CallsLastFrame}, quads {View.Batch.QuadsLastFrame}, zoom {Layout.Zoom:0.00}");
-                _logFrom = now; _logFrames = 0; _logWorstMs = 0; _logMinFps = int.MaxValue;
+                _finishSent = true;
+                Finished?.Invoke();
             }
-        }
-
-        static int WriteInt(char[] buf, int n, int v)
-        {
-            v = Math.Max(0, Math.Min(9999, v));
-            if (v >= 1000) buf[n++] = (char)('0' + v / 1000);
-            if (v >= 100) buf[n++] = (char)('0' + v / 100 % 10);
-            if (v >= 10) buf[n++] = (char)('0' + v / 10 % 10);
-            buf[n++] = (char)('0' + v % 10);
-            return n;
+            View.Draw(Session, Layout, Input, now, _doneAt, _hintT0, TutorialStep == 0 && Input.Drag == null ? Session.TutorialNext() : null);
+            UpdateTimer();
+            UpdateHud();
+            UpdateFps(now);
         }
 
         /// <summary>Follow the stage rectangle of the HUD prefab: lay out again when it changes (rotation, resize).</summary>
@@ -207,18 +185,27 @@ namespace KraftForm.Game
             var uiCam = root != null && root.renderMode != RenderMode.ScreenSpaceOverlay ? root.worldCamera : null;
             Vector2 a = RectTransformUtility.WorldToScreenPoint(uiCam, _corners[0]), b = RectTransformUtility.WorldToScreenPoint(uiCam, _corners[2]);
             var r = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
-            float k = (Canvas != null ? Canvas.rootCanvas.scaleFactor : 1f) * (float)BoardLayout.CssPx;
+            float k = (root != null ? root.scaleFactor : 1f) * (float)BoardLayout.CssPx;
             if (r == _stage && Mathf.Approximately(k, _k)) return;
             _stage = r; _k = k;
             Layout.Resize(r.width / k, r.height / k, Session.Pieces != null ? Session.Pieces.Length : 0);
             View.SetFrame(r.xMin, r.yMax, k);
             Pointers.StageScreen = r;
             Pointers.PxPerUnit = k;
-            // the toast sits on the seam between board and tray, so it never hides the board
-            var tp = Hud.Toast.anchoredPosition;
-            tp.y = -(float)((Layout.Ty - 22) * BoardLayout.CssPx);
-            Hud.Toast.anchoredPosition = tp;
             Hud.ZoomBadge.anchoredPosition = new Vector2((float)((Layout.Bx0 - Layout.Pad0 + 6) * BoardLayout.CssPx), (float)(-6 * BoardLayout.CssPx));
+            PlaceToast();
+        }
+
+        /// <summary>On the play screen the toast sits on the seam between board and tray (placeToast()).</summary>
+        void PlaceToast()
+        {
+            if (Toast == null || !Layout.Ready) return;
+            var toastParent = (RectTransform)Toast.Rect.parent;
+            Hud.Stage.GetWorldCorners(_corners);
+            Vector3 stageTop = (_corners[1] + _corners[2]) / 2;
+            Vector3 local = toastParent.InverseTransformPoint(stageTop);
+            float parentTop = toastParent.rect.yMax;
+            Toast.PlaceAt(local.y - parentTop - (float)((Layout.Ty - 6 - 16) * BoardLayout.CssPx));
         }
 
         void OnOutcome(BoardInput.Outcome o)
@@ -231,6 +218,7 @@ namespace KraftForm.Game
                     break;
                 case BoardInput.Outcome.Placed:
                 case BoardInput.Outcome.Swapped:
+                    if (TutorialStep == 1) EndTutorial();   // playing on after the explanation also ends the guide
                     if (o == BoardInput.Outcome.Swapped) ShowToast(KraftText.Swap);
                     Haptics.Play(Haptics.Kind.Tick);
                     double now = Now;
@@ -240,6 +228,8 @@ namespace KraftForm.Game
                         ShowToast(KraftText.ShapeDone);
                         Haptics.Play(Session.Finished ? Haptics.Kind.Success : Haptics.Kind.Tap);
                     }
+                    if (Session.JustDone.Count > 0) RenderChips();
+                    if (TutorialStep >= 0) SyncTutorial();
                     break;
             }
         }
@@ -259,40 +249,82 @@ namespace KraftForm.Game
             }
         }
 
-        /// <summary>Stop the clock and cover the board (pause button, or the app went to the background).</summary>
-        public void Pause()
+        // ---------- level 1 guide (locked 2026-12-01) ----------
+
+        void SyncTutorial()
         {
-            if (Session.Level == null || Session.Finished || Session.Paused) return;
+            if (TutorialStep < 0) { Hud.Tutorial.SetActive(false); return; }
+            if (TutorialStep == 0 && Session.Done[0]) TutorialStep = 1;
+            int placed = TutorialStep == 0 ? Session.TutorialPlaced() : 0;
+            Hud.TutorialText.text = Loc.T(TutorialStep == 1 ? KraftText.Tut3 : placed > 0 ? KraftText.Tut2 : KraftText.Tut1);
+            Hud.TutorialGo.Label.text = Loc.T(KraftText.TutGo);
+            Hud.TutorialGo.Button.gameObject.SetActive(TutorialStep == 1);
+            Hud.Tutorial.SetActive(true);
+        }
+
+        void EndTutorial()
+        {
+            if (TutorialStep < 0) return;
+            TutorialStep = -1;
+            Session.Tutorial = false;
+            Hud.Tutorial.SetActive(false);
+            ShowToast(KraftText.TapToStart);
+            TutorialEnded?.Invoke();
+        }
+
+        // ---------- pause ----------
+
+        void RequestPause()
+        {
+            if (!Pause()) return;
+            PauseRequested?.Invoke();
+        }
+
+        void OnBackground()
+        {
+            if (_active) RequestPause();
+        }
+
+        /// <summary>Stop the clock (the pause popup covers the board). False when there is nothing to pause.</summary>
+        public bool Pause()
+        {
+            if (!_active || Session.Level == null || Session.Finished || Session.Paused) return false;
             Session.Pause();
             Input.CancelDrag();
-            Hud.PauseCover.SetActive(true);
+            return true;
         }
 
-        public void ResumePlay()
-        {
-            Session.Resume();
-            Hud.PauseCover.SetActive(false);
-        }
+        public void ResumePlay() => Session.Resume();
 
-        void ShowFinished()
-        {
-            Hud.FinishedTime.text = Loc.T(KraftText.Time) + "  " + Format(Session.FinalMs);
-            Hud.Finished.SetActive(true);
-        }
+        // ---------- HUD ----------
 
         void ShowToast(string key)
         {
-            Hud.ToastText.text = Loc.T(key);
-            _toastAt = Now;
+            if (Toast != null) Toast.Show(Loc.T(key));
         }
 
-        void UpdateHud(double now)
+        /// <summary>renderChips(): each silhouette's glyph, name and either its piece count or its finish time.</summary>
+        void RenderChips()
         {
-            double age = now - _toastAt;
-            float a = age < ToastMs ? 1f : (float)Math.Max(0, 1 - (age - ToastMs) / ToastFadeMs);
-            if (Hud.ToastGroup.alpha != a) Hud.ToastGroup.alpha = a;
+            var lv = Session.Level;
+            for (int ti = 0; ti < 3; ti++)
+            {
+                bool done = Session.Done[ti];
+                Hud.ChipName[ti].text = Glyph(ti) + " " + Loc.T(KraftText.ShapeNames[ti]) + (done ? " ✓" : "");
+                Hud.ChipSub[ti].text = done ? Format(Session.Split[ti]) : Loc.F(KraftText.Pieces, lv.Targets[ti].Sol.Length);
+                Hud.ChipDone[ti].SetActive(done);
+            }
+        }
 
-            bool hintOn = !Session.Finished && !Session.Paused && Session.Hint == null && !Session.Tutorial;
+        /// <summary>Re-render the chips and the guide after the session changed outside the input (tests, tools).</summary>
+        public void RefreshHud() { RenderChips(); if (TutorialStep >= 0) SyncTutorial(); }
+
+        /// <summary>GLYPH_CH: circle, triangle, square (each silhouette has its own glyph, so it never depends on colour alone).</summary>
+        public static string Glyph(int ti) => ti == 0 ? "●" : ti == 1 ? "▲" : "■";
+
+        void UpdateHud()
+        {
+            bool hintOn = !Session.Finished && !Session.Paused && Session.Hint == null && TutorialStep < 0;
             if (Hud.Hint.interactable != hintOn) Hud.Hint.interactable = hintOn;
 
             int z = Layout.Zoom > 1.01 ? (int)Math.Round(Layout.Zoom * 10) - 10 : -1;
@@ -339,6 +371,49 @@ namespace KraftForm.Game
         {
             var buf = new char[8];
             return new string(buf, 0, Write(buf, Tenths(ms)));
+        }
+
+        // ---------- frame rate readout (development builds and the Editor only) ----------
+        readonly char[] _fpsBuf = new char[24];
+        double _fpsFrom = double.NaN, _logFrom = double.NaN, _worstMs, _logWorstMs, _lastFrameAt;
+        int _fpsFrames, _logFrames, _logMinFps = int.MaxValue;
+
+        void UpdateFps(double now)
+        {
+            if (Hud.Fps == null || !Debug.isDebugBuild) return;
+            if (!Hud.Fps.gameObject.activeSelf) Hud.Fps.gameObject.SetActive(true);
+            if (double.IsNaN(_fpsFrom)) { _fpsFrom = _logFrom = _lastFrameAt = now; return; }
+            double dt = now - _lastFrameAt;
+            _lastFrameAt = now;
+            _fpsFrames++; _logFrames++;
+            if (dt > _worstMs) _worstMs = dt;
+            if (dt > _logWorstMs) _logWorstMs = dt;
+            if (now - _fpsFrom < 500) return;
+            int fps = (int)Math.Round(_fpsFrames * 1000.0 / (now - _fpsFrom));
+            if (fps < _logMinFps) _logMinFps = fps;
+            int n = 0;
+            n = WriteInt(_fpsBuf, n, fps);
+            foreach (char ch in " fps\nmax ") _fpsBuf[n++] = ch;
+            n = WriteInt(_fpsBuf, n, (int)Math.Round(_worstMs));
+            _fpsBuf[n++] = ' '; _fpsBuf[n++] = 'm'; _fpsBuf[n++] = 's';
+            Hud.Fps.SetCharArray(_fpsBuf, 0, n);
+            _fpsFrom = now; _fpsFrames = 0; _worstMs = 0;
+            // on devices, a line in logcat every 5 s (adb logcat -s Unity) for frame-rate checks over USB
+            if (!Application.isEditor && now - _logFrom >= 5000)
+            {
+                Debug.Log($"[Perf] fps avg {_logFrames * 1000.0 / (now - _logFrom):0.0} min {_logMinFps} worst frame {_logWorstMs:0.0} ms, board calls {View.Batch.CallsLastFrame}, quads {View.Batch.QuadsLastFrame}, zoom {Layout.Zoom:0.00}");
+                _logFrom = now; _logFrames = 0; _logWorstMs = 0; _logMinFps = int.MaxValue;
+            }
+        }
+
+        static int WriteInt(char[] buf, int n, int v)
+        {
+            v = Math.Max(0, Math.Min(9999, v));
+            if (v >= 1000) buf[n++] = (char)('0' + v / 1000);
+            if (v >= 100) buf[n++] = (char)('0' + v / 100 % 10);
+            if (v >= 10) buf[n++] = (char)('0' + v / 10 % 10);
+            buf[n++] = (char)('0' + v % 10);
+            return n;
         }
     }
 }

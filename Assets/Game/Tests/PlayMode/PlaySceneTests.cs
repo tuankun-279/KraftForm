@@ -23,14 +23,37 @@ namespace KraftForm.Tests
 
         Mouse _mouse;
         PlayController _play;
+        AppFlow _app;
+        string _saveDir;
 
         IEnumerator Load()
         {
             _mouse = InputSystem.AddDevice<Mouse>();
+            _saveDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "kf-play-" + System.Guid.NewGuid().ToString("N"));
+            AppFlow.SaveFolderOverride = _saveDir;   // never touch the real save
             yield return SceneManager.LoadSceneAsync(Scene, LoadSceneMode.Single);
             yield return null;
             _play = Object.FindFirstObjectByType<PlayController>();
+            _app = Object.FindFirstObjectByType<AppFlow>();
             Assert.IsNotNull(_play, "PlayController in the Play scene");
+            Assert.IsNotNull(_app, "AppFlow in the Play scene");
+        }
+
+        public override void TearDown()
+        {
+            AppFlow.SaveFolderOverride = null;
+            if (_saveDir != null && System.IO.Directory.Exists(_saveDir)) System.IO.Directory.Delete(_saveDir, true);
+            base.TearDown();
+        }
+
+        /// <summary>The play screen with level <paramref name="num"/> of the test seed, the tier forced or not.</summary>
+        IEnumerator Begin(int num, int tier)
+        {
+            _app.Show(_play.Hud);
+            _play.ForceTier = tier;
+            _play.StartNumbered(num);
+            yield return null;
+            yield return null;
         }
 
         Vector2 Screen(double x, double y) => _play.View.ToScreen(x, y);
@@ -76,8 +99,9 @@ namespace KraftForm.Tests
             Assert.IsTrue(_play.Session.Finished, "level finished");
             Assert.LessOrEqual(maxCalls, BoardCallBudget, "board draw calls");
             float wait = 0;
-            while (!_play.Hud.Finished.activeSelf && wait < 2f) { wait += Time.unscaledDeltaTime; yield return null; }
-            Assert.IsTrue(_play.Hud.Finished.activeSelf, "result stand-in shown");
+            while (!_app.Result.gameObject.activeSelf && wait < 2f) { wait += Time.unscaledDeltaTime; yield return null; }
+            Assert.IsTrue(_app.Result.gameObject.activeSelf, "result popup shown");
+            Assert.AreEqual(_play.Num + 1, _app.P.Unlocked, "the next level is unlocked and saved");
             Debug.Log($"[Perf] level {_play.Num + 1} tier {_play.Session.Level.Tier}: board calls max {maxCalls}, quads {_play.View.Batch.QuadsLastFrame}, time {PlayController.Format(_play.Session.FinalMs)}");
         }
 
@@ -85,9 +109,7 @@ namespace KraftForm.Tests
         public IEnumerator Level1_PlaysToTheEnd_WithTheMouse()
         {
             yield return Load();
-            _play.ForceTier = -1;
-            _play.StartNumbered(0);
-            yield return null;
+            yield return Begin(0, -1);
             Assert.AreEqual(0, _play.Session.Level.Tier, "level 1 is tier 0");
             yield return PlayToTheEnd();
         }
@@ -96,9 +118,7 @@ namespace KraftForm.Tests
         public IEnumerator Tier5Level_PlaysToTheEnd_WithTheMouse()
         {
             yield return Load();
-            _play.ForceTier = 5;
-            _play.StartNumbered(41);
-            yield return null;
+            yield return Begin(41, 5);
             Assert.AreEqual(5, _play.Session.Level.Tier);
             yield return PlayToTheEnd();
         }
@@ -107,8 +127,7 @@ namespace KraftForm.Tests
         public IEnumerator Frame_DoesNotAllocate_IdleOrDragging()
         {
             yield return Load();
-            _play.ForceTier = 5;
-            _play.StartNumbered(3);
+            yield return Begin(3, 5);
             for (int i = 0; i < 5; i++) yield return null;   // warm up: first layout, strings, shader
             Assert.That(() => _play.Step(), Is.Not.AllocatingGCMemory(), "idle frame");
 
@@ -132,9 +151,7 @@ namespace KraftForm.Tests
         public IEnumerator GoingToTheBackground_PausesTheClock_AndCoversTheBoard()
         {
             yield return Load();
-            _play.ForceTier = 2;
-            _play.StartNumbered(5);
-            yield return null;
+            yield return Begin(5, 2);
             var p = _play.Session.Level.Targets[2].Sol[0];
             yield return DragPiece(p);
             Assert.IsTrue(_play.Session.Started);
@@ -142,9 +159,10 @@ namespace KraftForm.Tests
             double t = _play.Session.ElapsedMs;
             for (int i = 0; i < 5; i++) yield return null;
             Assert.AreEqual(t, _play.Session.ElapsedMs, "clock stopped");
-            Assert.IsTrue(_play.Hud.PauseCover.activeSelf, "board covered");
+            Assert.IsTrue(_app.Pause.IsOpen, "pause popup covers the board");
             AppLifecycle.SimulateForTests(false);
-            _play.ResumePlay();
+            _app.Pause.A.Button.onClick.Invoke();   // Resume
+            Assert.IsFalse(_app.Pause.IsOpen);
             yield return null;
             yield return null;
             Assert.Greater(_play.Session.ElapsedMs, t);
