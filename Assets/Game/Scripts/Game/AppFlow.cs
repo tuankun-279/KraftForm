@@ -18,6 +18,8 @@ namespace KraftForm.Game
         public HomeView Home;
         public HowtoView Howto;
         public BatchView Batch;
+        public MapView Map;
+        public MapController MapCtl;
         public PopupView Pause, Quit, SaveNotice, ResetConfirm;
         [Tooltip("Give up this level? (owner decision 2026-12-03: give-up asks first; in v9.1 the confirm card existed but was never opened)")]
         public PopupView ConfirmGiveUp;
@@ -68,7 +70,9 @@ namespace KraftForm.Game
                 StartDaily();
             });
             Home.Play.Button.onClick.AddListener(PlayNext);
-            Home.Levels.Button.onClick.AddListener(() => Toast.Show(Loc.T(KraftText.Levels) + " · step 7"));
+            Home.Levels.Button.onClick.AddListener(() => ShowMap(-1));
+            MapCtl.PlayLevel += i => { if (i < 0) Show(Home); else StartLevel(i); };
+            MapCtl.PlayNext += PlayNext;
             Home.Howto.Button.onClick.AddListener(() => ShowHowto(null));
             Howto.Back.onClick.AddListener(() => Show(Home));
             Howto.Ok.Button.onClick.AddListener(() => { var f = _howtoThen; _howtoThen = null; if (f != null) f(); else Show(Home); });
@@ -119,6 +123,14 @@ namespace KraftForm.Game
             foreach (var s in Root.Screens) if (s != null && s != screen) s.Hide();
             screen.Show();
             if (screen == Home) RenderHome();
+        }
+
+        /// <summary>show("levels") + renderLevels(flyFrom).</summary>
+        public void ShowMap(int flyFrom)
+        {
+            Show(Map);
+            Canvas.ForceUpdateCanvases();
+            MapCtl.Open(P, flyFrom);
         }
 
         void ShowHowto(Action then)
@@ -216,7 +228,7 @@ namespace KraftForm.Game
                 Result.gameObject.SetActive(false);
                 if (lv.IsDaily) { Show(Home); return; }
                 if (r.EndOfBatch) { OpenBatch(lv.Num / Rules.Batch); return; }
-                Show(Home);   // the level map comes with step 7
+                ShowMap(r.FirstClear ? lv.Num : -1);   // the crane flies from the level just cleared
             };
         }
 

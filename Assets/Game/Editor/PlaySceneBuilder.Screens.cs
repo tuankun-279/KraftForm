@@ -321,7 +321,7 @@ namespace KraftForm.EditorTools
 
         // ---------- Batch complete ----------
 
-        static BatchView BuildBatch(Transform parent)
+        static BatchView BuildBatchScreen(Transform parent)
         {
             var screen = Screen(parent, "Batch", 12);
             var view = screen.gameObject.AddComponent<BatchView>();

@@ -48,6 +48,8 @@ namespace KraftForm.Game
         public const string Hint = "Hint (+10 s)", HintUsed = "Hint: +10 s", DragHint = "Drag a piece into a silhouette";
         public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
+        public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: make 20 new levels";
+        public const string LevelsN = "Levels {0}–{1}";
 
         static bool _done;
 
@@ -97,6 +99,8 @@ namespace KraftForm.Game
                 { Hint, "Gợi ý (+10 giây)" }, { HintUsed, "Gợi ý: +10 giây" }, { DragHint, "Kéo mảnh vào hình bóng" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
+                { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: tạo 20 màn mới" },
+                { LevelsN, "Màn {0}–{1}" },
             };
             Loc.Register("vi", vi);
         }

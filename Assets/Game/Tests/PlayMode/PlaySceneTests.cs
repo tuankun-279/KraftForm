@@ -194,5 +194,31 @@ namespace KraftForm.Tests
             Assert.IsFalse(_play.Session.Started, "clock back to 0");
             Assert.AreEqual(1, _app.P.GiveUps[lv.Key], "give-up counted for the batch verdict");
         }
+
+        [UnityTest]
+        public IEnumerator FirstClear_OpensTheMap_AndTheCraneFliesToTheNextLevel()
+        {
+            yield return Load();
+            _app.P.Unlocked = 1; _app.P.TutDone = true; _app.P.SeenHowto = true;
+            _app.StartLevel(1);
+            yield return null;
+            foreach (var t in _play.Session.Level.Targets) foreach (var p in t.Sol) _play.Session.Place(p.Pid, p.R, p.C);
+            float w = 0;
+            while (!_app.Result.gameObject.activeSelf && w < 3) { w += Time.unscaledDeltaTime; yield return null; }
+            Assert.IsTrue(_app.Result.gameObject.activeSelf, "result popup");
+            _app.Result.Tap.onClick.Invoke();
+            yield return null;
+            Assert.IsTrue(_app.Map.gameObject.activeSelf, "map after a clear");
+            var m = _app.MapCtl.Model;
+            Assert.AreEqual(1, m.WaitFrom, "crane waits on the cleared level");
+            Assert.AreEqual(2, m.WaitTo);
+            w = 0;
+            while (m.FlyFrom < 0 && w < 2) { w += Time.unscaledDeltaTime; yield return null; }
+            Assert.AreEqual(1, m.FlyFrom, "takes off by itself");
+            w = 0;
+            while (m.PopNode != 2 && w < 3) { w += Time.unscaledDeltaTime; yield return null; }
+            Assert.AreEqual(2, m.PopNode, "lands on the next level");
+            Assert.AreEqual(KraftForm.Core.MapModel.ButtonPhase.Land, m.Buttons);
+        }
     }
 }

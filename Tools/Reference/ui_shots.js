@@ -23,6 +23,8 @@ const batchDone = () => { const s = base({ unlocked: 20 }); for (let i = 0; i < 
 const STATES = {
   "home": { save: played(), js: `true` },
   "home-fresh": { save: base({ seenHowto: false, tutDone: false }), js: `true` },
+  "map": { save: played(), js: `__lumi.show("levels"); __lumi.renderLevels(3); true`, wait: 300 },
+  "map-fly": { save: played(), js: `__lumi.show("levels"); __lumi.renderLevels(3); true`, wait: 1600 },
   "howto": { save: played(), js: `__lumi.show("howto"); true` },
   "settings": { save: played(), js: `document.getElementById("hSet").click(); true` },
   "reset": { save: played(), js: `document.getElementById("hSet").click(); document.getElementById("sReset").click(); true` },

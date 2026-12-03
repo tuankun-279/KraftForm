@@ -200,7 +200,7 @@ namespace KraftForm.EditorTools
             var app = appGo.AddComponent<AppFlow>();
             app.Root = uiGo.GetComponent<UIRoot>();
             app.Play = play;
-            app.Home = refs.Home; app.Howto = refs.Howto; app.Batch = refs.Batch;
+            app.Home = refs.Home; app.Howto = refs.Howto; app.Batch = refs.Batch; app.Map = refs.Map; app.MapCtl = refs.Map.GetComponent<MapController>();
             app.Pause = refs.Pause; app.ConfirmGiveUp = refs.ConfirmGiveUp; app.Quit = refs.Quit; app.SaveNotice = refs.SaveNotice; app.ResetConfirm = refs.ResetConfirm;
             app.Settings = refs.Settings; app.Result = refs.Result; app.Toast = refs.Toast;
             app.VersionText = "KraftForm: Puzzle · v" + PlayerSettings.bundleVersion;
@@ -437,8 +437,9 @@ namespace KraftForm.EditorTools
             refs.Home = BuildHome(safe);
             refs.Howto = BuildHowto(safe);
             refs.Play = BuildPlay(safe);
-            refs.Batch = BuildBatch(safe);
-            uiRoot.Screens = new UIScreen[] { refs.Home, refs.Howto, refs.Play, refs.Batch };
+            refs.Batch = BuildBatchScreen(safe);
+            refs.Map = BuildMap(safe);
+            uiRoot.Screens = new UIScreen[] { refs.Home, refs.Howto, refs.Play, refs.Batch, refs.Map };
 
             refs.Toast = BuildToast(root.transform);   // under the popups (.toast z 20 < popups)
             refs.Result = BuildResult(root.transform);

@@ -143,6 +143,11 @@ namespace KraftForm.Tests
                 yield return Shot("home", size);
                 _app.Home.Howto.Button.onClick.Invoke();
                 yield return Shot("howto", size);
+                _app.ShowMap(3);
+                yield return Wait(0.3f);
+                yield return Shot("map", size);
+                yield return Wait(1.3f);
+                yield return Shot("map-fly", size);
                 _app.Show(_app.Home);
                 _app.Home.Settings.onClick.Invoke();
                 yield return Wait(0.4f);
