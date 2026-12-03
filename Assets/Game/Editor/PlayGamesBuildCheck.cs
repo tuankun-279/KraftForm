@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -21,6 +21,8 @@ namespace KraftForm.EditorTools
         public void OnPreprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.Android) return;
+            // build 1 ships without Play Games (owner, 2026-12-03): no package, nothing to check
+            if (UnityEditor.PackageManager.PackageInfo.FindForPackageName("com.google.play.games") == null) return;
             // development builds are device tests (owner, 2026-12-02): they may run without Play Games sign-in
             if ((report.summary.options & BuildOptions.Development) != 0) return;
             var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(SettingsAsset);
