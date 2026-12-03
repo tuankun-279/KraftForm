@@ -1,4 +1,4 @@
-using KraftForm.Game;
+﻿using KraftForm.Game;
 using KraftForm.UI;
 using TMPro;
 using UnityEngine;
@@ -32,9 +32,9 @@ namespace KraftForm.EditorTools
             card = Node("Card", area);
             card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
             card.sizeDelta = new Vector2(Mathf.Min(320, 360 - 48) * U, 100);
-            var img = Paint(card, UiRole.Surface, 1, true, "ui_cut22");
+            var img = Paper(card, UiRole.Surface, "paper_card", ModalSlice, true);
             DropShadow(img, 4, 0.6f);
-            Fold(card, 22, true);
+            Flap(card, UiRole.Fold, "paper_card", ModalSlice);
             VStack(card, pause ? 10 : 10, 20, 20, 20, 20, pause ? TextAnchor.UpperCenter : TextAnchor.UpperLeft);
             FitHeight(card);
             card.gameObject.AddComponent<PopIn>();
@@ -175,7 +175,7 @@ namespace KraftForm.EditorTools
             view.Time = tm;
             var badge = Node("Best", card);
             LE(badge, 24, -1, 130);
-            Paint(badge, UiRole.Text, 1, false, "ui_ribbon");
+            Paper(badge, UiRole.Text, "paper_ribbon", 1.1f);
             var bt = Node("Text", badge); Stretch(bt);
             Label(bt, UiRole.Surface, 13.6f, FontStyles.Bold, KraftText.NewBest, TextAlignmentOptions.Center, true);
             view.BestBadge = badge.gameObject;

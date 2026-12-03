@@ -1,0 +1,9 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw1_kraft_tile.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's home screen: use it ONLY as a colour and mood guide for the paper background.
+
+Image to generate: a seamless, tileable texture of plain brown kraft paper, seen flat from straight above, square 1024x1024.
+- Base colour #c8a67b, very subtle lighter and darker fibres running diagonally, fine paper grain, matte.
+- Even lighting, no vignette, no shadows, no folds, no creases, no stains, no objects, no border.
+- No text, no letters, no logos, no UI.
+- The left and right edges, and the top and bottom edges, must continue into each other so the texture can be repeated.

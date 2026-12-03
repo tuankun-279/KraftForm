@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace KraftForm.EditorTools
@@ -8,6 +8,7 @@ namespace KraftForm.EditorTools
     /// <code>
     /// Art/UI/Common       9-slice and plain UI shapes (button, card, circle, pill, square, bar)
     /// Art/UI/Icons        white icons, tinted by the theme
+    /// Art/UI/Mascot       the paper crane (generated art, colour)
     /// Art/UI/Brand        logo, app icon
     /// Art/UI/Fx           effect sprites
     /// Art/UI/Backgrounds  full-screen backgrounds (not packed into the atlas)
@@ -20,11 +21,14 @@ namespace KraftForm.EditorTools
         public const string Root = "Assets/Game/Art";
         public const string UI = Root + "/UI";
         public const string Icons = UI + "/Icons";
+        public const string Mascot = UI + "/Mascot";
+        /// <summary>Board textures (paper grain for the board shader); not UI sprites.</summary>
+        public const string Board = Root + "/Board";
         public const string Fonts = Root + "/Fonts";
         public const string Atlases = Root + "/Atlases";
 
         /// <summary>UI subfolders that are packed into the UI atlas.</summary>
-        public static readonly string[] AtlasFolders = { "Common", "Icons", "Brand", "Fx" };
+        public static readonly string[] AtlasFolders = { "Common", "Icons", "Brand", "Fx", "Mascot" };
 
         /// <summary>A UI sprite by name ("ui_card", "logo_mark") searched in the UI subfolders, or by "Folder/name".</summary>
         public static Sprite Sprite(string name)

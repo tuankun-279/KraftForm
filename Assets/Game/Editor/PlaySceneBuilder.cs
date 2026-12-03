@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using KraftForm.Game;
 using KraftForm.UI;
@@ -39,6 +39,7 @@ namespace KraftForm.EditorTools
         {
             EnsureTmpEssentials();
             UiSpriteBuilder.BuildAll();
+            AtlasBuilder.BuildUiAtlas();   // picks up new art folders (Mascot)
             Fonts.Build();
             SfxBuilder.Build();
             _theme = BuildTheme();
@@ -157,8 +158,31 @@ namespace KraftForm.EditorTools
             }
             m.shader = shader;
             m.enableInstancing = true;
+            // paper grain from the generated art (ArtRef/tools/cut_batch1.py)
+            m.SetTexture("_GrainKraft", GrainTexture("grain_kraft"));
+            m.SetTexture("_GrainBoard", GrainTexture("grain_board"));
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>A grain texture of Art/Board: linear single channel, repeating (mirrored: the board grain is not seamless).</summary>
+        static Texture2D GrainTexture(string name)
+        {
+            string path = ArtPaths.Board + "/" + name + ".png";
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+            {
+                ti.textureType = TextureImporterType.SingleChannel;
+                ti.sRGBTexture = false;
+                ti.mipmapEnabled = true;
+                ti.wrapMode = name == "grain_kraft" ? TextureWrapMode.Repeat : TextureWrapMode.Mirror;
+                ti.textureCompression = TextureImporterCompression.Compressed;
+                var ts = new TextureImporterSettings();
+                ti.ReadTextureSettings(ts);
+                ts.singleChannelComponent = TextureImporterSingleChannelComponent.Red;
+                ti.SetTextureSettings(ts);
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         // ---------- scene ----------
@@ -222,7 +246,33 @@ namespace KraftForm.EditorTools
         // ---------- UI helpers (sizes in CSS px; U converts) ----------
 
         static TMP_FontAsset Font => TMP_Settings.defaultFontAsset;
-        static Sprite Spr(string name) => UiSpriteBuilder.Get(UiSpriteBuilder.Common, name) ?? UiSpriteBuilder.Get(UiSpriteBuilder.Icons, name);
+        static Sprite Spr(string name) => UiSpriteBuilder.Get(UiSpriteBuilder.Common, name) ?? UiSpriteBuilder.Get(UiSpriteBuilder.Icons, name)
+                                          ?? UiSpriteBuilder.Get(ArtPaths.Mascot, name);
+
+        // Generated paper art (ArtRef/tools/cut_batch1.py): the cut corner is about 47 px in the sprite. Slice scales
+        // (pixelsPerUnitMultiplier) that make it the reference's size: .btn cut 12 px, .modal 22 px, .card/.icon fold 10/8 px.
+        const float CutPx = 47f;
+        const float BtnSlice = CutPx / (12 * 3);
+        const float ModalSlice = CutPx / (22 * 3);
+        const float CardSlice = CutPx / (10 * 3 * 1.41421f);
+        const float IconSlice = CutPx / (8 * 3 * 1.41421f);
+
+        /// <summary>Paint with a generated paper sprite, 9-sliced at <paramref name="slice"/> (bigger = smaller corners).</summary>
+        static Image Paper(RectTransform rt, UiRole role, string sprite, float slice, bool raycast = false)
+        {
+            var img = Paint(rt, role, 1, raycast, sprite);
+            img.pixelsPerUnitMultiplier = slice;
+            return img;
+        }
+
+        /// <summary>The folded flap of a paper piece in its theme role, on top of the piece and sliced like it.</summary>
+        static void Flap(RectTransform paper, UiRole role, string piece = "paper_button", float slice = BtnSlice)
+        {
+            var f = Node("Flap", paper);
+            Stretch(f);
+            Paper(f, role, piece + "_flap", slice);
+            f.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        }
 
         static RectTransform Node(string name, Transform parent)
         {
@@ -343,22 +393,13 @@ namespace KraftForm.EditorTools
             TextAlignmentOptions align = TextAlignmentOptions.Center, bool loc = false, float spacingEm = 0)
             => Label(Node(name, parent), role, sizeCss, style, text, align, loc, spacingEm);
 
-        /// <summary>The folded top-right corner of paper (.fold/.card/.btn backgrounds): a triangle of legs f*sqrt2.</summary>
-        static void Fold(RectTransform paper, int f, bool cut, UiRole role = UiRole.Fold)
-        {
-            var fold = Node("Fold", paper);
-            float s = Mathf.Round(f * 3 * 1.41421f) / U;
-            Place(fold, new Vector2(1, 1), 0, 0, s, s);
-            var img = Paint(fold, role, 1, false, "ui_fold" + f + (cut ? "cut" : ""));
-            fold.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-        }
-
         /// <summary>A paper card (.card): paper with a folded corner and a soft shadow.</summary>
         static Image Card(RectTransform rt, int fold = 10, UiRole role = UiRole.Surface)
         {
-            var img = Paint(rt, role, 1, false, "ui_rect");
+            // the generated card carries its own folded corner
+            var img = fold > 0 ? Paper(rt, role, "paper_card", CardSlice) : Paint(rt, role, 1, false, "ui_rect");
             DropShadow(img);
-            if (fold > 0) Fold(rt, fold, false);
+            if (fold > 0) Flap(rt, UiRole.Fold, "paper_card", CardSlice);
             return img;
         }
 
@@ -369,9 +410,11 @@ namespace KraftForm.EditorTools
         {
             bool icon = kind == BtnKind.Icon;
             var role = kind == BtnKind.Primary ? UiRole.Accent : kind == BtnKind.Danger ? UiRole.Negative : UiRole.Surface;
-            var img = Paint(rt, role, 1, true, icon ? "ui_rect" : "ui_cut12");
+            // generated paper: the cut corner and its fold are in the sprite; red buttons get the lighter flap on top
+            var img = icon ? Paper(rt, role, "paper_tile", IconSlice, true) : Paper(rt, role, "paper_button", BtnSlice, true);
             DropShadow(img);
-            Fold(rt, icon ? 8 : 12, !icon, kind == BtnKind.Primary || kind == BtnKind.Danger ? UiRole.AccentLight : UiRole.Fold);
+            Flap(rt, kind == BtnKind.Primary || kind == BtnKind.Danger ? UiRole.AccentLight : UiRole.Fold,
+                icon ? "paper_tile" : "paper_button", icon ? IconSlice : BtnSlice);
             var b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
             b.transition = Selectable.Transition.ColorTint;
@@ -404,20 +447,17 @@ namespace KraftForm.EditorTools
             return lb.Button;
         }
 
-        /// <summary>The paper crane (three tones), viewBox 100 x 64.</summary>
+        /// <summary>The paper crane (generated art in colour, facing left), in a box of the reference's 100 x 64 viewBox.</summary>
         static RectTransform Crane(Transform parent, string name, float widthCss, bool red)
         {
             var rt = Node(name, parent);
             rt.sizeDelta = new Vector2(widthCss * U, widthCss * 0.64f * U);
-            string[] parts = { "crane_k3", "crane_k2", "crane_k1" };
-            UiRole[] roles = red ? new[] { UiRole.Text, UiRole.AccentLight, UiRole.Accent } : new[] { UiRole.TextMuted, UiRole.Fold, UiRole.Surface };
-            for (int i = 0; i < 3; i++)
-            {
-                var p = Node(parts[i], rt);
-                Stretch(p);
-                var img = Paint(p, roles[i], i == 0 && !red ? 0.45f : 1, false, parts[i]);
-                if (red && i == 0) { Object.DestroyImmediate(p.GetComponent<ThemeRole>()); var a = _theme.Get(UiRole.Accent); img.color = new Color(a.r * 0.7f, a.g * 0.7f, a.b * 0.7f, 1); }   // color-mix(accent 70%, #000)
-            }
+            var art = Node("Art", rt);
+            Stretch(art);
+            var img = art.gameObject.AddComponent<Image>();
+            img.sprite = Spr(red ? "crane_red_up" : "crane_up");
+            img.preserveAspect = true;
+            img.raycastTarget = false;
             return rt;
         }
 
@@ -481,7 +521,7 @@ namespace KraftForm.EditorTools
         {
             var rt = Node("Toast", parent);
             Place(rt, new Vector2(0.5f, 1), 0, -70, 10, 10);
-            var img = Paint(rt, UiRole.Text, 1, false, "ui_ribbon");
+            var img = Paper(rt, UiRole.Text, "paper_ribbon", 1.1f);
             var fit = rt.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;

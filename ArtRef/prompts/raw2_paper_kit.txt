@@ -1,0 +1,11 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw2_paper_kit.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached images are the game's screens (origami on kraft paper): use them ONLY as a guide to the look of the paper cards, buttons and the dark ribbon. Do not copy their text or layout.
+
+Image to generate: a sprite sheet of flat paper UI pieces, seen straight from the front, on a SOLID PURE MAGENTA background (#FF00FF, completely flat, no gradient, no texture, no shadow on the magenta). Square 1024x1024. Five separate objects with wide magenta gaps between them (at least 40 px), each a single clean shape:
+1. Top left: a blank rectangular cream paper card (#f6efe2), about 440x220 px, sharp square corners, straight edges, with a small folded-over top-right corner (the fold triangle in #e2d3b9, about 40 px).
+2. Top right: the same card shape as a button, about 440x150 px, whose top-right corner is cut off diagonally, with the folded flap (#e2d3b9) visible just below the cut.
+3. Middle left: the same button shape in solid red #c23b3b, about 440x150 px, with a light red folded flap #da8989 at the cut top-right corner.
+4. Middle right: a dark ink-brown ribbon banner #2e2318, about 440x80 px, with V-shaped notches cut into both short ends.
+5. Bottom: a small cream paper square #f6efe2, about 200x200 px, with a folded top-right corner (#e2d3b9).
+Style: matte origami paper, very soft paper texture, no strong lighting, no drop shadows, no outlines, no text, no letters, no icons, no logos.

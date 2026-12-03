@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -6,9 +6,8 @@ using UnityEngine;
 namespace KraftForm.EditorTools
 {
     /// <summary>
-    /// Draws the procedural UI shapes of the kraft paper look (white masks, tinted by the theme) from the CSS of the
-    /// HTML5 reference: buttons with a cut top-right corner, folded corners, the ribbon of toasts and badges, the
-    /// paper crane and the icons. Placeholder-free: these are the real shapes, so no ChatGPT art is needed for them.
+    /// Draws the few flat helper shapes (white masks, tinted by the theme) and the line icons from the CSS and SVGs of
+    /// the HTML5 reference. The paper itself (cards, buttons, ribbons, the crane, the backgrounds) is generated art.
     /// <c>Tools/KraftForm/Build/UI Sprites</c>. Sizes are in canvas units (3 per CSS px).
     /// </summary>
     public static class UiSpriteBuilder
@@ -22,36 +21,18 @@ namespace KraftForm.EditorTools
         {
             Directory.CreateDirectory(Common);
             Directory.CreateDirectory(Icons);
-            // .btn: 12 px cut corner (36 units); .modal: 22 px (66 units). 9-slice.
-            Mask(Common, "ui_cut12", 128, 128, (x, y) => (128 - x) + y >= 36, 40);
-            Mask(Common, "ui_cut22", 160, 160, (x, y) => (160 - x) + y >= 66, 70);
+            // paper surfaces (cards, buttons, ribbons, the crane) are generated art: ArtRef/tools/cut_batch1.py.
+            // Only flat helper shapes stay procedural here.
             Mask(Common, "ui_rect", 16, 16, (x, y) => true, 4);
-            // fold triangles at the top-right corner, legs f*sqrt2 (the 225deg gradient band); the clipped variants skip the cut
-            foreach (int f in new[] { 8, 10, 11, 12, 22 })
             {
-                int s = Mathf.RoundToInt(f * 3 * 1.41421f);
-                Mask(Common, "ui_fold" + f, s, s, (x, y) => x >= y, 0);
-            }
-            {
-                int s = Mathf.RoundToInt(12 * 3 * 1.41421f);
-                Mask(Common, "ui_fold12cut", s, s, (x, y) => x >= y && (s - x) + y >= 36, 0);
-                int m = Mathf.RoundToInt(22 * 3 * 1.41421f);
-                Mask(Common, "ui_fold22cut", m, m, (x, y) => x >= y && (m - x) + y >= 66, 0);
+                // the folded corner of a chip (.chip fold 10 px): a triangle of legs 10*sqrt2
+                int s = Mathf.RoundToInt(10 * 3 * 1.41421f);
+                Mask(Common, "ui_fold10", s, s, (x, y) => x >= y, 0);
             }
             // the lighter half of a folded paper square (logo marks, stars): the upper-left triangle
             Mask(Common, "ui_half", 64, 64, (x, y) => x + y < 64, 0);
-            // ribbon (toasts, badges): 6 px notches at both ends
-            Mask(Common, "ui_ribbon", 96, 48, (x, y) => { double n = 18 * (1 - Math.Abs(2.0 * y / 48 - 1)); return x >= n && x <= 96 - n; }, 0, new Vector4(20, 0, 20, 0));
             Mask(Common, "ui_ring", 66, 66, (x, y) => { float d = Mathf.Sqrt((x - 33) * (x - 33) + (y - 33) * (y - 33)); return d <= 33 && d >= 33 - 9; }, 0);
             Mask(Common, "ui_circle", 64, 64, (x, y) => (x - 32) * (x - 32) + (y - 32) * (y - 32) <= 32 * 32, 0);
-            // paper crane, viewBox 100 x 64, three tones (k1 paper, k2 fold, k3 shade)
-            const float CS = 3f;
-            var k1 = new[] { new[] { 50f, 28, 74, 6, 57, 37 }, new[] { 35f, 40, 12, 17, 41, 43 } };
-            var k2 = new[] { new[] { 50f, 28, 30, 2, 46, 37 }, new[] { 65f, 40, 94, 21, 61, 45 } };
-            var k3 = new[] { new[] { 35f, 40, 50, 28, 65, 40, 50, 50 }, new[] { 12f, 17, 5, 24, 16, 21 } };
-            Mask(Common, "crane_k1", 300, 192, (x, y) => InAny(k1, x / CS, y / CS), 0);
-            Mask(Common, "crane_k2", 300, 192, (x, y) => InAny(k2, x / CS, y / CS), 0);
-            Mask(Common, "crane_k3", 300, 192, (x, y) => InAny(k3, x / CS, y / CS), 0);
             // icons, viewBox 16 x 16 drawn at 96 px (stroke widths from the SVGs)
             const float I = 6f;
             Mask(Icons, "icon_settings", 96, 96, (x, y) =>
@@ -69,24 +50,6 @@ namespace KraftForm.EditorTools
             Mask(Icons, "icon_pause", 96, 96, (x, y) => { float u = x / I, v = y / I; return RoundRect(u, v, 3, 2, 3.5f, 12, 1) || RoundRect(u, v, 9.5f, 2, 3.5f, 12, 1); }, 0);
             AssetDatabase.SaveAssets();
             Debug.Log("[UiSpriteBuilder] UI sprites built");
-        }
-
-        static bool InAny(float[][] polys, float x, float y)
-        {
-            foreach (var p in polys) if (InPoly(p, x, y)) return true;
-            return false;
-        }
-
-        static bool InPoly(float[] p, float x, float y)
-        {
-            bool inside = false;
-            int n = p.Length / 2;
-            for (int i = 0, j = n - 1; i < n; j = i++)
-            {
-                float xi = p[2 * i], yi = p[2 * i + 1], xj = p[2 * j], yj = p[2 * j + 1];
-                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-            }
-            return inside;
         }
 
         static float Seg(float px, float py, float ax, float ay, float bx, float by)

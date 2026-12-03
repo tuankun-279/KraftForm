@@ -1,4 +1,4 @@
-using KraftForm.Game;
+﻿using KraftForm.Game;
 using KraftForm.UI;
 using TMPro;
 using UnityEditor;
@@ -56,6 +56,9 @@ namespace KraftForm.EditorTools
             crane.anchorMin = crane.anchorMax = new Vector2(0, 1); crane.pivot = new Vector2(0.5f, 0.5f);
             crane.sizeDelta = new Vector2(100, 64);
             view.Crane = crane;
+            view.CraneArt = crane.Find("Art").GetComponent<Image>();
+            view.CraneUp = Spr("crane_red_up");
+            view.CraneDown = Spr("crane_red_down");
 
             var cloud = Node("Clouds", content);
             cloud.anchorMin = cloud.anchorMax = new Vector2(0, 1); cloud.pivot = new Vector2(0, 0);
@@ -64,7 +67,7 @@ namespace KraftForm.EditorTools
             var note = Node("Note", cloud);
             note.anchorMin = note.anchorMax = new Vector2(0.5f, 0); note.pivot = new Vector2(0.5f, 0.5f);
             note.sizeDelta = new Vector2(300 * U, 24 * U);
-            var nimg = Paint(note, UiRole.Text, 1, true, "ui_ribbon");
+            var nimg = Paper(note, UiRole.Text, "paper_ribbon", 1.1f, true);
             view.CloudButton = note.gameObject.AddComponent<Button>();
             view.CloudButton.targetGraphic = nimg;
             var nt = Node("Text", note); Stretch(nt);
@@ -97,8 +100,8 @@ namespace KraftForm.EditorTools
             var h = Node("Hot", rt);
             Stretch(h);
             h.SetSiblingIndex(1);
-            Paint(h, UiRole.Accent, 1, false, "ui_cut12");
-            Fold(h, 12, true, UiRole.AccentLight);
+            Paper(h, UiRole.Accent, "paper_button", BtnSlice);
+            Flap(h, UiRole.AccentLight);
             hot = h.gameObject.AddComponent<CanvasGroup>();
             hot.alpha = 0; hot.blocksRaycasts = false;
             return lb;

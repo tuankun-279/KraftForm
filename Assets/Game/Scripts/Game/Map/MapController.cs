@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using KraftForm.Core;
 using UnityEngine;
@@ -168,6 +168,7 @@ namespace KraftForm.Game
             _m.Crane(t, _p.Unlocked, out double cx, out double cy, out double h, out double flap, out bool right, out _);
             View.Crane.anchoredPosition = Pos(cx, cy - h);
             View.Crane.localScale = new Vector3((right ? -1 : 1) * _k * 0.56f, _k * 0.56f * (float)(0.75 + 0.25 * flap), 1);
+            if (View.CraneArt != null) View.CraneArt.sprite = flap > 0.3 ? View.CraneUp : View.CraneDown;
             View.CraneShadow.anchoredPosition = Pos(cx + 4, cy + 2);
             View.CraneShadow.localScale = new Vector3((float)(13 - h * 0.08) * _k / 13f, (float)(4 - h * 0.02) * _k / 4f, 1);
             View.Crane.SetAsLastSibling();

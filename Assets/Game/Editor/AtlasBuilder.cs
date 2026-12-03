@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.U2D;
@@ -25,6 +25,7 @@ namespace KraftForm.EditorTools
 
         public static void BuildUiAtlas()
         {
+            if (!AssetDatabase.IsValidFolder(ArtPaths.Atlases)) AssetDatabase.CreateFolder(ArtPaths.Root, "Atlases");
             string path = ArtPaths.Atlases + "/UI.spriteatlasv2";
             var atlas = new SpriteAtlasAsset();
             var content = new List<Object>();

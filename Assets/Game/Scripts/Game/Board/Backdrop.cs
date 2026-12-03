@@ -3,8 +3,9 @@
 namespace KraftForm.Game
 {
     /// <summary>
-    /// The kraft paper background behind every screen (the reference's body background: --bg with two fibre lines),
-    /// drawn by the camera as one quad before the board and the UI. One draw call, no texture.
+    /// The kraft paper background behind every screen (the reference's body background, --bg): the theme colour
+    /// times the generated, seamless kraft paper grain, drawn by the camera as one quad before the board and the UI.
+    /// One draw call.
     /// </summary>
     public sealed class Backdrop : MonoBehaviour
     {

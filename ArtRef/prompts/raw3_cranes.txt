@@ -1,0 +1,11 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw3_cranes.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached images show the game's paper crane (top right of the home screen, and the red crane on the pause card): use them ONLY as a guide to the crane's shape and colours.
+
+Image to generate: four origami paper cranes in a 2x2 grid on a SOLID PURE MAGENTA background (#FF00FF, completely flat, no gradient, no shadow on the magenta). Square 1024x1024, each crane about 380 px wide, wide magenta gaps between them.
+- Seen from the side, flying, facing LEFT, simple low-poly folded-paper facets (like the reference), clean edges.
+- Top left: cream crane (paper #f6efe2, folded planes #e2d3b9, shaded underside #b9a88a), wings raised up.
+- Top right: the same cream crane, wings lowered down.
+- Bottom left: red crane (#c23b3b, light planes #da8989, dark underside #882929), wings raised up.
+- Bottom right: the same red crane, wings lowered down.
+No text, no letters, no logos, no outlines, no cast shadows.

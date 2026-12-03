@@ -1,0 +1,9 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw4_board_kit.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's play screen: a kraft board with dashed cream silhouette cells and coloured folded paper pieces. Use it ONLY as a guide to the look.
+
+Image to generate: three separate objects, seen flat from straight above, on a SOLID PURE MAGENTA background (#FF00FF, completely flat, no gradient, no shadow on the magenta). Square 1024x1024, wide magenta gaps between objects.
+1. Top: a square patch of brown kraft board texture #a07848, about 460x460 px, matte card with faint fibres, even lighting, no marks.
+2. Bottom left: one empty square cell, cream #eee0c4, about 220x220 px, flat, with a thin straight edge.
+3. Bottom right: one square folded-paper tile in PURE WHITE and light greys only (no colour), about 220x220 px: a slightly lighter triangle in the top-left half, the base tone in the bottom-right half, and a thin crease line along the diagonal from top-right to bottom-left, like the coloured cells in the reference.
+No text, no letters, no logos, no outlines around the objects, no cast shadows.

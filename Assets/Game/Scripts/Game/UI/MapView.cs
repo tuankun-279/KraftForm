@@ -1,4 +1,4 @@
-using KraftForm.UI;
+﻿using KraftForm.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,6 +22,9 @@ namespace KraftForm.Game
         public Image DotPrefab;
         public RectTransform Crane;
         public RectTransform CraneShadow;
+        [Tooltip("The crane's image and its two wing poses (generated art): wings up while the flap is high.")]
+        public Image CraneArt;
+        public Sprite CraneUp, CraneDown;
         public RectTransform CloudBand;
         public TMP_Text CloudNote;
         public Button CloudButton;

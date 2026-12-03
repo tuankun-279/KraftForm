@@ -22,9 +22,18 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _GrainBoard:
+        m_Texture: {fileID: 2800000, guid: 59ecc2183fd351045964519d3797a661, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainKraft:
+        m_Texture: {fileID: 2800000, guid: 82d9adb382a29ea41af12ca7358554a6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _GrainAmount: 0.8
     m_Colors:
     - _Crease: {r: 1, g: 1, b: 1, a: 0.55}
     - _FiberB: {r: 1, g: 0.94, b: 0.8399999, a: 0.12}

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,6 +18,21 @@ namespace KraftForm.EditorTools
         /// <summary>UI/Common shapes that stretch with 9-slice borders. Add the names your art uses.</summary>
         public static readonly string[] NineSlice = { "ui_button", "ui_card", "ui_pill", "ui_square", "ui_bar", "ui_frame" };
 
+        /// <summary>
+        /// 9-slice borders (left, bottom, right, top; px) of the generated paper pieces (ArtRef/tools/cut_batch1.py):
+        /// wide enough to keep the cut and folded top-right corner (about 48 px) whole, and the ribbon's notched ends.
+        /// </summary>
+        public static readonly System.Collections.Generic.Dictionary<string, Vector4> PaperBorders = new System.Collections.Generic.Dictionary<string, Vector4>
+        {
+            { "paper_card", new Vector4(60, 60, 60, 60) },
+            { "paper_button", new Vector4(56, 56, 56, 56) },
+            { "paper_button_flap", new Vector4(56, 56, 56, 56) },
+            { "paper_card_flap", new Vector4(60, 60, 60, 60) },
+            { "paper_tile", new Vector4(54, 54, 54, 54) },
+            { "paper_tile_flap", new Vector4(54, 54, 54, 54) },
+            { "paper_ribbon", new Vector4(46, 0, 46, 0) },
+        };
+
         void OnPreprocessTexture()
         {
             string path = assetPath.Replace('\\', '/');
@@ -35,7 +50,15 @@ namespace KraftForm.EditorTools
             ti.maxTextureSize = path.Contains("/Backgrounds/") ? 2048 : name == "app_icon" || path.Contains("/Brand/") ? 1024 : 512;
             // sprites are packed into the UI atlas, which is compressed once; the full-screen backgrounds are not
             ti.textureCompression = path.Contains("/Backgrounds/") ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
-            if (System.Array.IndexOf(NineSlice, name) >= 0)
+            if (PaperBorders.TryGetValue(name, out var pb))
+            {
+                ti.spriteBorder = pb;
+                var ps = new TextureImporterSettings();
+                ti.ReadTextureSettings(ps);
+                ps.spriteMeshType = SpriteMeshType.FullRect;
+                ti.SetTextureSettings(ps);
+            }
+            else if (System.Array.IndexOf(NineSlice, name) >= 0)
             {
                 float b = Border(path);
                 if (b <= 0f) return;   // leave it unmarked so the next import tries again
