@@ -81,3 +81,4 @@ _src/
 
 # Raw ChatGPT downloads (the cut sprites and references are committed)
 ArtRef/raw*.png
+ArtRef/tools/out/
