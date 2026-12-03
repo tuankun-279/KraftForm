@@ -41,6 +41,9 @@ namespace KraftForm.Core
 
         struct Pinch { public double D, Z, Cx, Cy; }
 
+        /// <summary>One-finger pan of a zoomed board (owner, 2026-12-02): started on empty board space, moves after the drag threshold.</summary>
+        struct PanState { public int Id; public double Sx, Sy, X, Y; public bool Moved; }
+
         const int MaxPointers = 4;
 
         readonly LevelSession _session;
@@ -54,6 +57,9 @@ namespace KraftForm.Core
 
         public DragState? Drag { get; private set; }
         public bool Pinching => _pinch != null;
+        PanState? _pan;
+        /// <summary>A one-finger pan of the zoomed board is in progress (past the drag threshold).</summary>
+        public bool Panning => _pan != null && _pan.Value.Moved;
         /// <summary>The piece of the last drop (for the game's feedback).</summary>
         public int LastPid { get; private set; } = -1;
 
@@ -66,11 +72,11 @@ namespace KraftForm.Core
         /// <summary>Forget every pointer, drag and pinch (new level, layout change).</summary>
         public void Reset()
         {
-            Drag = null; _pinch = null; _count = 0; _lastTap = double.NegativeInfinity;
+            Drag = null; _pinch = null; _pan = null; _count = 0; _lastTap = double.NegativeInfinity;
         }
 
         /// <summary>Drop the drag without placing (pause): pieces stay where they were.</summary>
-        public void CancelDrag() => Drag = null;
+        public void CancelDrag() { Drag = null; _pan = null; }
 
         public Outcome Down(int id, double x, double y, bool touch, double nowMs)
         {
@@ -80,7 +86,7 @@ namespace KraftForm.Core
             if (_count == 2)
             {
                 // second finger: cancel the drag (pieces stay where they were) and start a pinch
-                Drag = null;
+                Drag = null; _pan = null;
                 double d = Math.Sqrt(Sq(_px[0] - _px[1]) + Sq(_py[0] - _py[1]));
                 _pinch = new Pinch { D = d > 0 ? d : 1, Z = _layout.Zoom, Cx = (_px[0] + _px[1]) / 2, Cy = (_py[0] + _py[1]) / 2 };
                 return Outcome.None;
@@ -115,7 +121,13 @@ namespace KraftForm.Core
                 };
                 return Outcome.PressedBoardPiece;
             }
-            if (inBoard) return Outcome.None;
+            if (inBoard)
+            {
+                // Known difference from the reference (owner, 2026-12-02): when zoomed in, one finger on empty board
+                // space pans the board; at 1x it does nothing, as in the reference.
+                if (L.Zoom > 1) _pan = new PanState { Id = id, Sx = x, Sy = y, X = x, Y = y };
+                return Outcome.None;
+            }
             int slot = TraySlotAt(x, y);
             if (slot < 0) return Outcome.None;
             var sh = Shapes.All[s.Pieces[slot].Si];
@@ -153,6 +165,14 @@ namespace KraftForm.Core
                 _pinch = new Pinch { Z = _layout.Zoom, D = d > 0 ? d : 1, Cx = cx, Cy = cy };
                 return;
             }
+            if (_pan != null && _pan.Value.Id == id)
+            {
+                var pn = _pan.Value;
+                if (!pn.Moved && Math.Sqrt(Sq(x - pn.Sx) + Sq(y - pn.Sy)) > BoardLayout.DragThreshold) pn.Moved = true;
+                if (pn.Moved) { _layout.Pan(x - pn.X, y - pn.Y); pn.X = x; pn.Y = y; }
+                _pan = pn;
+                return;
+            }
             if (Drag == null) return;
             var dr = Drag.Value;
             dr.X = x; dr.Y = y;
@@ -163,6 +183,7 @@ namespace KraftForm.Core
         public Outcome Up(int id)
         {
             Remove(id);
+            if (_pan != null && _pan.Value.Id == id) { _pan = null; return Outcome.None; }
             if (_pinch != null) { if (_count < 2) _pinch = null; return Outcome.None; }
             if (Drag == null) return Outcome.None;
             var d = Drag.Value;
@@ -185,7 +206,7 @@ namespace KraftForm.Core
 
         public void Cancel(int id)
         {
-            Drag = null;
+            Drag = null; _pan = null;
             Remove(id);
             if (_count < 2) _pinch = null;
         }

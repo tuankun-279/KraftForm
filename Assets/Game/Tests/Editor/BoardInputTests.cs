@@ -132,6 +132,79 @@ namespace KraftForm.Tests
             Assert.AreNotEqual(BoardInput.Outcome.ZoomReset, _in.Down(1, x, y, true, 2100), "not zoomed: nothing to reset");
         }
 
+        /// <summary>An empty board cell's centre (layout units), and a placed piece's, for the pan tests.</summary>
+        void EmptyCell(out double x, out double y)
+        {
+            for (int r = 0; r < Rules.N; r++)
+                for (int c = 0; c < Rules.N; c++)
+                    if (_s.At(r, c).Pid < 0) { x = _l.Bx + (c + 0.5) * _l.Cell; y = _l.Oy + (r + 0.5) * _l.Cell; if (_l.InBoard(y) && x > 0) return; }
+            throw new System.InvalidOperationException("no empty cell");
+        }
+
+        [Test]
+        public void OneFingerOnEmptyBoard_PansOnlyWhenZoomed_AfterTheThreshold()
+        {
+            Setup(2);
+            EmptyCell(out double x, out double y);
+            // 1x: nothing moves
+            _in.Down(1, x, y, true, 0);
+            _in.Move(1, x - 40, y - 40);
+            Assert.IsFalse(_in.Panning);
+            Assert.AreEqual(0, _l.Dx); Assert.AreEqual(0, _l.Dy);
+            _in.Up(1);
+
+            _l.ZoomAt(2, _l.W / 2, _l.BoardH / 2);
+            double dx0 = _l.Dx, dy0 = _l.Dy;
+            EmptyCell(out x, out y);
+            Assert.AreEqual(BoardInput.Outcome.None, _in.Down(1, x, y, true, 5000));
+            _in.Move(1, x - 3, y - 3);   // under 6 px: still a tap
+            Assert.IsFalse(_in.Panning);
+            Assert.AreEqual(dx0, _l.Dx, 1e-9);
+            _in.Move(1, x - 23, y - 13);
+            Assert.IsTrue(_in.Panning);
+            Assert.AreEqual(dx0 - 23, _l.Dx, 1e-9);
+            Assert.AreEqual(dy0 - 13, _l.Dy, 1e-9);
+            Assert.AreEqual(2, _l.Zoom, 1e-9, "pan does not zoom");
+            _in.Move(1, x + 5000, y + 5000);   // clamped at the board edge
+            Assert.AreEqual(0, _l.Dx, 1e-9); Assert.AreEqual(0, _l.Dy, 1e-9);
+            Assert.AreEqual(BoardInput.Outcome.None, _in.Up(1));
+            Assert.IsFalse(_in.Panning);
+            Assert.IsNull(_in.Drag);
+        }
+
+        [Test]
+        public void OneFingerOnAPiece_StillDragsThePiece_WhenZoomed()
+        {
+            Setup(2);
+            var p = _s.Level.Targets[2].Sol[0];
+            Assert.AreEqual(BoardInput.Outcome.Placed, DragFromTray(p.Pid, p.R, p.C));
+            var sh = Shapes.All[_s.Pieces[p.Pid].Si];
+            double cx = _l.Bx + (p.C + sh.Xs[0] + 0.5) * _l.Cell, cy = _l.Oy + (p.R + sh.Ys[0] + 0.5) * _l.Cell;
+            _l.ZoomAt(1.5, cx, cy);
+            cx = _l.Bx + (p.C + sh.Xs[0] + 0.5) * _l.Cell; cy = _l.Oy + (p.R + sh.Ys[0] + 0.5) * _l.Cell;   // same cell, zoomed
+            double dx0 = _l.Dx;
+            Assert.AreEqual(BoardInput.Outcome.PressedBoardPiece, _in.Down(1, cx, cy, true, 9000));
+            _in.Move(1, cx + 30, cy);
+            Assert.IsFalse(_in.Panning);
+            Assert.AreEqual(dx0, _l.Dx, 1e-9, "the board does not move");
+            Assert.IsTrue(_in.Drag.Value.Moved);
+            _in.Up(1);
+        }
+
+        [Test]
+        public void SecondFinger_TurnsAPanIntoAPinch()
+        {
+            Setup(2);
+            _l.ZoomAt(1.5, _l.W / 2, _l.BoardH / 2);
+            EmptyCell(out double x, out double y);
+            _in.Down(1, x, y, true, 0);
+            _in.Move(1, x - 20, y);
+            Assert.IsTrue(_in.Panning);
+            _in.Down(2, x + 60, y, true, 10);
+            Assert.IsFalse(_in.Panning);
+            Assert.IsTrue(_in.Pinching);
+        }
+
         [Test]
         public void Wheel_OnlyOverTheBoard_AndNotWhilePaused()
         {
