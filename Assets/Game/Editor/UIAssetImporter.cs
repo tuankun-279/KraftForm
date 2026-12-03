@@ -36,6 +36,7 @@ namespace KraftForm.EditorTools
         void OnPreprocessTexture()
         {
             string path = assetPath.Replace('\\', '/');
+            if (path.StartsWith(ArtPaths.MapTextures + "/")) { MapTexture(path); return; }
             if (!path.StartsWith(ArtPaths.UI + "/")) return;
             if (!(assetImporter is TextureImporter ti)) return;
             if (ti.userData != null && ti.userData.Contains(Marker)) return;
@@ -68,6 +69,25 @@ namespace KraftForm.EditorTools
                 settings.spriteMeshType = SpriteMeshType.FullRect;
                 ti.SetTextureSettings(settings);
             }
+            ti.userData = Marker;
+        }
+
+        /// <summary>
+        /// Map ground, road and water: plain textures that tile in world units (ground mirrored, so any edge seam
+        /// disappears; road and water repeat along the ribbon), with mipmaps since the map is drawn at many scales.
+        /// </summary>
+        void MapTexture(string path)
+        {
+            if (!(assetImporter is TextureImporter ti)) return;
+            if (ti.userData != null && ti.userData.Contains(Marker)) return;
+            ti.textureType = TextureImporterType.Default;
+            ti.sRGBTexture = true;
+            ti.alphaSource = TextureImporterAlphaSource.None;
+            ti.mipmapEnabled = true;
+            ti.wrapModeU = path.EndsWith("ground.png") ? TextureWrapMode.Mirror : TextureWrapMode.Clamp;
+            ti.wrapModeV = path.EndsWith("ground.png") ? TextureWrapMode.Mirror : TextureWrapMode.Repeat;
+            ti.maxTextureSize = 512;
+            ti.textureCompression = TextureImporterCompression.Compressed;
             ti.userData = Marker;
         }
 

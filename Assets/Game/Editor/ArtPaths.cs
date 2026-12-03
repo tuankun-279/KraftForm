@@ -1,4 +1,4 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEngine;
 
 namespace KraftForm.EditorTools
@@ -9,6 +9,8 @@ namespace KraftForm.EditorTools
     /// Art/UI/Common       9-slice and plain UI shapes (button, card, circle, pill, square, bar)
     /// Art/UI/Icons        white icons, tinted by the theme
     /// Art/UI/Mascot       the paper crane (generated art, colour)
+    /// Art/UI/Map          map scenery, animals, level nodes and flags (generated art, colour)
+    /// Art/Map             map ground, road and water textures (tiled, not sprites)
     /// Art/UI/Brand        logo, app icon
     /// Art/UI/Fx           effect sprites
     /// Art/UI/Backgrounds  full-screen backgrounds (not packed into the atlas)
@@ -24,11 +26,13 @@ namespace KraftForm.EditorTools
         public const string Mascot = UI + "/Mascot";
         /// <summary>Board textures (paper grain for the board shader); not UI sprites.</summary>
         public const string Board = Root + "/Board";
+        /// <summary>Map ground, road and water textures (tiled in world units; not sprites). Map sprites are in UI/Map.</summary>
+        public const string MapTextures = Root + "/Map";
         public const string Fonts = Root + "/Fonts";
         public const string Atlases = Root + "/Atlases";
 
         /// <summary>UI subfolders that are packed into the UI atlas.</summary>
-        public static readonly string[] AtlasFolders = { "Common", "Icons", "Brand", "Fx", "Mascot" };
+        public static readonly string[] AtlasFolders = { "Common", "Icons", "Brand", "Fx", "Mascot", "Map" };
 
         /// <summary>A UI sprite by name ("ui_card", "logo_mark") searched in the UI subfolders, or by "Folder/name".</summary>
         public static Sprite Sprite(string name)

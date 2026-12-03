@@ -20,7 +20,6 @@ namespace KraftForm.EditorTools
         public static void BuildAll()
         {
             Directory.CreateDirectory(Common);
-            Directory.CreateDirectory(Icons);
             // paper surfaces (cards, buttons, ribbons, the crane) are generated art: ArtRef/tools/cut_batch1.py.
             // Only flat helper shapes stay procedural here.
             Mask(Common, "ui_rect", 16, 16, (x, y) => true, 4);
@@ -33,21 +32,7 @@ namespace KraftForm.EditorTools
             Mask(Common, "ui_half", 64, 64, (x, y) => x + y < 64, 0);
             Mask(Common, "ui_ring", 66, 66, (x, y) => { float d = Mathf.Sqrt((x - 33) * (x - 33) + (y - 33) * (y - 33)); return d <= 33 && d >= 33 - 9; }, 0);
             Mask(Common, "ui_circle", 64, 64, (x, y) => (x - 32) * (x - 32) + (y - 32) * (y - 32) <= 32 * 32, 0);
-            // icons, viewBox 16 x 16 drawn at 96 px (stroke widths from the SVGs)
-            const float I = 6f;
-            Mask(Icons, "icon_settings", 96, 96, (x, y) =>
-            {
-                float u = x / I, v = y / I, d = Mathf.Sqrt((u - 8) * (u - 8) + (v - 8) * (v - 8));
-                if (Mathf.Abs(d - 2.4f) <= 0.8f) return true;
-                float[] rays = { 8, 1.5f, 8, 3.5f, 8, 12.5f, 8, 14.5f, 1.5f, 8, 3.5f, 8, 12.5f, 8, 14.5f, 8,
-                                 3.4f, 3.4f, 4.8f, 4.8f, 11.2f, 11.2f, 12.6f, 12.6f, 3.4f, 12.6f, 4.8f, 11.2f, 11.2f, 4.8f, 12.6f, 3.4f };
-                for (int i = 0; i < rays.Length; i += 4) if (Seg(u, v, rays[i], rays[i + 1], rays[i + 2], rays[i + 3]) <= 0.8f) return true;
-                return false;
-            }, 0);
-            Mask(Icons, "icon_back", 96, 96, (x, y) => { float u = x / I, v = y / I; return Seg(u, v, 10, 3, 5, 8) <= 1f || Seg(u, v, 5, 8, 10, 13) <= 1f; }, 0);
-            Mask(Icons, "icon_check", 96, 96, (x, y) => { float u = x / I, v = y / I; return Seg(u, v, 3, 8.5f, 6.5f, 12) <= 1.1f || Seg(u, v, 6.5f, 12, 13, 4) <= 1.1f; }, 0);
-            Mask(Icons, "icon_close", 96, 96, (x, y) => { float u = x / I, v = y / I; return Seg(u, v, 4, 4, 12, 12) <= 1f || Seg(u, v, 12, 4, 4, 12) <= 1f; }, 0);
-            Mask(Icons, "icon_pause", 96, 96, (x, y) => { float u = x / I, v = y / I; return RoundRect(u, v, 3, 2, 3.5f, 12, 1) || RoundRect(u, v, 9.5f, 2, 3.5f, 12, 1); }, 0);
+            // icons are generated art (ArtRef/tools/cut_batch2.py): white glyphs tinted by the theme
             AssetDatabase.SaveAssets();
             Debug.Log("[UiSpriteBuilder] UI sprites built");
         }
