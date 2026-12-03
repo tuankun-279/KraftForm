@@ -247,7 +247,7 @@ namespace KraftForm.EditorTools
 
         static TMP_FontAsset Font => TMP_Settings.defaultFontAsset;
         static Sprite Spr(string name) => UiSpriteBuilder.Get(UiSpriteBuilder.Common, name) ?? UiSpriteBuilder.Get(UiSpriteBuilder.Icons, name)
-                                          ?? UiSpriteBuilder.Get(ArtPaths.Mascot, name);
+                                          ?? UiSpriteBuilder.Get(ArtPaths.Mascot, name) ?? ArtPaths.Sprite(name);
 
         // Generated paper art (ArtRef/tools/cut_batch1.py): the cut corner is about 47 px in the sprite. Slice scales
         // (pixelsPerUnitMultiplier) that make it the reference's size: .btn cut 12 px, .modal 22 px, .card/.icon fold 10/8 px.
@@ -345,6 +345,7 @@ namespace KraftForm.EditorTools
             {
                 img.sprite = Spr(sprite);
                 img.type = img.sprite != null && img.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                if (sprite.StartsWith("icon_")) img.preserveAspect = true;   // generated glyphs keep their shape
             }
             var tr = rt.gameObject.AddComponent<ThemeRole>();
             tr.Role = role; tr.Alpha = alpha;
@@ -443,7 +444,7 @@ namespace KraftForm.EditorTools
             var lb = Btn(rt, BtnKind.Icon, null);
             var ic = Node("Icon", rt);
             Place(ic, new Vector2(0.5f, 0.5f), 0, 0, 18, 18);
-            Paint(ic, UiRole.Text, 1, false, icon);
+            Paint(ic, UiRole.Text, 1, false, icon).preserveAspect = true;
             return lb.Button;
         }
 

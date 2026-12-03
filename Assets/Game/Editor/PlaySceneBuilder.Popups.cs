@@ -113,6 +113,10 @@ namespace KraftForm.EditorTools
             var row = Node(label, card);
             LE(row, 44);
             HStack(row, 12, 0, 0, 0, 0, TextAnchor.MiddleLeft);
+            string icon = label == KraftText.Sound ? "icon_sound_on" : label == KraftText.Vibrate ? "icon_vibration" : "icon_language";
+            var ic = Node("Icon", row);
+            LE(ic, 20, -1, 20);
+            Paint(ic, UiRole.TextMuted, 1, false, icon).preserveAspect = true;
             var l = Text(row, "Label", UiRole.Text, 16, FontStyles.Normal, label, TextAlignmentOptions.Left, true);
             LE((RectTransform)l.transform, -1, -1, -1, 1);
             var seg = Node("Seg", row);
@@ -157,14 +161,13 @@ namespace KraftForm.EditorTools
             {
                 var holder = Node("Star" + i, stars);
                 LE(holder, 24, -1, 24);
-                var star = Node("Diamond", holder);
-                Place(star, new Vector2(0.5f, 0.5f), 0, 0, 24, 24);
-                star.localRotation = Quaternion.Euler(0, 0, 45);
-                Paint(star, UiRole.TextMuted, 0.28f);
+                var star = Node("Star", holder);
+                Place(star, new Vector2(0.5f, 0.5f), 0, 0, 34, 34);
+                Paint(star, UiRole.TextMuted, 0.28f, false, "icon_star").preserveAspect = true;
                 var on = Node("On", star); Stretch(on);
-                view.StarsOn[i] = Paint(on, UiRole.Gold);
-                var half = Node("Light", on); Stretch(half);
-                Paint(half, UiRole.GoldLight, 1, false, "ui_half").rectTransform.localRotation = Quaternion.Euler(0, 0, -45 + 45);
+                var lit = on.gameObject.AddComponent<Image>();
+                lit.sprite = Spr("star"); lit.preserveAspect = true; lit.raycastTarget = false;
+                view.StarsOn[i] = lit;
                 view.Stars[i] = star;
             }
             view.Word = Disp(Text(card, "Word", UiRole.Accent, 40, FontStyles.Bold, "Excellent!"));
@@ -187,6 +190,7 @@ namespace KraftForm.EditorTools
                 bit.anchorMin = bit.anchorMax = new Vector2(0.5f, 0.6f);
                 bit.sizeDelta = new Vector2(9 * U, 9 * U);
                 var img = bit.gameObject.AddComponent<Image>();
+                img.sprite = Spr(i % 3 == 2 ? "confetti_diamond" : "confetti_square");
                 img.color = _theme.Board.Piece(i % 7); img.raycastTarget = false;
                 view.Bits[i] = bit;
             }

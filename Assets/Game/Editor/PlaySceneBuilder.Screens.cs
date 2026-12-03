@@ -1,4 +1,4 @@
-using KraftForm.Game;
+﻿using KraftForm.Game;
 using KraftForm.UI;
 using TMPro;
 using UnityEngine;
@@ -31,22 +31,12 @@ namespace KraftForm.EditorTools
             VStack(hero, 8, 0, 0, 0, 0, TextAnchor.MiddleCenter, false);
             var mark = Node("Mark", hero);
             LE(mark, 47 + 6, -1, 47);
-            UiRole[] marks = { UiRole.Accent, UiRole.Gold, UiRole.Positive };   // --p0, --p3, --p2 (theme roles of the same colours)
-            Vector2[] at = { new Vector2(0, 0), new Vector2(25, 0), new Vector2(0, 25) };
-            for (int i = 0; i < 3; i++)
-            {
-                var m = Node("Mark" + i, mark);
-                Place(m, new Vector2(0, 1), at[i].x, -at[i].y, 22, 22);
-                var img = Paint(m, i == 0 ? UiRole.Negative : marks[i], 1, false, "ui_rect");
-                img.color = _theme.Board.Piece(i == 0 ? 0 : i == 1 ? 3 : 2);
-                Object.DestroyImmediate(m.GetComponent<ThemeRole>());
-                DropShadow(img, 1);
-                var half = Node("Light", m);
-                Stretch(half);
-                var h = half.gameObject.AddComponent<Image>();
-                h.sprite = Spr("ui_half"); h.raycastTarget = false;
-                h.color = _theme.Board.Light(img.color);
-            }
+            // the logo mark: three folded paper squares (generated art)
+            var logo = Node("Logo", mark);
+            Place(logo, new Vector2(0, 1), 0, 0, 47, 47);
+            logo.pivot = new Vector2(0, 1);
+            var limg = logo.gameObject.AddComponent<Image>();
+            limg.sprite = Spr("logo_mark"); limg.preserveAspect = true; limg.raycastTarget = false;
             var title = Disp(Text(hero, "Title", UiRole.Text, 41.6f, FontStyles.Bold, "KraftForm", TextAlignmentOptions.Center, false, -0.03f));
             var sub = Text(hero, "Puzzle", UiRole.TextMuted, 12, FontStyles.Bold, "PUZZLE", TextAlignmentOptions.Center, false, 0.42f);
             var tag = Text(hero, "Tagline", UiRole.Tagline, 16, FontStyles.Normal, KraftText.Tagline, TextAlignmentOptions.Center, true);
@@ -76,6 +66,9 @@ namespace KraftForm.EditorTools
             Paint(streak, UiRole.Fold);
             LE(streak, -1, -1, 82);
             VStack(streak, 0, 8, 8, 6, 6, TextAnchor.MiddleCenter);
+            var flame = Node("Flame", streak);
+            LE(flame, 16, -1, 16);
+            Paint(flame, UiRole.Accent, 1, false, "icon_streak").preserveAspect = true;
             view.Streak = Disp(Text(streak, "Value", UiRole.Text, 24, FontStyles.Bold, "0"));
             Text(streak, "Days", UiRole.TextMuted, 12, FontStyles.Normal, KraftText.StreakDays, TextAlignmentOptions.Center, true);
             var tape = Node("Tape", daily);
@@ -258,16 +251,16 @@ namespace KraftForm.EditorTools
             for (int ti = 0; ti < 3; ti++)
             {
                 var chip = Node("Chip" + ti, chips);
-                Paint(chip, UiRole.Surface, 1, false, "ui_rect");
+                Paper(chip, UiRole.Surface, "paper_tile", CardSlice);
                 DropShadow(chip.GetComponent<Image>());
                 VStack(chip, 0, 8, 8, 6, 6, TextAnchor.MiddleCenter);
                 var row = Node("Name", chip);
                 HStack(row, 6, 0, 0, 0, 0, TextAnchor.MiddleCenter);
                 var dia = Node("Diamond", row);
-                LE(dia, 9, -1, 9);
                 var di = dia.gameObject.AddComponent<Image>();
+                di.sprite = Spr("confetti_diamond");
                 di.color = _theme.Board.Targets[ti]; di.raycastTarget = false;
-                dia.localRotation = Quaternion.Euler(0, 0, 45);
+                LE(dia, 11, -1, 11);
                 hud.ChipName[ti] = Text(row, "Text", UiRole.Text, 12.5f, FontStyles.Bold, "Shape", TextAlignmentOptions.Center);
                 var check = Node("Check", row);
                 LE(check, 12, -1, 12);
@@ -277,9 +270,8 @@ namespace KraftForm.EditorTools
                 hud.ChipSub[ti] = Text(chip, "Sub", UiRole.TextMuted, 12, FontStyles.Normal, "2 pcs", TextAlignmentOptions.Center);
                 var fold = Node("Done", chip);
                 fold.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                float s = Mathf.Round(10 * 3 * 1.41421f) / U;
-                Place(fold, new Vector2(1, 1), 0, 0, s, s);
-                Paint(fold, UiRole.Fold, 1, false, "ui_fold10");
+                Stretch(fold);
+                Paper(fold, UiRole.Fold, "paper_tile_flap", CardSlice);
                 hud.ChipDone[ti] = fold.gameObject;
                 fold.gameObject.SetActive(false);
             }
@@ -302,6 +294,11 @@ namespace KraftForm.EditorTools
             var hb = Btn(hint, BtnKind.Normal, KraftText.Hint, 16, false);
             hud.Hint = hb.Button;
             hud.HintLabel = hb.Label;
+            var hic = Node("Icon", hint);
+            hic.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Place(hic, new Vector2(0, 0.5f), 22, 0, 20, 20);
+            hic.pivot = new Vector2(0, 0.5f);
+            Paint(hic, UiRole.Text, 1, false, "icon_hint").preserveAspect = true;
 
             // level-1 guide ribbon (.tut): bottom 4, left/right 12, ink ribbon
             var tut = Node("Tutorial", screen);
