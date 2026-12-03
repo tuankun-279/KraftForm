@@ -31,6 +31,7 @@ namespace KraftForm.EditorTools
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             var scenes = new[] { PlaySceneBuilder.ScenePath };
+            AppIcons.Apply();
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -105,6 +106,7 @@ namespace KraftForm.EditorTools
             System.Action restoreAds = () => { };
             try
             {
+                AppIcons.Apply();
                 restoreAds = ApplyReleaseAds();
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
