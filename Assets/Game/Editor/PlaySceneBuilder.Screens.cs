@@ -47,7 +47,7 @@ namespace KraftForm.EditorTools
                 h.sprite = Spr("ui_half"); h.raycastTarget = false;
                 h.color = _theme.Board.Light(img.color);
             }
-            var title = Text(hero, "Title", UiRole.Text, 41.6f, FontStyles.Bold, "KraftForm", TextAlignmentOptions.Center, false, -0.03f);
+            var title = Disp(Text(hero, "Title", UiRole.Text, 41.6f, FontStyles.Bold, "KraftForm", TextAlignmentOptions.Center, false, -0.03f));
             var sub = Text(hero, "Puzzle", UiRole.TextMuted, 12, FontStyles.Bold, "PUZZLE", TextAlignmentOptions.Center, false, 0.42f);
             var tag = Text(hero, "Tagline", UiRole.Tagline, 16, FontStyles.Normal, KraftText.Tagline, TextAlignmentOptions.Center, true);
             LE((RectTransform)tag.transform, -1, -1, 320);
@@ -76,7 +76,7 @@ namespace KraftForm.EditorTools
             Paint(streak, UiRole.Fold);
             LE(streak, -1, -1, 82);
             VStack(streak, 0, 8, 8, 6, 6, TextAnchor.MiddleCenter);
-            view.Streak = Text(streak, "Value", UiRole.Text, 24, FontStyles.Bold, "0");
+            view.Streak = Disp(Text(streak, "Value", UiRole.Text, 24, FontStyles.Bold, "0"));
             Text(streak, "Days", UiRole.TextMuted, 12, FontStyles.Normal, KraftText.StreakDays, TextAlignmentOptions.Center, true);
             var tape = Node("Tape", daily);
             tape.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -103,7 +103,7 @@ namespace KraftForm.EditorTools
             var eq = card.gameObject.AddComponent<LayoutElement>(); eq.preferredWidth = 1; eq.flexibleWidth = 1;   // three equal cards (flex: 1)
             VStack(card, 0, 6, 6, 8, 8, TextAnchor.MiddleCenter);
             Text(card, "Tag", UiRole.TextMuted, 12, FontStyles.Bold | FontStyles.UpperCase, tag, TextAlignmentOptions.Center, true, 0.08f);
-            return Text(card, "Value", UiRole.Text, 18.4f, FontStyles.Bold, "0");
+            return Heavy(Text(card, "Value", UiRole.Text, 18.4f, FontStyles.Bold, "0"));
         }
 
         /// <summary>Paper cranes and folded sheets behind Home (.deco).</summary>
@@ -153,7 +153,7 @@ namespace KraftForm.EditorTools
             LE(bar, 44);
             HStack(bar, 10, 0, 0, 0, 0, TextAnchor.MiddleLeft);
             view.Back = IconBtn(bar, "Back", "icon_back");
-            var title = Text(bar, "Title", UiRole.Text, 16, FontStyles.Bold, KraftText.Howto, TextAlignmentOptions.Center, true);
+            var title = Heavy(Text(bar, "Title", UiRole.Text, 16, FontStyles.Bold, KraftText.Howto, TextAlignmentOptions.Center, true));
             LE((RectTransform)title.transform, -1, -1, -1, 1);
             var sp = Node("Spacer", bar); LE(sp, 44, -1, 42);
             var list = Node("List", col);
@@ -246,7 +246,7 @@ namespace KraftForm.EditorTools
             Place(tm, new Vector2(0.5f, 0.5f), 0, 0, 200, 44);
             VStack(tm, 0, 0, 0, 0, 0, TextAnchor.MiddleCenter);
             hud.LevelLabel = Text(tm, "Level", UiRole.TextMuted, 12, FontStyles.Bold | FontStyles.UpperCase, "Level 1", TextAlignmentOptions.Center, false, 0.06f);
-            hud.Timer = Text(tm, "Clock", UiRole.Text, 27.2f, FontStyles.Bold, "Ready", TextAlignmentOptions.Center, false, -0.02f);
+            hud.Timer = Heavy(Text(tm, "Clock", UiRole.Text, 27.2f, FontStyles.Bold, "Ready", TextAlignmentOptions.Center, false, -0.02f));
             var fps = Node("Fps", bar);
             Place(fps, new Vector2(1, 0.5f), 0, 0, 60, 30);
             hud.Fps = Label(fps, UiRole.TextMuted, 11, FontStyles.Normal, "60 fps", TextAlignmentOptions.Right);
@@ -269,6 +269,11 @@ namespace KraftForm.EditorTools
                 di.color = _theme.Board.Targets[ti]; di.raycastTarget = false;
                 dia.localRotation = Quaternion.Euler(0, 0, 45);
                 hud.ChipName[ti] = Text(row, "Text", UiRole.Text, 12.5f, FontStyles.Bold, "Shape", TextAlignmentOptions.Center);
+                var check = Node("Check", row);
+                LE(check, 12, -1, 12);
+                Paint(check, UiRole.Text, 1, false, "icon_check");
+                hud.ChipCheck[ti] = check.gameObject;
+                check.gameObject.SetActive(false);
                 hud.ChipSub[ti] = Text(chip, "Sub", UiRole.TextMuted, 12, FontStyles.Normal, "2 pcs", TextAlignmentOptions.Center);
                 var fold = Node("Done", chip);
                 fold.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -286,7 +291,7 @@ namespace KraftForm.EditorTools
             Place(badge, new Vector2(0, 1), 6, -6, 38, 20);
             Paint(badge, UiRole.Text, 0.85f);
             var bt = Node("Text", badge); Stretch(bt);
-            hud.ZoomText = Label(bt, UiRole.Surface, 12, FontStyles.Bold, "1.5x");
+            hud.ZoomText = Heavy(Label(bt, UiRole.Surface, 12, FontStyles.Bold, "1.5x"));
             hud.ZoomBadge = badge;
             badge.gameObject.SetActive(false);
 
@@ -322,7 +327,7 @@ namespace KraftForm.EditorTools
             var view = screen.gameObject.AddComponent<BatchView>();
             var col = Column(screen);
             var bar = Node("Bar", col); LE(bar, 44);
-            view.Title = Label(bar, UiRole.Text, 16, FontStyles.Bold, "Batch 1 done!");
+            view.Title = Heavy(Label(bar, UiRole.Text, 16, FontStyles.Bold, "Batch 1 done!"));
             var sp1 = Node("Spacer", col); LE(sp1, 0, 1);
             var rows = Node("Rows", col);
             Card(rows, 10);
@@ -334,7 +339,7 @@ namespace KraftForm.EditorTools
             Card(next, 10);
             VStack(next, 10, 14, 14, 14, 14, TextAnchor.UpperLeft);
             Text(next, "Tag", UiRole.TextMuted, 12, FontStyles.Bold | FontStyles.UpperCase, KraftText.NextBatch, TextAlignmentOptions.Left, true, 0.12f);
-            view.Verdict = Text(next, "Verdict", UiRole.Text, 23.2f, FontStyles.Bold, "20 new levels", TextAlignmentOptions.Left);
+            view.Verdict = Disp(Text(next, "Verdict", UiRole.Text, 23.2f, FontStyles.Bold, "20 new levels", TextAlignmentOptions.Left));
             view.Why = Text(next, "Why", UiRole.TextMuted, 16, FontStyles.Normal, "-", TextAlignmentOptions.Left);
             var prog = Node("Progress", col); LE(prog, 12);
             Paint(prog, UiRole.Fold);
@@ -355,7 +360,7 @@ namespace KraftForm.EditorTools
             HStack(row, 12, 0, 0, 0, 0, TextAnchor.MiddleLeft);
             var l = Text(row, "Label", UiRole.Text, 16, FontStyles.Normal, label, TextAlignmentOptions.Left, true);
             LE((RectTransform)l.transform, -1, -1, -1, 1);
-            return Text(row, "Value", UiRole.Text, 16, FontStyles.Bold, "0:00.0", TextAlignmentOptions.Right);
+            return Heavy(Text(row, "Value", UiRole.Text, 16, FontStyles.Bold, "0:00.0", TextAlignmentOptions.Right));
         }
     }
 }

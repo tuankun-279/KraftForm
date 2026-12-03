@@ -167,5 +167,32 @@ namespace KraftForm.Tests
             yield return null;
             Assert.Greater(_play.Session.ElapsedMs, t);
         }
+
+        [UnityTest]
+        public IEnumerator GiveUp_AsksFirst_ThenReplaysTheSameLevel()
+        {
+            yield return Load();
+            yield return Begin(5, 2);
+            var lv = _play.Session.Level;
+            var p = lv.Targets[2].Sol[0];
+            yield return DragPiece(p);
+            _play.Hud.Pause.onClick.Invoke();
+            Assert.IsTrue(_app.Pause.IsOpen);
+            _app.Pause.B.Button.onClick.Invoke();   // Give up and replay
+            Assert.IsTrue(_app.ConfirmGiveUp.IsOpen, "asks first (owner decision 2026-12-03)");
+            Assert.AreEqual(1, _play.Session.Moves, "nothing restarted yet");
+            _app.ConfirmGiveUp.B.Button.onClick.Invoke();   // Keep playing: back to the pause card
+            Assert.IsFalse(_app.ConfirmGiveUp.IsOpen);
+            Assert.IsTrue(_app.Pause.IsOpen);
+            _app.Pause.B.Button.onClick.Invoke();
+            _app.ConfirmGiveUp.A.Button.onClick.Invoke();   // Give up and replay
+            yield return null;
+            Assert.IsFalse(_app.ConfirmGiveUp.IsOpen);
+            Assert.IsFalse(_app.Pause.IsOpen);
+            Assert.AreSame(lv, _play.Session.Level, "the same level again");
+            Assert.AreEqual(0, _play.Session.Moves);
+            Assert.IsFalse(_play.Session.Started, "clock back to 0");
+            Assert.AreEqual(1, _app.P.GiveUps[lv.Key], "give-up counted for the batch verdict");
+        }
     }
 }

@@ -19,6 +19,8 @@ namespace KraftForm.Game
         public HowtoView Howto;
         public BatchView Batch;
         public PopupView Pause, Quit, SaveNotice, ResetConfirm;
+        [Tooltip("Give up this level? (owner decision 2026-12-03: give-up asks first; in v9.1 the confirm card existed but was never opened)")]
+        public PopupView ConfirmGiveUp;
         public SettingsView Settings;
         public ResultView Result;
         public Toast Toast;
@@ -75,7 +77,9 @@ namespace KraftForm.Game
             Play.Finished += OnFinished;
             Play.TutorialEnded += () => { P.TutDone = true; P.SeenHowto = true; Save.Persist(); };
             Pause.A.Button.onClick.AddListener(() => { Pause.Close(); Play.ResumePlay(); });
-            Pause.B.Button.onClick.AddListener(GiveUp);
+            Pause.B.Button.onClick.AddListener(ConfirmGiveUp.Open);
+            ConfirmGiveUp.A.Button.onClick.AddListener(GiveUp);
+            ConfirmGiveUp.B.Button.onClick.AddListener(ConfirmGiveUp.Close);   // back to the pause card
             Pause.C.Button.onClick.AddListener(() =>
             {
                 // the clock has started: ask first, because the run in progress is thrown away
@@ -107,7 +111,7 @@ namespace KraftForm.Game
         {
             Toast.Hide();
             Toast.PlaceAt(float.NaN);
-            Pause.Close(); Quit.Close(); ResetConfirm.Close();
+            Pause.Close(); ConfirmGiveUp.Close(); Quit.Close(); ResetConfirm.Close();
             CloseSettings();
             Result.gameObject.SetActive(false);
             _resultNext = null;
@@ -169,6 +173,7 @@ namespace KraftForm.Game
             var lv = Play.Session.Level;
             P.RecordGiveUp(lv);
             Save.Persist();
+            ConfirmGiveUp.Close();
             Pause.Close();
             Play.Begin(lv, false);
         }

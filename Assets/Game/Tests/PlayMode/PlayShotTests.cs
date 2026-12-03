@@ -163,6 +163,10 @@ namespace KraftForm.Tests
                 _play.Hud.Pause.onClick.Invoke();
                 yield return Wait(0.4f);
                 yield return Shot("pause", size);
+                _app.Pause.B.Button.onClick.Invoke();
+                yield return Wait(0.4f);
+                yield return Shot("giveup-confirm", size);
+                _app.ConfirmGiveUp.B.Button.onClick.Invoke();
                 _app.Pause.C.Button.onClick.Invoke();
                 yield return Wait(0.4f);
                 yield return Shot("quit", size);

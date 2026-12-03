@@ -29,6 +29,7 @@ const STATES = {
   "tutorial": { save: base({ seenHowto: true, tutDone: false }), js: `document.getElementById("hPlay").click(); true`, wait: 1200 },
   "play-chips": { save: played(), js: `__lumi.startLevel(4); const lv = __lumi.G.lv; lv.targets[0].sol.forEach(s => __lumi.place(s.pid, s.r, s.c)); true` },
   "pause": { save: played(), js: `__lumi.startLevel(4); __lumi.pause(); true` },
+  "giveup-confirm": { save: played(), js: `__lumi.startLevel(4); __lumi.pause(); document.getElementById("confirmOv").classList.add("on"); true` },
   "giveup": { save: played(), js: `__lumi.startLevel(4); __lumi.pause(); document.getElementById("oRestart").click(); true` },
   "quit": { save: played(), js: `__lumi.startLevel(4); const s = __lumi.G.lv.targets[2].sol[0]; __lumi.place(s.pid, s.r, s.c); __lumi.pause(); document.getElementById("oHome").click(); true` },
   "result": { save: played(), js: `__lumi.startLevel(4); __lumi.G.started = true; __lumi.G.elapsed = 41300; __lumi.solveCurrent(); true`, wait: 1500 },

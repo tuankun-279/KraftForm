@@ -9,7 +9,7 @@ namespace KraftForm.Game
         public HowtoView Howto;
         public PlayHud Play;
         public BatchView Batch;
-        public PopupView Pause, Quit, SaveNotice, ResetConfirm;
+        public PopupView Pause, ConfirmGiveUp, Quit, SaveNotice, ResetConfirm;
         public SettingsView Settings;
         public ResultView Result;
         public Toast Toast;

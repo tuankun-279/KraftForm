@@ -50,7 +50,7 @@ namespace KraftForm.EditorTools
             var crane = Crane(card, "Crane", 64, true);
             LE(crane, 64 * 0.64f, -1, 64);
             card.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
-            view.Title = Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, KraftText.Paused, TextAlignmentOptions.Center, true);
+            view.Title = Disp(Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, KraftText.Paused, TextAlignmentOptions.Center, true));
             view.Note = Text(card, "Note", UiRole.TextMuted, 16, FontStyles.Normal, KraftText.PausedNote, TextAlignmentOptions.Center, true);
             view.A = CardBtn(card, "Resume", BtnKind.Primary, KraftText.Resume);
             view.B = CardBtn(card, "GiveUp", BtnKind.Normal, KraftText.GiveUpReplay);
@@ -72,7 +72,7 @@ namespace KraftForm.EditorTools
             var view = ov.gameObject.AddComponent<PopupView>();
             view.Card = card;
             var align = pause ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
-            view.Title = Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, title, align, true);
+            view.Title = Disp(Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, title, align, true));
             view.Note = Text(card, "Note", UiRole.TextMuted, 16, FontStyles.Normal, note, align, true);
             view.A = CardBtn(card, "Yes", primary ? BtnKind.Primary : BtnKind.Danger, yes);
             if (no != null) view.B = CardBtn(card, "No", BtnKind.Normal, no);
@@ -89,7 +89,7 @@ namespace KraftForm.EditorTools
             var bar = Node("Bar", card);
             LE(bar, 44);
             HStack(bar, 10, 0, 0, 0, 0, TextAnchor.MiddleLeft);
-            var t = Text(bar, "Title", UiRole.Text, 23.2f, FontStyles.Bold, KraftText.Settings, TextAlignmentOptions.Left, true);
+            var t = Disp(Text(bar, "Title", UiRole.Text, 23.2f, FontStyles.Bold, KraftText.Settings, TextAlignmentOptions.Left, true));
             LE((RectTransform)t.transform, -1, -1, -1, 1);
             view.Close = IconBtn(bar, "Close", "icon_close");
             SegRow(card, KraftText.Sound, KraftText.On, KraftText.Off, true, out view.SoundOn, out view.SoundOff);
@@ -162,11 +162,11 @@ namespace KraftForm.EditorTools
                 Paint(half, UiRole.GoldLight, 1, false, "ui_half").rectTransform.localRotation = Quaternion.Euler(0, 0, -45 + 45);
                 view.Stars[i] = star;
             }
-            view.Word = Text(card, "Word", UiRole.Accent, 40, FontStyles.Bold, "Excellent!");
+            view.Word = Disp(Text(card, "Word", UiRole.Accent, 40, FontStyles.Bold, "Excellent!"));
             view.Word.enableAutoSizing = true; view.Word.fontSizeMin = 28 * U; view.Word.fontSizeMax = 40 * U;
             view.Word.textWrappingMode = TextWrappingModes.NoWrap;
             view.Sub = Text(card, "Sub", UiRole.TextMuted, 15.2f, FontStyles.Normal, "-");
-            var tm = Text(card, "Time", UiRole.Text, 32, FontStyles.Bold, "0:00.0", TextAlignmentOptions.Center, false, -0.02f);
+            var tm = Heavy(Text(card, "Time", UiRole.Text, 32, FontStyles.Bold, "0:00.0", TextAlignmentOptions.Center, false, -0.02f));
             view.Time = tm;
             var badge = Node("Best", card);
             LE(badge, 24, -1, 130);

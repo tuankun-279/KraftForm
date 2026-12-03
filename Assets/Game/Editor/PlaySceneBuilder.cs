@@ -39,6 +39,7 @@ namespace KraftForm.EditorTools
         {
             EnsureTmpEssentials();
             UiSpriteBuilder.BuildAll();
+            Fonts.Build();
             _theme = BuildTheme();
             var material = BuildMaterial();
             var ui = BuildUi();
@@ -200,7 +201,7 @@ namespace KraftForm.EditorTools
             app.Root = uiGo.GetComponent<UIRoot>();
             app.Play = play;
             app.Home = refs.Home; app.Howto = refs.Howto; app.Batch = refs.Batch;
-            app.Pause = refs.Pause; app.Quit = refs.Quit; app.SaveNotice = refs.SaveNotice; app.ResetConfirm = refs.ResetConfirm;
+            app.Pause = refs.Pause; app.ConfirmGiveUp = refs.ConfirmGiveUp; app.Quit = refs.Quit; app.SaveNotice = refs.SaveNotice; app.ResetConfirm = refs.ResetConfirm;
             app.Settings = refs.Settings; app.Result = refs.Result; app.Toast = refs.Toast;
             app.VersionText = "KraftForm: Puzzle · v" + PlayerSettings.bundleVersion;
 
@@ -307,9 +308,11 @@ namespace KraftForm.EditorTools
             TextAlignmentOptions align = TextAlignmentOptions.Center, bool loc = false, float spacingEm = 0, bool wrap = true)
         {
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-            t.font = Font;
+            // real weights instead of synthetic bold: Lexend 600 for bold body text, 400 otherwise (Disp/Heavy change it)
+            bool bold = (style & FontStyles.Bold) != 0;
+            t.font = bold ? Fonts.Semi : Fonts.Regular;
             t.fontSize = sizeCss * U;
-            t.fontStyle = style;
+            t.fontStyle = style & ~FontStyles.Bold;
             t.alignment = align;
             t.text = text;
             t.raycastTarget = false;
@@ -322,6 +325,11 @@ namespace KraftForm.EditorTools
             if (loc) rt.gameObject.AddComponent<LocText>();
             return t;
         }
+
+        /// <summary>--fd: Baloo 2 ExtraBold (h1, h2, the clear word, big numbers in display type).</summary>
+        static T Disp<T>(T t) where T : TMP_Text { t.font = Fonts.Display; return t; }
+        /// <summary>Lexend 700 (the timer, stats, times).</summary>
+        static T Heavy<T>(T t) where T : TMP_Text { t.font = Fonts.Bold; return t; }
 
         static TextMeshProUGUI Text(Transform parent, string name, UiRole role, float sizeCss, FontStyles style, string text,
             TextAlignmentOptions align = TextAlignmentOptions.Center, bool loc = false, float spacingEm = 0)
@@ -435,6 +443,7 @@ namespace KraftForm.EditorTools
             refs.Toast = BuildToast(root.transform);   // under the popups (.toast z 20 < popups)
             refs.Result = BuildResult(root.transform);
             refs.Pause = BuildPause(root.transform);
+            refs.ConfirmGiveUp = BuildQuestion(root.transform, "ConfirmGiveUp", KraftText.GiveUpQ, KraftText.GiveUpNote, KraftText.GiveUpReplay, KraftText.KeepPlaying, true);
             refs.Quit = BuildQuestion(root.transform, "Quit", KraftText.QuitQ, KraftText.QuitNote, KraftText.QuitYes, KraftText.KeepPlaying, true);
             refs.SaveNotice = BuildQuestion(root.transform, "SaveNotice", KraftText.SaveRestoredT, KraftText.SaveRestoredN, KraftText.GotIt, null, true, primary: true);
             refs.Settings = BuildSettings(root.transform);
