@@ -1,6 +1,65 @@
 # Parity with the HTML5 reference v9.1
 
-The HTML5 file `Reference/html5/index.html` (v9.1) is the spec. Every difference between it and the Unity port must be an owner decision or a known bug, and is listed below with its date. A full inventory table (screens, texts, constants, animations, events) will be added later; for now this file holds the known differences.
+The HTML5 file `Reference/html5/index.html` (v9.1) is the spec. Every difference between it and the Unity port must be an owner decision or a known bug, and is listed below with its date. The inventory lists each reference item, its Unity owner and the proof that it matches.
+
+Proof is one of: a test name, a screenshot pair (`compare-<name>-1080x1920.png` in the owner's shots folder), or "device test 2026-12-03". An item with weaker proof says so ("code review").
+
+## Inventory
+
+### Rules and generation
+
+| Item | Reference v9.1 | Unity owner | Proof |
+|---|---|---|---|
+| PRNG mulberry32, hash2 | core JS | Core `JsMath.Mulberry32`, `Hash` | `PuzzleGoldenTests.Prng_StreamsMatch`, `Hash2_Matches` |
+| 33 fixed-orientation shapes | `RAW` | Core `Shapes` | `PuzzleGoldenTests` (build vectors) |
+| 6 tiers, tierFor | `TIERS`, `tierFor` | Core `Rules` | `PuzzleGoldenTests.TierFor_Matches` |
+| Level generator (3 silhouettes, shared pool), solution counter | `buildLevel`, `countSolutions` | Core `LevelGenerator` | `PuzzleGoldenTests` (54 build + 18 generate cases, count) |
+| Daily level per local day | `generateDaily`, `dayKey` | Core `LevelGenerator.GenerateDaily`, `AppFlow.TodayKey` | `PuzzleGoldenTests.Daily_Matches` |
+| Batch verdict | `judgeBatch` | Core `Adaptive`, `Progress.Judge` | `PuzzleGoldenTests.JudgeBatch_Matches`, `ProgressTests` |
+| Stars | `rateOf` | Core `Progress.Rate` | `ProgressTests.Rate_MatchesTheReference` |
+| Save v1 with .bak and .broken | `store`, `validSave`, `freshSave` | Core `Progress`, `SafeFileStore`; Game `SaveCodec`, `SaveService` | `ProgressTests.Json_RoundTrips_AndRejectsDamage`, `Service_RestoresFromTheBackup_OrResets_AndKeepsTheBrokenCopy` |
+
+### Play
+
+| Item | Reference v9.1 | Unity owner | Proof |
+|---|---|---|---|
+| Place, lift, swap, finished shapes return pieces | `place`, `lift`, `checkTargets` | Core `LevelSession` | `LevelSessionTests` |
+| Clock starts at the first piece touch, pauses in background | `startClock`, `pause`, `visibilitychange` | Core `LevelSession.StartClock`, `PlayController` | `BoardInputTests.Press_StartsTheClock_BeforeAnyPlacement`, `PlaySceneTests.GoingToTheBackground_PausesTheClock_AndCoversTheBoard` |
+| Hint +10 s, one at a time | `hint`, `hintPending` | `LevelSession.UseHint`, `PlayController` | `LevelSessionTests`, compare-play |
+| Board layout, tray slots, zoom 1x-2x, snap (JS rounding) | `resize`, `applyZoom`, `zoomAt`, `snapAt` | Core `BoardLayout` | `BoardLayoutTests` |
+| Drag, tap back, tray tap toast, 6 px threshold, touch lift 0.7 cell, pinch, wheel, double tap reset | pointer handlers | Core `BoardInput`, Game `PointerFeed` | `BoardInputTests`, `PlaySceneTests` (mouse play-through), device test 2026-12-03 |
+| Board drawing (walls, dashed silhouettes with glyphs, lit shapes with flash, folded cells, hint outline, snap preview) | `draw()` | Game `BoardView` | compare-play-chips, compare-tutorial |
+| Level 1 hand guide | `tutStart`, `tutSync`, `tutEnd` | `PlayController` tutorial steps, `BoardView.Tutorial` | compare-tutorial |
+
+### Screens and popups
+
+| Item | Reference v9.1 | Unity owner | Proof |
+|---|---|---|---|
+| Home | `#home` | `HomeView`, `AppFlow.RenderHome` | compare-home |
+| How to play | `#howto` | `HowtoView` | compare-howto |
+| Play HUD (pause top-left, level, timer, chips, hint, toast) | `#play` | `PlayHud` | compare-play-chips |
+| Pause, Leave level?, Give up confirm | `#pauseOv`, `#quitOv`, `#confirmOv` | `PopupView`, `AppFlow` | compare-pause, compare-quit, compare-giveup-confirm, `PlaySceneTests.GiveUp_AsksFirst_ThenReplaysTheSameLevel` |
+| Clear popup (stars, cheer, time, new best, splits, paper bits) | `#cele` | `ResultView` | compare-result |
+| Settings (sound, vibration, language, reset with confirm) | `#settings`, `#resetOv` | `SettingsView` | compare-settings, compare-reset |
+| Save notice | `#saveOv` | `PopupView` SaveNotice | compare-save-restored |
+| Batch complete and make 20 levels | `#batch`, `openBatch` | `BatchView`, `AppFlow.OpenBatch` | compare-batch |
+| Level map, crane flight, Replay/Next | `Map2` | Core `MapModel`, Game `MapController` | `MapModelTests` (regions match for 15 seeds), `PlaySceneTests.FirstClear_OpensTheMap_AndTheCraneFliesToTheNextLevel`, compare-map, compare-map-fly |
+
+### Services
+
+| Item | Reference v9.1 | Unity owner | Proof |
+|---|---|---|---|
+| Analytics events and parameters | `track()` | `KraftTrack` | code review (names match the `track()` calls) |
+| Remote Config defaults | `RC` | `KraftServices.RemoteDefaults` | code review |
+| Interstitial pacing | `Ads.afterClear` | Core `AdPacing`, `AppFlow.AdAfterClear` | `AdPacingTests` |
+| Sound cues | `sfx()` | `SfxBuilder` WAV assets, `Sfx` | code review |
+| Haptics | `buzz()` | `Haptics` | device test 2026-12-03 |
+
+### Texts
+
+| Item | Reference v9.1 | Unity owner | Proof |
+|---|---|---|---|
+| All STR keys vi and en | `STR` | `KraftText` | `LocTests`; screenshots |
 
 ## Known differences (owner-approved)
 
@@ -9,6 +68,7 @@ The HTML5 file `Reference/html5/index.html` (v9.1) is the spec. Every difference
 | 2026-12-02 | Board zoom | One finger only drags pieces; panning needs two fingers. | When zoomed in (>1x), a one-finger drag that starts on empty board space pans the board after the 6 px threshold. A touch on a piece still drags it. Two fingers still pinch. Double tap still resets to 1x. At 1x nothing changes. | Owner (Tuan) found two-finger panning awkward on a phone. |
 | 2026-12-03 | Pause > Give up and replay | Replays at once; the confirm card `#confirmOv` exists but is never opened. | Opens the confirm popup "Give up this level?". Give up and replay restarts the same level (give-up counted). Keep playing returns to the Pause card. | Owner (Tuan) asked for a confirmation popup. |
 | 2026-12-03 | Settings | Shows "Progress is saved on this device only. Reinstalling loses it." under Reset progress | The line is not shown | Owner (Tuan) asked to remove it. |
+| 2026-12-03 | Settings | no privacy options | A "Privacy options" button shows where Google's consent rules require it | Needed by the consent form (UMP). |
 
 ## Known differences (technical, not visible as design changes)
 
@@ -19,6 +79,5 @@ The HTML5 file `Reference/html5/index.html` (v9.1) is the spec. Every difference
 
 ## Not ported yet
 
-- Level map with the paper crane flight (step 7). After a clear the app returns to Home.
-- Sounds.
-- Interstitial ads and the simulated ad screen (step 8).
+- Generated art from the ChatGPT pipeline. All visuals are still placeholders made by editor tools; map regions are flat tints and have no props.
+- Release signing and the store upload.
