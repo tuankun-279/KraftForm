@@ -1,0 +1,14 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw15_fx_dots.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's level map (a paper countryside seen from above). Use it ONLY as a guide to the look.
+
+Background: SOLID PURE MAGENTA (#FF00FF), completely flat, no gradient, no texture. Square 1024x1024.
+Layout: a strict grid of 2 x 2 equal cells (512 x 512 px); one object centred in each cell, never touching the cell borders; no grid lines drawn. Read the cells left to right, top to bottom.
+
+Cells:
+1. a small round disc of plain WHITE paper seen from above, crisp clean edge, filling about 50% of the cell (a trail marker dot)
+2. a soft WHITE oval glow, twice as wide as tall, filling about 80% of the cell width, solid white in the middle fading smoothly to the magenta at its edges (a soft blurred edge, like an airbrushed cast shadow shape, but white)
+3. a soft WHITE round glow, filling about 70% of the cell, solid white in the middle fading smoothly to the magenta at its edge
+4. a soft WHITE oval glow, three times as wide as tall, filling about 85% of the cell width, fading smoothly to the magenta at its edges
+
+Style: only pure white shapes on the magenta, no other colours, no outlines, no text, no shadows of their own.

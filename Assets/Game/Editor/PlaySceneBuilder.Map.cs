@@ -84,8 +84,8 @@ namespace KraftForm.EditorTools
 
             var shadow = Node("CraneShadow", content);
             shadow.anchorMin = shadow.anchorMax = new Vector2(0, 1); shadow.pivot = new Vector2(0.5f, 0.5f);
-            shadow.sizeDelta = new Vector2(26, 8);
-            Paint(shadow, UiRole.Shadow, 1, false, "ui_circle");
+            shadow.sizeDelta = new Vector2(32, 11);   // soft edged art: a little larger than the reference ellipse
+            Paint(shadow, UiRole.Shadow, 1, false, "map_shadow");
             view.CraneShadow = shadow;
             var crane = Crane(content, "Crane", 100 / U, true);
             crane.anchorMin = crane.anchorMax = new Vector2(0, 1); crane.pivot = new Vector2(0.5f, 0.5f);
@@ -164,7 +164,7 @@ namespace KraftForm.EditorTools
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0.5f, 0.06f);
             var img = go.GetComponent<Image>();
-            img.sprite = Spr("ui_circle"); img.raycastTarget = false;
+            img.sprite = Spr("map_dot"); img.raycastTarget = false;
             var p = PrefabUtility.SaveAsPrefabAsset(go, MapSpritePath);
             Object.DestroyImmediate(go);
             return p.GetComponent<Image>();
@@ -226,8 +226,8 @@ namespace KraftForm.EditorTools
             disc.sizeDelta = new Vector2(30, 30);
             it.Disc = disc;
             var sh = Node("Shadow", disc);
-            sh.sizeDelta = new Vector2(32, 16); sh.anchoredPosition = new Vector2(3, -6);
-            it.Shadow = Paint(sh, UiRole.Shadow, 1, false, "ui_circle");
+            sh.sizeDelta = new Vector2(40, 20); sh.anchoredPosition = new Vector2(3, -6);
+            it.Shadow = Paint(sh, UiRole.Shadow, 1, false, "map_shadow");
             var face = Node("Face", disc);
             face.sizeDelta = new Vector2(34, 34); face.anchoredPosition = new Vector2(0, -1);
             it.Face = face.gameObject.AddComponent<Image>();

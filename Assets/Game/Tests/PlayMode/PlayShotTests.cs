@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using KraftForm.Core;
@@ -82,6 +82,8 @@ namespace KraftForm.Tests
             if (save != null) { typeof(SaveService).GetProperty("Data").SetValue(svc, save); svc.Persist(); }
             if (brokenMain) { svc.Persist(); File.WriteAllText(Path.Combine(_saveDir, SaveService.FileName), "{broken"); }
             AppFlow.SaveFolderOverride = _saveDir;
+            // env KF_STORE=1: store screenshots, without the dev fps counter
+            PlayController.ShowFps = System.Environment.GetEnvironmentVariable("KF_STORE") != "1";
             yield return SceneManager.LoadSceneAsync(Scene, LoadSceneMode.Single);
             _app = Object.FindFirstObjectByType<AppFlow>();
             _play = _app.Play;
@@ -129,6 +131,7 @@ namespace KraftForm.Tests
             if (_cam != null) _cam.targetTexture = null;
             if (_rt != null) { _rt.Release(); Object.Destroy(_rt); _rt = null; }
             AppFlow.SaveFolderOverride = null;
+            PlayController.ShowFps = true;
             if (_saveDir != null && Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
         }
 

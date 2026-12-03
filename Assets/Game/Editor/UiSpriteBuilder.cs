@@ -31,7 +31,6 @@ namespace KraftForm.EditorTools
             // the lighter half of a folded paper square (logo marks, stars): the upper-left triangle
             Mask(Common, "ui_half", 64, 64, (x, y) => x + y < 64, 0);
             Mask(Common, "ui_ring", 66, 66, (x, y) => { float d = Mathf.Sqrt((x - 33) * (x - 33) + (y - 33) * (y - 33)); return d <= 33 && d >= 33 - 9; }, 0);
-            Mask(Common, "ui_circle", 64, 64, (x, y) => (x - 32) * (x - 32) + (y - 32) * (y - 32) <= 32 * 32, 0);
             // icons are generated art (ArtRef/tools/cut_batch2.py): white glyphs tinted by the theme
             AssetDatabase.SaveAssets();
             Debug.Log("[UiSpriteBuilder] UI sprites built");

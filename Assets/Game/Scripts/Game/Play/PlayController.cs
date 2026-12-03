@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using KraftForm.Core;
 using UnityEngine;
 
@@ -390,6 +390,8 @@ namespace KraftForm.Game
         }
 
         // ---------- frame rate readout (development builds and the Editor only) ----------
+        /// <summary>Dev builds show the fps counter; store screenshots turn it off.</summary>
+        public static bool ShowFps = true;
         readonly char[] _fpsBuf = new char[24];
         double _fpsFrom = double.NaN, _logFrom = double.NaN, _worstMs, _logWorstMs, _lastFrameAt;
         int _fpsFrames, _logFrames, _logMinFps = int.MaxValue;
@@ -397,6 +399,7 @@ namespace KraftForm.Game
         void UpdateFps(double now)
         {
             if (Hud.Fps == null || !Debug.isDebugBuild) return;
+            if (!ShowFps) { if (Hud.Fps.gameObject.activeSelf) Hud.Fps.gameObject.SetActive(false); return; }
             if (!Hud.Fps.gameObject.activeSelf) Hud.Fps.gameObject.SetActive(true);
             if (double.IsNaN(_fpsFrom)) { _fpsFrom = _logFrom = _lastFrameAt = now; return; }
             double dt = now - _lastFrameAt;

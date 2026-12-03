@@ -91,7 +91,7 @@ namespace KraftForm.Game
             _patch = S("map_ground_patch"); _paddyGreen = S("map_paddy_green"); _paddyRipe = S("map_paddy_ripe");
             _fence = S("map_fence_pen"); _flower = S("map_flower"); _lake = S("map_lake"); _lotus = S("map_lotus_pond");
             _reeds = S("map_reeds"); _plank = S("map_plank"); _smoke = S("map_smoke"); _duck = S("map_duck");
-            _boat = S("map_boat"); _puff = S("map_cloud_puff"); _dot = View.DotPrefab != null ? View.DotPrefab.sprite : null;
+            _boat = S("map_boat"); _puff = S("map_cloud_puff"); _dot = S("map_dot");
             for (int i = 0; i < 4; i++) ColorUtility.TryParseHtmlString(MapScenery.FlowerColours[i], out _flowerColour[i]);
 
             var mid = new Vector2(0.5f, 0.5f);

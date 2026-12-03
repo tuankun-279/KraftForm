@@ -191,6 +191,26 @@ def feature():
     return [p]
 
 
+def white_on_magenta(name, entries, cols=2, rows=2):
+    """White shapes (some with soft edges) on magenta: the green channel is the alpha (white g=1, magenta g=0), so
+    soft edges come out as a clean falloff. Saved as white masks the game tints (map dot, soft shadows)."""
+    src = load(name)
+    if src is None:
+        return []
+    h, w = src.shape[:2]
+    made = []
+    for i, (n, longest) in enumerate(entries):
+        r, c = divmod(i, cols)
+        cell = src[round(r * h / rows) + 6:round((r + 1) * h / rows) - 6, round(c * w / cols) + 6:round((c + 1) * w / cols) - 6]
+        a = np.clip((cell[..., 1] - 0.04) / 0.92, 0, 1)
+        ys, xs = np.where(a > 0.02)
+        if len(ys) == 0:
+            continue
+        a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]   # no erosion or speck removal: keep the soft falloff
+        made.append(save_rgba(np.ones(a.shape + (3,), np.float32), a, os.path.join(MAP, "map_" + n + ".png"), longest, 1))
+    return made
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     made = []
@@ -198,6 +218,7 @@ def main():
     made += grid("raw6_map_big.png", 3, 3, BIG, MAP, "map_")
     made += grid("raw7_map_farm.png", 3, 3, FARM, MAP, "map_")
     made += grid("raw8_map_nodes.png", 3, 3, NODES, MAP, "map_", white={"map_" + n for n in WHITE})
+    made += white_on_magenta("raw15_fx_dots.png", [("dot", 32), ("shadow", 128), ("shadow_round", 96), ("shadow_wide", 128)])
     made += grid("raw11_icons.png", 4, 4, [(n, 128) for n in ICON_NAMES], ICONS, white=set(ICON_NAMES))
     made += grid("raw12_brand.png", 3, 3, BRAND_NAMES, BRAND, white=WHITE)
     # confetti: the red tile as a white mask (its fold shading kept), tinted by the piece colours

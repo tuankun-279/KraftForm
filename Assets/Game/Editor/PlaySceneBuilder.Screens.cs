@@ -272,6 +272,7 @@ namespace KraftForm.EditorTools
                 fold.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 Stretch(fold);
                 Paper(fold, UiRole.Fold, "paper_tile_flap", CardSlice);
+                fold.SetSiblingIndex(0);   // under the name row, so the check mark stays whole
                 hud.ChipDone[ti] = fold.gameObject;
                 fold.gameObject.SetActive(false);
             }
