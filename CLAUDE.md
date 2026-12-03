@@ -38,11 +38,21 @@ Owner decision 2026-12-03.
   ribbons, buttons, cards, chips, icons, the paper crane, map regions, houses, trees, river, level nodes, clouds,
   confetti, board table and cells, the app icon and store graphics. No procedurally drawn art, CSS-like shapes or
   runtime-generated textures for visuals.
-- All art is generated with ChatGPT on the Windows PC following the studio skill `chatgpt-art-pipeline`: references
-  committed to `ArtRef/`, prompts in English, palette hex codes from the locked Origami kraft theme
-  (`Reference/html5/index.html` `:root`), no text or logos in images.
+- All art is generated on the Windows PC with the Codex CLI (`codex exec` with its image generation tool, signed in
+  with the owner's ChatGPT account), run from the terminal, following the studio skill `chatgpt-art-pipeline` for
+  references, prompts, cutting and import. Do not drive the ChatGPT desktop app and do not use computer use for art
+  (owner decision 2026-12-03). References are committed to `ArtRef/`, prompts are in English, palette hex codes come
+  from the locked Origami kraft theme (`Reference/html5/index.html` `:root`), no text or logos in images.
+- Each image has its prompt file in `ArtRef/prompts/` (rawN_name.txt). Run it as:
+  `codex exec --skip-git-repo-check --sandbox workspace-write -i <reference.png> -o Logs/codex-<name>.txt "<prompt>"`.
+  Objects are drawn on a flat pure magenta (#FF00FF) background. If Codex does not save the file, copy the newest
+  image from `C:\Users\tuan\.codex\generated_images\<session id>\` to `ArtRef/rawN_name.png`.
 - Raw downloads `ArtRef/raw*.png` stay out of git; cutting scripts live in `ArtRef/tools/`; cut sprites go to
   `Assets/Game/Art/...`; atlases are rebuilt with `Tools/KraftForm/Build Atlases`.
+- Theme-tinted pieces (cards, buttons, icon tiles, ribbons) are cut as textured white masks with the fold flap as a
+  separate `_flap` sprite tinted by the Fold or AccentLight role; their 9-slice borders are in
+  `UIAssetImporter.PaperBorders`. The background and the board use grain textures
+  (`Assets/Game/Art/Board/grain_*.png`) in the board shader. The crane is colour art.
 - The look is locked (Origami on kraft paper, HTML5 v9.1); its screenshots are the layout and colour reference. The
   first generated batch is shown to the owner next to the HTML5 screens before the rest is generated.
 - Board cells may keep instanced rendering, but sample sprite textures from the pipeline.
