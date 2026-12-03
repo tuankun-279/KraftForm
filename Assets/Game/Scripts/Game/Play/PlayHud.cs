@@ -24,6 +24,8 @@ namespace KraftForm.Game
         public TMP_Text[] ChipSub = new TMP_Text[3];
         [Tooltip("Folded corner shown on a finished chip (.chip.done).")]
         public GameObject[] ChipDone = new GameObject[3];
+        [Tooltip("The check after a finished chip's name (Lexend has no ✓ glyph, so it is an icon).")]
+        public GameObject[] ChipCheck = new GameObject[3];
 
         [Header("Stage")]
         [Tooltip("The board and tray area; the board view fills this rectangle.")]

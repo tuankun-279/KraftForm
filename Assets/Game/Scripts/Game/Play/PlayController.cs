@@ -310,7 +310,8 @@ namespace KraftForm.Game
             for (int ti = 0; ti < 3; ti++)
             {
                 bool done = Session.Done[ti];
-                Hud.ChipName[ti].text = Glyph(ti) + " " + Loc.T(KraftText.ShapeNames[ti]) + (done ? " ✓" : "");
+                Hud.ChipName[ti].text = Glyph(ti) + " " + Loc.T(KraftText.ShapeNames[ti]);
+                if (Hud.ChipCheck[ti] != null) Hud.ChipCheck[ti].SetActive(done);
                 Hud.ChipSub[ti].text = done ? Format(Session.Split[ti]) : Loc.F(KraftText.Pieces, lv.Targets[ti].Sol.Length);
                 Hud.ChipDone[ti].SetActive(done);
             }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -64,6 +64,7 @@ namespace KraftForm.EditorTools
                 return false;
             }, 0);
             Mask(Icons, "icon_back", 96, 96, (x, y) => { float u = x / I, v = y / I; return Seg(u, v, 10, 3, 5, 8) <= 1f || Seg(u, v, 5, 8, 10, 13) <= 1f; }, 0);
+            Mask(Icons, "icon_check", 96, 96, (x, y) => { float u = x / I, v = y / I; return Seg(u, v, 3, 8.5f, 6.5f, 12) <= 1.1f || Seg(u, v, 6.5f, 12, 13, 4) <= 1.1f; }, 0);
             Mask(Icons, "icon_close", 96, 96, (x, y) => { float u = x / I, v = y / I; return Seg(u, v, 4, 4, 12, 12) <= 1f || Seg(u, v, 12, 4, 4, 12) <= 1f; }, 0);
             Mask(Icons, "icon_pause", 96, 96, (x, y) => { float u = x / I, v = y / I; return RoundRect(u, v, 3, 2, 3.5f, 12, 1) || RoundRect(u, v, 9.5f, 2, 3.5f, 12, 1); }, 0);
             AssetDatabase.SaveAssets();
