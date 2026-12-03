@@ -90,7 +90,7 @@ namespace KraftForm.Game
         bool IsHole(LevelSession session, int r, int c, int ti) => r >= 0 && c >= 0 && r < N && c < N && session.At(r, c).Hole == ti;
 
         /// <summary>Draw one frame. <paramref name="nowMs"/> is real time; <paramref name="doneAtMs"/> when each silhouette was finished; <paramref name="hintT0"/> when the hint was shown.</summary>
-        public void Draw(LevelSession session, BoardLayout L, BoardInput input, double nowMs, double[] doneAtMs, double hintT0)
+        public void Draw(LevelSession session, BoardLayout L, BoardInput input, double nowMs, double[] doneAtMs, double hintT0, Placement? tutorial = null)
         {
             _batch.Begin();
             if (_pal == null || session.Level == null || !L.Ready) { _batch.End(); return; }
@@ -174,6 +174,8 @@ namespace KraftForm.Game
                 }
             }
 
+            if (tutorial != null) Tutorial(session, L, tutorial.Value, nowMs, table);
+
             // snap preview under the dragged piece
             if (input.PreviewSnap(out int sr, out int sc))
             {
@@ -192,6 +194,50 @@ namespace KraftForm.Game
                 Piece(pieces[d.Pid].Si, d.Pid, d.X - d.Ox, d.Y - d.Oy, s, 0.92f);
             }
             _batch.End();
+        }
+
+        /// <summary>
+        /// The level-1 guide (tutorial hand of the reference): outline the cells, then a faded piece glides from its
+        /// slot (or board spot) to them every 2 s with a hand on it.
+        /// </summary>
+        void Tutorial(LevelSession session, BoardLayout L, Placement ts, double nowMs, LayoutRect table)
+        {
+            double s = L.Cell;
+            var p = session.Pieces[ts.Pid];
+            var sh = Shapes.All[p.Si];
+            var col = A(_pal.Piece(ts.Pid), (float)(0.5 + 0.3 * System.Math.Sin(nowMs / 160)));
+            SetClip(table);
+            ShapeOutline(p.Si, L.Bx + ts.C * s, L.Oy + ts.R * s, s, col);
+            _batch.Clip = BoardBatch.NoClip;
+            double fx, fy, fk;
+            if (p.OnBoard) { fx = L.Bx + p.OnC * s; fy = L.Oy + p.OnR * s; fk = s; }
+            else { L.SlotOrigin(ts.Pid, sh, out fx, out fy); fk = L.Tc; }
+            double tx = L.Bx + ts.C * s, ty = L.Oy + ts.R * s;
+            double t = (nowMs % 2000) / 2000, m = System.Math.Min(1, System.Math.Max(0, (t - 0.15) / 0.6)), e = m * m * (3 - 2 * m);
+            double gx = fx + (tx - fx) * e, gy = fy + (ty - fy) * e, gk = fk + (s - fk) * e;
+            float fade = (float)(t > 0.85 ? 1 - (t - 0.85) / 0.15 : 1);
+            Piece(p.Si, ts.Pid, gx, gy, gk, 0.45f * fade);
+            // fingertip on the piece centre; the hand leans 0.35 rad
+            double hx = gx + gk * sh.W * 0.5, hy = gy + gk * sh.H * 0.5 + 6;
+            var pivot = ToScreen(hx, hy);
+            const float lean = 20.05f;   // canvas rotate(-0.35) with y down = counter-clockwise on screen
+            var paper = A(_pal.Paper, fade);
+            var ink = A(_pal.Ink, fade);
+            var lw = new Color(2 * _k, 0, 0, 0);
+            HandPart(hx - 6, hy, 12, 22, 6, paper, ink, lw, pivot, lean);       // finger
+            HandPart(hx - 12, hy + 16, 26, 22, 8, paper, ink, lw, pivot, lean); // palm
+            double ring = 9 + 5 * (t < 0.15 ? t / 0.15 : 1);
+            var ringCol = A(_pal.Ink, 0.35f * fade);
+            float rr = (float)ring * _k, rx = pivot.x - rr, ry = pivot.y - rr;
+            _batch.Add(BoardBatch.Kind.RoundOutline, rx, ry, 2 * rr, 2 * rr, ringCol, lw, rr, true);
+        }
+
+        void HandPart(double x, double y, double w, double h, double r, Color fill, Color line, Color lw, Vector2 pivot, float degrees)
+        {
+            float sw = (float)w * _k, shh = (float)h * _k;
+            float wx = _left + (float)x * _k, wy = _top - (float)y * _k - shh;
+            _batch.AddRotated(BoardBatch.Kind.RoundFill, wx, wy, sw, shh, fill, default, (float)r * _k, false, pivot.x, pivot.y, degrees);
+            _batch.AddRotated(BoardBatch.Kind.RoundOutline, wx, wy, sw, shh, line, lw, (float)r * _k, true, pivot.x, pivot.y, degrees);
         }
 
         /// <summary>Each silhouette also has its own glyph (circle, triangle, square), so it never depends on colour alone.</summary>

@@ -6,6 +6,7 @@ Shader "KraftForm/BoardInstanced"
     Properties
     {
         _Crease ("Crease", Color) = (1, 1, 1, 0.55)
+        _FiberB ("Fiber B", Color) = (1, 0.94, 0.84, 0.12)
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "KraftForm/BoardInstanced"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Crease;
+                float4 _FiberB;
             CBUFFER_END
 
             UNITY_INSTANCING_BUFFER_START(Props)
@@ -48,6 +50,7 @@ Shader "KraftForm/BoardInstanced"
             #define K_DASH_V 9
             #define K_SOFT 10
             #define K_CORNER 11
+            #define K_FIBERS 12
 
             struct Attributes
             {
@@ -107,6 +110,17 @@ Shader "KraftForm/BoardInstanced"
                     float crease = saturate(1.0 - d);
                     col.rgb = lerp(col.rgb, _Crease.rgb, _Crease.a * crease);
                     return half4(col);
+                }
+                if (kind == K_FIBERS)
+                {
+                    // body background of the reference: two repeating 1 px fibre lines (100deg every 7 px, 10deg every 11 px) over the kraft colour
+                    float2 css = p / max(sh.y, 0.001);
+                    float ta = dot(css, float2(0.98481, 0.17365)), tb = dot(css, float2(0.17365, -0.98481));
+                    float ma = frac(ta / 7.0) * 7.0 < 1.0 ? 1.0 : 0.0, mb = frac(tb / 11.0) * 11.0 < 1.0 ? 1.0 : 0.0;
+                    float3 col = c.rgb;
+                    col = lerp(col, _FiberB.rgb, _FiberB.a * mb);
+                    col = lerp(col, c2.rgb, c2.a * ma);
+                    return half4(col, 1);
                 }
                 if (kind == K_DIAMOND) a = saturate((0.5 - (abs(uv.x - 0.5) + abs(uv.y - 0.5))) * size.x + 0.5);
                 else if (kind == K_CIRCLE) a = saturate((0.5 - length(uv - 0.5)) * size.x + 0.5);

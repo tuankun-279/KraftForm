@@ -21,6 +21,9 @@ namespace KraftForm.Game
         [Tooltip("--p0..--p6: piece colours, by tray index")] public Color[] Pieces = new Color[7];
         [Tooltip("Crease line on a folded cell (rgba(255,255,255,.55))")] public Color Crease = new Color(1, 1, 1, 0.55f);
         [Tooltip("Flash over a silhouette that has just been finished")] public Color Flash = Color.white;
+        [Tooltip("--ink: outline of the guide hand")] public Color Ink = Color.black;
+        [Tooltip("--fiber-a: kraft background line every 7 px at 100deg")] public Color FiberA = new Color(90 / 255f, 60 / 255f, 25 / 255f, 0.08f);
+        [Tooltip("--fiber-b: kraft background line every 11 px at 10deg")] public Color FiberB = new Color(1f, 240 / 255f, 215 / 255f, 0.12f);
         [Range(0, 1), Tooltip("How far the light half of a folded cell is blended toward white")] public float FoldLight = 0.3f;
 
         public Color Piece(int index) => Pieces.Length == 0 ? Color.white : Pieces[index % Pieces.Length];

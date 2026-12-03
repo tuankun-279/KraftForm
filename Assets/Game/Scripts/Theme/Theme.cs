@@ -20,7 +20,14 @@ namespace KraftForm.Game
         OnAccent,     // text or icon drawn on top of Accent
         Overlay,      // dim layer behind dialogs
         Border,       // lines, outlines, empty tracks
-        Transparent   // always fully transparent
+        Transparent,  // always fully transparent
+        Fold,         // folded paper corner (--fold)
+        AccentLight,  // folded corner of an accent button (accent 60% toward white)
+        Shadow,       // paper drop shadow (--shadow)
+        Gold,         // stars and the first silhouette (--t0)
+        GoldLight,    // lighter half of a star
+        PositiveText, // success text on paper (--good-ink)
+        Tagline       // home tagline (--tagline)
     }
 
     [Serializable]

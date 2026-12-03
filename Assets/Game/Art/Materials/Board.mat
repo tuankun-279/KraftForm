@@ -27,5 +27,6 @@ Material:
     m_Floats: []
     m_Colors:
     - _Crease: {r: 1, g: 1, b: 1, a: 0.55}
+    - _FiberB: {r: 1, g: 0.94, b: 0.8399999, a: 0.12}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
