@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+
+namespace KraftForm.Core
+{
+    /// <summary>One batch of 20 levels: its difficulty base.</summary>
+    public sealed class BatchInfo
+    {
+        public int Base = 1;
+        public bool Made = true;
+    }
+
+    /// <summary>Daily challenge state: last cleared day key, current and best streak.</summary>
+    public sealed class DailyInfo
+    {
+        public int Last, Streak, Best;
+    }
+
+    /// <summary>Player settings. Sound and vibration "on"/"off", language "vi"/"en".</summary>
+    public sealed class SettingsInfo
+    {
+        public string Sound = "on", Vibrate = "on", Lang = "vi";
+    }
+
+    /// <summary>Interstitial pacing kept between sessions (the prototype's save.ads).</summary>
+    public sealed class AdsInfo
+    {
+        public int Left;
+        public bool Rc;
+    }
+
+    /// <summary>
+    /// The player's progress: the save format v1 of the HTML5 reference v9.1 (freshSave, finish, giveUp, judgeBatch,
+    /// nextPlayable). Keys of the time tables are the level key: the level number, or "d" + yyyymmdd for the daily.
+    /// Pure data and rules; the game layer stores it as JSON through <see cref="SafeFileStore"/>.
+    /// </summary>
+    public sealed class Progress
+    {
+        public const int Version = 1;
+
+        public int Seed;
+        public List<BatchInfo> Batches = new List<BatchInfo> { new BatchInfo() };
+        public HashSet<string> Cleared = new HashSet<string>();
+        public Dictionary<string, int> Best = new Dictionary<string, int>();
+        public Dictionary<string, int> First = new Dictionary<string, int>();
+        public Dictionary<string, int> GiveUps = new Dictionary<string, int>();
+        public int Unlocked;
+        public bool SeenHowto;
+        public bool TutDone;
+        public DailyInfo Daily = new DailyInfo();
+        public SettingsInfo Settings = new SettingsInfo();
+        public AdsInfo Ads;
+
+        /// <summary>freshSave(): a new player with a random seed in [0, 2^31).</summary>
+        public static Progress Fresh(int seed) => new Progress { Seed = seed & int.MaxValue };
+
+        public static string KeyOf(int num) => num.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        public static string DailyKeyOf(int dayKey) => "d" + dayKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>The level Play starts: the first not yet cleared, capped at the last generated level.</summary>
+        public int NextPlayable() => Math.Min(Unlocked, Batches.Count * Rules.Batch - 1);
+
+        /// <summary>Every generated level is cleared: Play opens the batch screen instead.</summary>
+        public bool PendingBatch => Unlocked >= Batches.Count * Rules.Batch;
+
+        /// <summary>Numbered levels cleared (daily keys not counted).</summary>
+        public int ClearedLevels()
+        {
+            int n = 0;
+            foreach (var k in Cleared) if (k.Length > 0 && k[0] != 'd') n++;
+            return n;
+        }
+
+        /// <summary>Base of batch b (1 when it has none yet, like the prototype's <c>|| 1</c>).</summary>
+        public int BaseOf(int b) => b >= 0 && b < Batches.Count && Batches[b].Base > 0 ? Batches[b].Base : 1;
+
+        /// <summary>The outcome of <see cref="RecordClear"/>, for the result popup.</summary>
+        public readonly struct ClearResult
+        {
+            public readonly int Ms;
+            /// <summary>Previous best (ms), or -1 when there was none.</summary>
+            public readonly int PrevBest;
+            public readonly bool IsBest, FirstClear, EndOfBatch;
+            public ClearResult(int ms, int prev, bool isBest, bool first, bool endOfBatch)
+            { Ms = ms; PrevBest = prev; IsBest = isBest; FirstClear = first; EndOfBatch = endOfBatch; }
+            /// <summary>The "new best" ribbon shows only when there was an earlier time to beat.</summary>
+            public bool ShowNewBest => IsBest && PrevBest >= 0;
+        }
+
+        /// <summary>finish(): store best and first times, mark cleared, unlock the next level or count the daily streak.</summary>
+        public ClearResult RecordClear(Level lv, int ms, int todayKey, int yesterdayKey)
+        {
+            string key = lv.Key;
+            bool hadPrev = Best.TryGetValue(key, out int prev);
+            bool isBest = !hadPrev || ms < prev;
+            if (isBest) Best[key] = ms;
+            if (!First.ContainsKey(key)) First[key] = ms;
+            bool firstClear = !Cleared.Contains(key);
+            Cleared.Add(key);
+            if (lv.IsDaily)
+            {
+                DailyStreak.OnClear(ref Daily.Last, ref Daily.Streak, ref Daily.Best, lv.DailyKey, yesterdayKey);
+            }
+            else if (lv.Num >= Unlocked) Unlocked = lv.Num + 1;
+            bool endOfBatch = !lv.IsDaily && lv.Num == Batches.Count * Rules.Batch - 1 && firstClear;
+            return new ClearResult(ms, hadPrev ? prev : -1, isBest, firstClear, endOfBatch);
+        }
+
+        public void RecordGiveUp(Level lv)
+        {
+            GiveUps.TryGetValue(lv.Key, out int n);
+            GiveUps[lv.Key] = n + 1;
+        }
+
+        /// <summary>judgeBatch(b) from this save.</summary>
+        public BatchVerdict Judge(int b)
+        {
+            var first = new Dictionary<int, long>();
+            var best = new Dictionary<int, long>();
+            var gu = new Dictionary<int, int>();
+            for (int i = 0; i < Rules.Batch; i++)
+            {
+                int num = b * Rules.Batch + i;
+                string k = KeyOf(num);
+                if (First.TryGetValue(k, out int f)) first[num] = f;
+                if (Best.TryGetValue(k, out int bs)) best[num] = bs;
+                if (GiveUps.TryGetValue(k, out int g)) gu[num] = g;
+            }
+            return Adaptive.JudgeBatch(b, BaseOf(b), first, best, gu);
+        }
+
+        /// <summary>Open batch b + 1 with the verdict's base (once).</summary>
+        public void AddBatchAfter(int b, int nextBase)
+        {
+            if (Batches.Count == b + 1) Batches.Add(new BatchInfo { Base = nextBase, Made = true });
+        }
+
+        /// <summary>Settings are kept; everything else starts over (Settings > Reset progress).</summary>
+        public static Progress ResetKeepingSettings(Progress old, int newSeed)
+        {
+            var p = Fresh(newSeed);
+            if (old != null) p.Settings = old.Settings;
+            return p;
+        }
+
+        /// <summary>rateOf(): 3 stars at or under 0.6 par, 2 under par, 1 under 1.6 par, else 0 (shown as 1 star).</summary>
+        public static int Rate(int ms, int tier)
+        {
+            double r = ms / 1000.0 / Rules.Tiers[tier].Par;
+            return r <= 0.6 ? 3 : r <= 1 ? 2 : r <= 1.6 ? 1 : 0;
+        }
+    }
+}

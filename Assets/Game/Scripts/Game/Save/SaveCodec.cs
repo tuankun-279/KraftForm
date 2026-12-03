@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using KraftForm.Core;
+using UnityEngine;
+
+namespace KraftForm.Game
+{
+    /// <summary>
+    /// Progress to and from JSON (Unity JsonUtility, so dictionaries are stored as key/value lists). The shape follows
+    /// the reference's save v1; <see cref="IsValid"/> is its validSave().
+    /// </summary>
+    public static class SaveCodec
+    {
+        [Serializable] sealed class Entry { public string k; public int v; }
+        [Serializable] sealed class BatchDto { public int @base = 1; public bool made = true; }
+        [Serializable] sealed class DailyDto { public int last, streak, best; }
+        [Serializable] sealed class SettingsDto { public string sound = "on", vibrate = "on", lang = "vi"; }
+        [Serializable] sealed class AdsDto { public int left; public bool rc; }
+
+        [Serializable]
+        sealed class Dto
+        {
+            public int v = Progress.Version;
+            public int seed = -1;
+            public BatchDto[] batches;
+            public string[] cleared;
+            public Entry[] best, first, giveUps;
+            public int unlocked = -1;
+            public bool seenHowto, tutDone;
+            public DailyDto daily;
+            public SettingsDto settings;
+            public bool hasAds;
+            public AdsDto ads;
+        }
+
+        public static string ToJson(Progress p)
+        {
+            var d = new Dto
+            {
+                seed = p.Seed,
+                batches = new BatchDto[p.Batches.Count],
+                cleared = new string[p.Cleared.Count],
+                best = Entries(p.Best), first = Entries(p.First), giveUps = Entries(p.GiveUps),
+                unlocked = p.Unlocked, seenHowto = p.SeenHowto, tutDone = p.TutDone,
+                daily = new DailyDto { last = p.Daily.Last, streak = p.Daily.Streak, best = p.Daily.Best },
+                settings = new SettingsDto { sound = p.Settings.Sound, vibrate = p.Settings.Vibrate, lang = p.Settings.Lang },
+                hasAds = p.Ads != null,
+                ads = p.Ads != null ? new AdsDto { left = p.Ads.Left, rc = p.Ads.Rc } : new AdsDto(),
+            };
+            for (int i = 0; i < p.Batches.Count; i++) d.batches[i] = new BatchDto { @base = p.Batches[i].Base, made = p.Batches[i].Made };
+            p.Cleared.CopyTo(d.cleared);
+            Array.Sort(d.cleared, StringComparer.Ordinal);   // stable files, easy diffs
+            return JsonUtility.ToJson(d);
+        }
+
+        static Entry[] Entries(Dictionary<string, int> map)
+        {
+            var list = new List<Entry>(map.Count);
+            foreach (var kv in map) list.Add(new Entry { k = kv.Key, v = kv.Value });
+            list.Sort((a, b) => string.CompareOrdinal(a.k, b.k));
+            return list.ToArray();
+        }
+
+        static Dto Parse(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try { return JsonUtility.FromJson<Dto>(json); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>validSave(): a seed, at least one batch with a base, the unlocked count and the time tables.</summary>
+        public static bool IsValid(string json)
+        {
+            var d = Parse(json);
+            if (d == null || d.seed < 0 || d.unlocked < 0 || d.batches == null || d.batches.Length == 0) return false;
+            foreach (var b in d.batches) if (b == null || b.@base < Rules.BaseMin || b.@base > Rules.Tiers.Length) return false;
+            return d.cleared != null && d.best != null && d.first != null && d.giveUps != null;
+        }
+
+        /// <summary>The progress in <paramref name="json"/>, or null when it is not a valid save.</summary>
+        public static Progress FromJson(string json)
+        {
+            if (!IsValid(json)) return null;
+            var d = Parse(json);
+            var p = Progress.Fresh(d.seed);
+            p.Batches.Clear();
+            foreach (var b in d.batches) p.Batches.Add(new BatchInfo { Base = b.@base, Made = b.made });
+            foreach (var k in d.cleared) if (!string.IsNullOrEmpty(k)) p.Cleared.Add(k);
+            Fill(p.Best, d.best); Fill(p.First, d.first); Fill(p.GiveUps, d.giveUps);
+            p.Unlocked = d.unlocked;
+            p.SeenHowto = d.seenHowto;
+            p.TutDone = d.tutDone;
+            if (d.daily != null) { p.Daily.Last = d.daily.last; p.Daily.Streak = d.daily.streak; p.Daily.Best = d.daily.best; }
+            if (d.settings != null)
+            {
+                p.Settings.Sound = d.settings.sound == "off" ? "off" : "on";
+                p.Settings.Vibrate = d.settings.vibrate == "off" ? "off" : "on";
+                p.Settings.Lang = d.settings.lang == "en" ? "en" : "vi";
+            }
+            if (d.hasAds && d.ads != null) p.Ads = new AdsInfo { Left = d.ads.left, Rc = d.ads.rc };
+            return p;
+        }
+
+        static void Fill(Dictionary<string, int> map, Entry[] entries)
+        {
+            foreach (var e in entries) if (e != null && !string.IsNullOrEmpty(e.k)) map[e.k] = e.v;
+        }
+    }
+}
