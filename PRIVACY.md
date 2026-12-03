@@ -6,17 +6,25 @@
 
 KraftForm: Puzzle ("the game") is an offline single-player puzzle game for Android made by an independent developer (lokikun). This page explains what data the game uses and why.
 
+## Consent comes first
+
+- At first launch, in regions where the law requires it (for example the European Economic Area, the UK and Switzerland), the game shows Google's consent form (Google User Messaging Platform) before anything is collected.
+- Analytics, crash reports and ads start only after you have answered the form, or where no form is required.
+- If the consent information cannot be loaded (for example, there is no internet) and you have not answered before, nothing is collected in that session.
+- You can change your choice at any time in **Settings > Privacy options**. This button appears where the law requires it.
+- Analytics and ads follow the choice you made in the form.
+
 ## What stays on your phone
 
 Your progress, your best times, your daily challenge streak and your settings are stored only on your device. The levels are generated on your device as you play. The developer cannot see this data. The game has no account or sign-in, no in-app purchases, no chat and no leaderboards, and your results are never compared with other players. Android may include this data in your own device backup to your Google account if you have backup turned on, so it can come back when you reinstall the game; updating the game keeps it.
 
 ## Analytics (Google Analytics for Firebase)
 
-In release builds, the game uses **Google Analytics for Firebase** to understand how the game is played so it can be improved. It records anonymous gameplay events, for example: when a level is started or completed, when a hint is used and when the daily challenge is completed. Firebase collects these events together with an app instance ID, device information and your IP address (used for approximate location). This data is not used to identify you personally and is not sold.
+In release builds, the game uses **Google Analytics for Firebase** to understand how the game is played so it can be improved. It records anonymous gameplay events, for example: when a level is started or completed, when a hint is used and when the daily challenge is completed. Firebase collects these events together with an app instance ID, device information and your IP address (used for approximate location). This data is not used to identify you personally and is not sold. Analytics starts only after the consent step described in "Consent comes first" above.
 
 ## Crash reports (Firebase Crashlytics)
 
-In release builds, if the game crashes or hits a serious error, **Firebase Crashlytics** sends a crash report so the bug can be fixed: the error and where in the code it happened, device model, Android version, app version, free memory and an installation ID. Crash reports contain no personal information and are kept by Firebase for 90 days.
+In release builds, if the game crashes or hits a serious error, **Firebase Crashlytics** sends a crash report so the bug can be fixed: the error and where in the code it happened, device model, Android version, app version, free memory and an installation ID. Crash reports contain no personal information and are kept by Firebase for 90 days. Crash reports are sent only after the consent step described in "Consent comes first" above.
 
 ## Remote settings (Firebase Remote Config)
 
@@ -33,7 +41,7 @@ The game includes the **Google AdMob** SDK. Ads are switched off at the moment, 
 - your IP address and approximate location derived from it,
 - how you interact with ads.
 
-Where the law requires it (for example in the European Economic Area and the United Kingdom), the game asks for your consent through Google's consent form (Google User Messaging Platform) before ads are shown. You can also reset or delete your advertising ID in your phone's Android settings.
+Where the law requires it (for example in the European Economic Area and the United Kingdom), the game asks for your consent through Google's consent form (Google User Messaging Platform) before ads are shown. Ads start only after the consent step described in "Consent comes first" above. You can also reset or delete your advertising ID in your phone's Android settings.
 
 How Google uses this data: <https://policies.google.com/technologies/partner-sites>
 
@@ -75,17 +83,25 @@ Questions or requests: open an issue at <https://github.com/tuankun-279/kraftfor
 
 KraftForm: Puzzle ("trò chơi") là trò chơi giải đố một người chơi, chơi offline trên Android, do một nhà phát triển độc lập (lokikun) làm. Trang này giải thích trò chơi dùng những dữ liệu gì và vì sao.
 
+### Sự đồng ý được hỏi trước tiên
+
+- Khi mở lần đầu, ở những khu vực luật yêu cầu (ví dụ Khu vực Kinh tế Châu Âu, Vương quốc Anh và Thụy Sĩ), trò chơi hiện bảng hỏi đồng ý của Google (Google User Messaging Platform) trước khi thu thập bất cứ dữ liệu nào.
+- Phân tích, báo lỗi và quảng cáo chỉ bắt đầu sau khi bạn đã trả lời bảng hỏi, hoặc ở nơi không yêu cầu bảng hỏi.
+- Nếu không tải được thông tin đồng ý (ví dụ không có mạng) và bạn chưa từng trả lời, thì không có dữ liệu nào được thu thập trong lượt chơi đó.
+- Bạn có thể đổi lựa chọn bất cứ lúc nào trong **Cài đặt > Tùy chọn quyền riêng tư**. Nút này chỉ hiện ở nơi luật yêu cầu.
+- Phân tích và quảng cáo theo đúng lựa chọn bạn đã chọn trong bảng hỏi.
+
 ### Dữ liệu chỉ nằm trên điện thoại
 
 Tiến trình chơi, thời gian tốt nhất, chuỗi ngày thử thách hằng ngày và cài đặt chỉ được lưu trên máy của bạn. Các level được tạo ngay trên máy khi bạn chơi. Nhà phát triển không xem được dữ liệu này. Trò chơi không có tài khoản hay đăng nhập, không có mua hàng trong ứng dụng, không có chat, không có bảng xếp hạng, và kết quả của bạn không bao giờ được so sánh với người chơi khác. Nếu bạn bật sao lưu, Android có thể đưa dữ liệu này vào bản sao lưu vào tài khoản Google của chính bạn, nên dữ liệu có thể quay lại khi bạn cài lại trò chơi; cập nhật trò chơi không làm mất dữ liệu.
 
 ### Phân tích (Google Analytics for Firebase)
 
-Ở bản phát hành, trò chơi dùng **Google Analytics for Firebase** để hiểu người chơi chơi thế nào và cải thiện trò chơi. Công cụ này ghi lại các sự kiện chơi ẩn danh, ví dụ: khi level được bắt đầu hoặc hoàn thành, khi dùng gợi ý (hint) và khi hoàn thành thử thách hằng ngày. Firebase thu thập các sự kiện này kèm mã cài đặt ứng dụng (app instance ID), thông tin thiết bị và địa chỉ IP (dùng cho vị trí gần đúng). Dữ liệu này không dùng để nhận diện cá nhân bạn và không được bán.
+Ở bản phát hành, trò chơi dùng **Google Analytics for Firebase** để hiểu người chơi chơi thế nào và cải thiện trò chơi. Công cụ này ghi lại các sự kiện chơi ẩn danh, ví dụ: khi level được bắt đầu hoặc hoàn thành, khi dùng gợi ý (hint) và khi hoàn thành thử thách hằng ngày. Firebase thu thập các sự kiện này kèm mã cài đặt ứng dụng (app instance ID), thông tin thiết bị và địa chỉ IP (dùng cho vị trí gần đúng). Dữ liệu này không dùng để nhận diện cá nhân bạn và không được bán. Phân tích chỉ bắt đầu sau bước đồng ý nêu ở mục "Sự đồng ý được hỏi trước tiên" ở trên.
 
 ### Báo lỗi (Firebase Crashlytics)
 
-Ở bản phát hành, khi trò chơi bị văng hoặc gặp lỗi nghiêm trọng, **Firebase Crashlytics** gửi một báo cáo lỗi để sửa: lỗi gì và xảy ra ở đâu trong mã, đời máy, phiên bản Android, phiên bản trò chơi, bộ nhớ còn trống và một mã cài đặt. Báo cáo lỗi không chứa thông tin cá nhân và được Firebase giữ 90 ngày.
+Ở bản phát hành, khi trò chơi bị văng hoặc gặp lỗi nghiêm trọng, **Firebase Crashlytics** gửi một báo cáo lỗi để sửa: lỗi gì và xảy ra ở đâu trong mã, đời máy, phiên bản Android, phiên bản trò chơi, bộ nhớ còn trống và một mã cài đặt. Báo cáo lỗi không chứa thông tin cá nhân và được Firebase giữ 90 ngày. Báo lỗi chỉ được gửi sau bước đồng ý nêu ở mục "Sự đồng ý được hỏi trước tiên" ở trên.
 
 ### Cài đặt từ xa (Firebase Remote Config)
 
@@ -102,7 +118,7 @@ Trò chơi có sẵn SDK **Google AdMob**. Hiện quảng cáo đang tắt, và 
 - địa chỉ IP và vị trí gần đúng suy ra từ đó,
 - cách bạn tương tác với quảng cáo.
 
-Ở những nơi luật yêu cầu (ví dụ Khu vực Kinh tế Châu Âu và Vương quốc Anh), trò chơi hỏi ý bạn qua bảng hỏi đồng ý của Google (Google User Messaging Platform) trước khi hiện quảng cáo. Bạn cũng có thể đặt lại hoặc xóa mã quảng cáo trong cài đặt Android của điện thoại.
+Ở những nơi luật yêu cầu (ví dụ Khu vực Kinh tế Châu Âu và Vương quốc Anh), trò chơi hỏi ý bạn qua bảng hỏi đồng ý của Google (Google User Messaging Platform) trước khi hiện quảng cáo. Quảng cáo chỉ bắt đầu sau bước đồng ý nêu ở mục "Sự đồng ý được hỏi trước tiên" ở trên. Bạn cũng có thể đặt lại hoặc xóa mã quảng cáo trong cài đặt Android của điện thoại.
 
 Cách Google dùng dữ liệu này: <https://policies.google.com/technologies/partner-sites>
 
