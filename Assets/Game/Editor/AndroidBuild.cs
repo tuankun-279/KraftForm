@@ -13,8 +13,9 @@ namespace KraftForm.EditorTools
     /// Release AAB: <c>-buildTarget Android -executeMethod KraftForm.EditorTools.AndroidBuild.ReleaseAabBatch</c>.
     /// Signing: the keystore path and alias come from <c>signing.local.json</c> at the project root (gitignored; the
     /// studio keystore shared with Caro and Circuit Cube); the passwords only from the environment variables
-    /// <c>KF_KEYSTORE_PASS</c> and <c>KF_KEY_PASS</c>, set by the owner in his own terminal. Nothing is saved to
-    /// ProjectSettings: the signing fields are cleared after the build. Output: Builds/Android/KraftForm-release.aab.
+    /// <c>KF_KEYSTORE_PASS</c> and <c>KF_KEY_PASS</c>, set by the owner in his own terminal; those fields are cleared
+    /// after the build. When the owner has filled the keystore in Project Settings &gt; Player of the open Editor instead,
+    /// the menu build uses that and leaves it as it is. Output: Builds/Android/KraftForm-release.aab.
     /// Real AdMob ids come from <c>ads.local.json</c> (gitignored; the game's values table): during the release build
     /// only, the AdMob app id is written into GoogleMobileAdsSettings and a Resources/AdsConfig asset with the real
     /// interstitial unit and test ads off is made; both are put back afterwards. Dev builds keep Google's test ids.
@@ -89,20 +90,30 @@ namespace KraftForm.EditorTools
         [MenuItem("Tools/KraftForm/Build/Android Release AAB")]
         public static bool ReleaseAab()
         {
-            if (!File.Exists(SigningFile)) { Debug.LogError("[AndroidBuild] " + SigningFile + " is missing (keystore path and alias)."); return false; }
-            var sig = JsonUtility.FromJson<Signing>(File.ReadAllText(SigningFile));
-            string storePass = System.Environment.GetEnvironmentVariable("KF_KEYSTORE_PASS");
-            string keyPass = System.Environment.GetEnvironmentVariable("KF_KEY_PASS");
-            if (string.IsNullOrEmpty(sig?.keystore) || !File.Exists(sig.keystore)) { Debug.LogError("[AndroidBuild] keystore not found: " + sig?.keystore); return false; }
-            if (string.IsNullOrEmpty(storePass) || string.IsNullOrEmpty(keyPass)) { Debug.LogError("[AndroidBuild] set KF_KEYSTORE_PASS and KF_KEY_PASS first."); return false; }
+            // Signing filled in by the owner in Project Settings > Player of the open Editor: use it as it is and leave
+            // it there afterwards (the passwords live only in that Editor session; never read or logged here).
+            bool fromEditor = PlayerSettings.Android.useCustomKeystore && File.Exists(PlayerSettings.Android.keystoreName)
+                              && !string.IsNullOrEmpty(PlayerSettings.Android.keyaliasName)
+                              && !string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) && !string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass);
+            if (!fromEditor)
+            {
+                if (!File.Exists(SigningFile)) { Debug.LogError("[AndroidBuild] " + SigningFile + " is missing (keystore path and alias)."); return false; }
+                var sig = JsonUtility.FromJson<Signing>(File.ReadAllText(SigningFile));
+                string storePass = System.Environment.GetEnvironmentVariable("KF_KEYSTORE_PASS");
+                string keyPass = System.Environment.GetEnvironmentVariable("KF_KEY_PASS");
+                if (string.IsNullOrEmpty(sig?.keystore) || !File.Exists(sig.keystore)) { Debug.LogError("[AndroidBuild] keystore not found: " + sig?.keystore); return false; }
+                if (string.IsNullOrEmpty(storePass) || string.IsNullOrEmpty(keyPass)) { Debug.LogError("[AndroidBuild] set KF_KEYSTORE_PASS and KF_KEY_PASS, or fill the keystore in Project Settings > Player."); return false; }
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = sig.keystore;
+                PlayerSettings.Android.keyaliasName = sig.alias;
+                PlayerSettings.Android.keystorePass = storePass;
+                PlayerSettings.Android.keyaliasPass = keyPass;
+            }
+            Debug.Log("[AndroidBuild] signing with alias " + PlayerSettings.Android.keyaliasName + (fromEditor ? " (from Player Settings)" : " (from signing.local.json and the environment)"));
             Directory.CreateDirectory(Path.GetDirectoryName(ReleaseAabPath));
             EditorUserBuildSettings.buildAppBundle = true;
+            EditorUserBuildSettings.development = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
-            PlayerSettings.Android.useCustomKeystore = true;
-            PlayerSettings.Android.keystoreName = sig.keystore;
-            PlayerSettings.Android.keyaliasName = sig.alias;
-            PlayerSettings.Android.keystorePass = storePass;
-            PlayerSettings.Android.keyaliasPass = keyPass;
             System.Action restoreAds = () => { };
             try
             {
@@ -123,12 +134,15 @@ namespace KraftForm.EditorTools
             finally
             {
                 restoreAds();
-                // keep the personal path and the passwords out of ProjectSettings (which is in git)
-                PlayerSettings.Android.keystorePass = "";
-                PlayerSettings.Android.keyaliasPass = "";
-                PlayerSettings.Android.keystoreName = "";
-                PlayerSettings.Android.keyaliasName = "";
-                PlayerSettings.Android.useCustomKeystore = false;
+                if (!fromEditor)
+                {
+                    // keep the personal path and the passwords out of ProjectSettings (which is in git)
+                    PlayerSettings.Android.keystorePass = "";
+                    PlayerSettings.Android.keyaliasPass = "";
+                    PlayerSettings.Android.keystoreName = "";
+                    PlayerSettings.Android.keyaliasName = "";
+                    PlayerSettings.Android.useCustomKeystore = false;
+                }
                 EditorUserBuildSettings.buildAppBundle = false;
             }
         }
