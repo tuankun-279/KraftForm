@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace KraftForm.Core
@@ -35,6 +35,8 @@ namespace KraftForm.Core
         public int Seed { get; private set; }
         public readonly List<MapZone> Zones = new List<MapZone>();
         public double TopD { get; private set; }
+        /// <summary>Trees, houses, water, animals... generated right after the regions from the same stream.</summary>
+        public readonly MapScenery Scenery = new MapScenery();
 
         public static double NodeX(int i) => 200 + 112 * Math.Sin(i * 0.95 + 0.3);
         public static double NodeD(int i) => D0 + i * Step;
@@ -67,6 +69,7 @@ namespace KraftForm.Core
                 d += len;
                 prev = id;
             }
+            Scenery.Build(this, R);
         }
 
         static double Rr(Mulberry32 r, double a, double b) => a + r.Next() * (b - a);

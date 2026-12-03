@@ -1,0 +1,19 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw6_map_big.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's level map (a paper countryside seen from above). Use it ONLY as a guide to the look, the colours and the shapes.
+
+Background: SOLID PURE MAGENTA (#FF00FF), completely flat, no gradient, no texture, no shadow on the magenta. Square 1024x1024.
+Layout: a strict grid of 3 x 3 (cells of about 341 x 341 px) equal cells; one object centred in each cell, filling about 70% of its cell, never touching or crossing the cell borders; no grid lines drawn. Read the cells left to right, top to bottom.
+
+Cells:
+1. big banyan tree: thick brown trunk #8a6238 and a wide canopy of five overlapping round green clumps (#9ccb7c, #5f9450)
+2. village house: cream walls #f3e6cc with a darker side wall #dcc8a4, red tiled roof (#d8745a light, #c0573e dark) with faint tile lines, a brown door, two small blue windows, a small chimney
+3. the same house with a straw thatched roof (#e8c878 light, #d9b25a dark), no tile lines
+4. red barn: red walls #c96a4f with darker side #a8553e, red roof, a cream door
+5. paper mountain: a tall triangle peak, left face light sage #a9bd92, right face darker #869f70
+6. the same mountain with a white snow cap #f6efe2 on the peak
+7. small paper boat: a folded paper boat with a triangular sail, cream #f6efe2 and #e2d3b9
+8. fluffy paper cloud puff: a wide rounded cream cloud #fbf6ec with a slightly darker lower half #f1e7d5
+9. small grey-white smoke puff, soft rounded
+
+Style: flat origami paper craft, matte paper, each object built from a few folded paper planes (a lighter plane and a darker plane per colour, like the reference), seen from slightly above like the reference map, clean straight edges, no outlines, no cast shadows, no ground under the objects, no text, no letters, no logos.

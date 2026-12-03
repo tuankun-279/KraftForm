@@ -1,0 +1,8 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw10_road_water.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's level map (a paper countryside with a sandy road and a blue river). Use it ONLY as a colour guide.
+
+Image to generate: two vertical seamless strips side by side on a SOLID PURE MAGENTA background (#FF00FF, completely flat). Square 1024x1024. Each strip is a perfect vertical rectangle 300 px wide running the FULL height of the image (top edge to bottom edge), with a wide magenta gap between them.
+1. Left strip: a sandy paper road seen from above: centre #e4cfa3 with a slightly darker edge band #c9ae7c along both long sides (about 30 px each), faint paper grain, no wheel ruts, no objects.
+2. Right strip: a calm river seen from above: water #7fb7c9, a lighter band #a9d3df down the middle, a darker band #5f97a8 near both sides, faint paper grain, no ripples, no objects.
+Both strips must tile vertically (their top and bottom edges continue into each other). No text, no outlines, no shadows.

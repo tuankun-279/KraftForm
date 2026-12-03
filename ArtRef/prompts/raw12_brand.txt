@@ -1,0 +1,17 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw12_brand.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's home screen (title area with three folded paper squares in red, yellow and green, and paper cranes). Use it ONLY as a guide to the look and colours.
+
+Image to generate: a sprite sheet on a SOLID PURE MAGENTA background (#FF00FF, completely flat, no gradient, no shadow). Square 1024x1024.
+Layout: a strict grid of 3 x 3 equal cells (about 341 x 341 px); one object centred in each cell, never touching the cell borders; no grid lines. Read the cells left to right, top to bottom.
+Cells:
+1. the game's logo mark: three folded paper squares in an L shape (top left red #e58b8b/#d64545, top right yellow #f6d36a/#f2c230, bottom left green #7cc495/#3aa05c), each square split diagonally into a lighter upper-left triangle and a darker lower-right triangle, small gaps between squares
+2. a single folded paper square in red (#e58b8b upper-left triangle, #d64545 lower-right triangle)
+3. the same square in yellow (#f6d36a, #f2c230)
+4. the same square in green (#7cc495, #3aa05c)
+5. the same square in blue (#7fa8dc, #3c74c4)
+6. the same square in orange (#f5a46a, #ef7d32)
+7. the same square in teal (#5cc0b8, #239a92)
+8. a small paper diamond (a square turned 45 degrees), plain white, flat
+9. a five-point paper star, golden yellow, folded into a lighter and a darker half
+Style: flat origami paper, matte, clean straight edges, no outlines, no cast shadows, no text, no letters.

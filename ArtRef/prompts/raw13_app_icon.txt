@@ -1,0 +1,10 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw13_app_icon.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached images show the game (origami on kraft paper, a red paper crane, folded paper squares). Use them ONLY as a guide to the look and colours.
+
+Image to generate: a mobile game app icon, square 1024x1024, full bleed (no rounded corners, no border, no frame).
+- Background: warm brown kraft paper #c8a67b with a subtle paper grain, filling the whole square.
+- Centre: a red origami paper crane (#c23b3b, light planes #e58b8b, dark planes #8f2a2a) flying, facing left, large, about 60 percent of the width.
+- Behind and below the crane: the game's three folded paper squares in an L shape (red, yellow #f2c230, green #3aa05c), each split diagonally into a lighter and a darker triangle, smaller than the crane.
+- Keep everything important inside the central 66 percent circle (Android adaptive icon safe zone).
+- Flat origami paper style, soft, matte, no text, no letters, no logos, no outlines.

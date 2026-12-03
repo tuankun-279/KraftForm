@@ -1,0 +1,19 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw8_map_nodes.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's level map (a paper countryside seen from above). Use it ONLY as a guide to the look, the colours and the shapes.
+
+Background: SOLID PURE MAGENTA (#FF00FF), completely flat, no gradient, no texture, no shadow on the magenta. Square 1024x1024.
+Layout: a strict grid of 3 x 3 (cells of about 341 x 341 px) equal cells; one object centred in each cell, filling about 70% of its cell, never touching or crossing the cell borders; no grid lines drawn. Read the cells left to right, top to bottom.
+
+Cells:
+1. lake seen from above: a wide oval of blue water (#7fb7c9, lighter centre #a9d3df) with a sandy bank ring #d9c39a, wider than tall (about 2:1)
+2. level button: a flat octagon of cream folded paper (#f6efe2 light upper half, #e2d3b9 darker lower half) on a thin tan base #cdb994, seen from above, EMPTY (no number)
+3. the same octagon in red (#d04848 light upper half, #c23b3b darker lower half) on a dark red base #9b3030, EMPTY
+4. the same octagon as a locked level: pale cream paper #f6efe2 at half strength with a dashed brown outline #6a5238, flat, EMPTY
+5. small yellow pennant flag #f2c230 on a thin dark pole #2e2318, the flag points right
+6. the same flag in red #c23b3b
+7. one wooden bridge plank seen from above: a tan board #b58f60 with dark ends #8a6a45, taller than wide (about 1:3)
+8. a tiny five-petal flower, white
+9. a soft rounded paper ground patch: a wide flat oval of plain white paper, no details
+
+Style: flat origami paper craft, matte paper, each object built from a few folded paper planes (a lighter plane and a darker plane per colour, like the reference), seen from slightly above like the reference map, clean straight edges, no outlines, no cast shadows, no ground under the objects, no text, no letters, no logos.

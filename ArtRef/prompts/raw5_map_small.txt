@@ -1,0 +1,26 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw5_map_small.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's level map (a paper countryside seen from above). Use it ONLY as a guide to the look, the colours and the shapes.
+
+Background: SOLID PURE MAGENTA (#FF00FF), completely flat, no gradient, no texture, no shadow on the magenta. Square 1024x1024.
+Layout: a strict grid of 4 x 4 (cells of 256 x 256 px) equal cells; one object centred in each cell, filling about 70% of its cell, never touching or crossing the cell borders; no grid lines drawn. Read the cells left to right, top to bottom.
+
+Cells:
+1. round leafy tree: brown trunk #8a6238, round green canopy (#9ccb7c light half, #7fb468 dark half)
+2. the same round tree with four small orange fruits #e8743b on the canopy
+3. low bush: two small overlapping round green clumps (#a6d38a, #86b96b)
+4. willow tree: round light green canopy (#b5d68e / #93bd6e) with thin hanging strands
+5. pine tree: three stacked green triangles (#6aa65d light left half, #4f8a4c dark right half), tiny trunk
+6. bamboo clump: five thin green stalks #8fb35a of different heights with small pointed leaves
+7. hay stack: a pointed dome of straw (#e3b955 light, #c99b36 dark)
+8. small stone well: grey stone ring (#b9a98c, #9a8a6e) with blue water inside, a wooden frame over it
+9. small rock: low grey stone (#b9a98c light, #9a8a6e dark)
+10. mushroom: cream stem, red cap #c23b3b
+11. vegetable garden: a small rectangular brown soil patch #b99a6a with rows of tiny green plants
+12. white chicken with a small red comb, side view facing right
+13. white egret bird standing, long neck, side view facing right
+14. cream rabbit sitting, long ears, side view facing right
+15. white duck swimming, orange beak, side view facing left
+16. a clump of three thin reeds #6f9a4a with brown cattail tops
+
+Style: flat origami paper craft, matte paper, each object built from a few folded paper planes (a lighter plane and a darker plane per colour, like the reference), seen from slightly above like the reference map, clean straight edges, no outlines, no cast shadows, no ground under the objects, no text, no letters, no logos.

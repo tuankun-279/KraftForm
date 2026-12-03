@@ -1,0 +1,8 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw9_ground.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's level map. Use it ONLY as a colour and mood guide.
+
+Image to generate: a seamless, tileable texture of plain light green paper (like matte construction paper), seen flat from straight above, square 1024x1024.
+- Base colour #c3dd9b, very subtle lighter and darker paper fibres and a few faint soft blotches, fine paper grain.
+- Even lighting, no vignette, no shadows, no folds, no objects, no border, no text.
+- The left and right edges, and the top and bottom edges, must continue into each other so the texture can be repeated.

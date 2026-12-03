@@ -1,0 +1,24 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw11_icons.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's home screen (origami on kraft paper, dark ink icons). Use it ONLY as a guide to the look.
+
+Image to generate: a set of simple flat icons in solid dark ink brown #2e2318 on a SOLID PURE MAGENTA background (#FF00FF, completely flat, no gradient, no shadow). Square 1024x1024.
+Layout: a strict grid of 4 x 4 equal cells (256 x 256 px); one icon centred in each cell, about 150 px tall, never touching the cell borders; no grid lines. Read the cells left to right, top to bottom.
+Style: bold rounded strokes about 18 px thick, single colour, no fill gradients, no outlines in another colour, no text, no letters.
+Cells:
+1. settings gear (cog with 8 teeth and a round hole)
+2. back arrow: a chevron pointing left
+3. check mark
+4. close: an X
+5. pause: two vertical rounded bars
+6. hint: a light bulb
+7. sound on: a speaker with two sound waves
+8. sound off: a speaker with a small x
+9. vibration: a phone with short wavy lines on both sides
+10. language: a globe with meridian lines
+11. daily: a calendar page with a small star
+12. streak: a flame
+13. star: a five-point star, filled
+14. replay: a circular arrow
+15. play: a filled triangle pointing right
+16. leaderboard / trophy: a small cup

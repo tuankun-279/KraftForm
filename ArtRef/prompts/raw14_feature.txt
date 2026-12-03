@@ -1,0 +1,10 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw14_feature.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached images show the game (origami on kraft paper, a paper countryside map, a red paper crane, folded paper puzzle pieces). Use them ONLY as a guide to the look and colours.
+
+Image to generate: a Google Play feature graphic, 1536x750 (it will be scaled to 1024x500), landscape.
+- A warm kraft paper background #c8a67b with subtle grain.
+- On the left: a small paper countryside seen from above (green paper fields, a sandy winding road, a few paper trees and houses) fading into the kraft paper.
+- In the centre and right: colourful folded paper puzzle pieces (squares split diagonally into a lighter and darker triangle, in red, yellow, green, blue, orange, teal) arranged in a loose cluster, and a red paper crane flying above them.
+- Leave the right third calm (plain kraft) so a title can be placed over it later.
+- Flat origami paper style, matte, no text, no letters, no logos, no UI, no outlines.
