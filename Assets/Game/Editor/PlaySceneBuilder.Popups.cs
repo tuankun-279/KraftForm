@@ -17,7 +17,7 @@ namespace KraftForm.EditorTools
         {
             var ov = Node(name, parent);
             Stretch(ov);
-            var bgImg = Paint(ov, pause ? UiRole.Background : UiRole.Overlay, pause ? 1f : 1f, true);
+            var bgImg = Paint(ov, pause ? UiRole.Background : UiRole.Overlay, 1f, true, Scrim);
             backdrop = ov.gameObject.AddComponent<Button>();
             backdrop.transition = Selectable.Transition.None;
             var nav = backdrop.navigation; nav.mode = Navigation.Mode.None; backdrop.navigation = nav;
@@ -25,7 +25,7 @@ namespace KraftForm.EditorTools
             {
                 var scrim = Node("Scrim", ov);
                 Stretch(scrim);
-                Paint(scrim, UiRole.Text, 0.88f);   // 72% ink in the reference; raised for linear-space blending
+                Paint(scrim, UiRole.Text, 0.88f, false, Scrim);   // 72% ink in the reference; raised for linear-space blending
             }
             var area = Node("Area", ov);
             Stretch(area, 24 * U, 24 * U, 24 * U, 24 * U);
@@ -130,7 +130,7 @@ namespace KraftForm.EditorTools
         {
             var rt = Node(text, seg);
             LE(rt, 38, -1, 52);
-            var img = Paint(rt, UiRole.Transparent, 1, true);
+            var img = Paint(rt, UiRole.Transparent, 1, true, Scrim);
             var b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
@@ -143,7 +143,7 @@ namespace KraftForm.EditorTools
         {
             var ov = Node("Result", parent);
             Stretch(ov);
-            Paint(ov, UiRole.Overlay, 1, true);
+            Paint(ov, UiRole.Overlay, 1, true, Scrim);
             var view = ov.gameObject.AddComponent<ResultView>();
             view.Tap = ov.gameObject.AddComponent<Button>();
             view.Tap.transition = Selectable.Transition.None;

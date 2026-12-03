@@ -31,6 +31,13 @@ namespace KraftForm.EditorTools
             { "paper_tile", new Vector4(54, 54, 54, 54) },
             { "paper_tile_flap", new Vector4(54, 54, 54, 54) },
             { "paper_ribbon", new Vector4(46, 0, 46, 0) },
+            // the white shape kit (ArtRef/prompts/raw16_shape_kit.txt): plain sheet, rounded square, bar, strip, tape
+            { "kit_paper", new Vector4(12, 12, 12, 12) },
+            { "kit_round", new Vector4(34, 34, 34, 34) },
+            { "kit_round_line", new Vector4(34, 34, 34, 34) },
+            { "kit_bar", new Vector4(24, 0, 24, 0) },
+            { "kit_strip", new Vector4(16, 0, 16, 0) },
+            { "kit_tape", new Vector4(20, 0, 20, 0) },
         };
 
         void OnPreprocessTexture()

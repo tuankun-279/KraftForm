@@ -38,7 +38,6 @@ namespace KraftForm.EditorTools
         public static void Build()
         {
             EnsureTmpEssentials();
-            UiSpriteBuilder.BuildAll();
             AtlasBuilder.BuildUiAtlas();   // picks up new art folders (Mascot)
             Fonts.Build();
             SfxBuilder.Build();
@@ -161,11 +160,31 @@ namespace KraftForm.EditorTools
             // paper grain from the generated art (ArtRef/tools/cut_batch1.py)
             m.SetTexture("_GrainKraft", GrainTexture("grain_kraft"));
             m.SetTexture("_GrainBoard", GrainTexture("grain_board"));
+            m.SetTexture("_ShapeKit", ShapeKitTexture());
             EditorUtility.SetDirty(m);
             return m;
         }
 
         /// <summary>A grain texture of Art/Board: linear single channel, repeating (mirrored: the board grain is not seamless).</summary>
+        // The board's shape kit (Codex art cut by ArtRef/tools/cut_batch2.py): 4 x 4 cells, rgb shade and a coverage.
+        static Texture2D ShapeKitTexture()
+        {
+            string path = ArtPaths.Board + "/shape_kit.png";
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti && (!ti.mipmapEnabled || ti.wrapMode != TextureWrapMode.Clamp || ti.textureType != TextureImporterType.Default))
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.alphaIsTransparency = true;
+                ti.mipmapEnabled = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.maxTextureSize = 1024;
+                ti.textureCompression = TextureImporterCompression.Compressed;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         static Texture2D GrainTexture(string name)
         {
             string path = ArtPaths.Board + "/" + name + ".png";
@@ -337,7 +356,20 @@ namespace KraftForm.EditorTools
             f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         }
 
-        static Image Paint(RectTransform rt, UiRole role, float alpha = 1, bool raycast = false, string sprite = null)
+        // Plain paper (the shape kit's square sheet, 9-sliced): every flat fill the reference draws with CSS.
+        const string Flat = "kit_paper";
+        // A 1-pixel-style white sprite for backdrops and scrims only, never a visible shape (Reference/parity.md).
+        const string Scrim = "px_white";
+
+        /// <summary>Give an Image a generated sprite, 9-sliced when the sprite has borders.</summary>
+        static void Kit(Image img, string sprite)
+        {
+            img.sprite = Spr(sprite);
+            img.type = img.sprite != null && img.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        }
+
+        /// <summary>An Image in a theme role, with a generated sprite (plain paper by default).</summary>
+        static Image Paint(RectTransform rt, UiRole role, float alpha = 1, bool raycast = false, string sprite = Flat)
         {
             var img = rt.gameObject.AddComponent<Image>();
             img.raycastTarget = raycast;
@@ -398,7 +430,7 @@ namespace KraftForm.EditorTools
         static Image Card(RectTransform rt, int fold = 10, UiRole role = UiRole.Surface)
         {
             // the generated card carries its own folded corner
-            var img = fold > 0 ? Paper(rt, role, "paper_card", CardSlice) : Paint(rt, role, 1, false, "ui_rect");
+            var img = fold > 0 ? Paper(rt, role, "paper_card", CardSlice) : Paint(rt, role, 1, false, Flat);
             DropShadow(img);
             if (fold > 0) Flap(rt, UiRole.Fold, "paper_card", CardSlice);
             return img;

@@ -1,5 +1,7 @@
 ﻿// Every board element is one instanced quad: cells, folded paper pieces, silhouette outlines, glyphs, hint outlines and
-// soft shadows. Per instance: colour, second colour, shape (kind, radius, size in px) and a clip rectangle in world px.
+// soft shadows. Every shape comes from the generated shape kit (Art/Board/shape_kit.png, cut by
+// ArtRef/tools/cut_batch2.py from a Codex image): rounded and soft shapes are 9-sliced from their cell, dashes repeat
+// the bar cell, folded tiles blend the two colours by the cell's shade. Per instance: colour, second colour, shape (kind, radius, size in px) and a clip rectangle in world px.
 // Instances inside one draw call are blended in order, so the board draws in the reference's painter order.
 Shader "KraftForm/BoardInstanced"
 {
@@ -9,6 +11,7 @@ Shader "KraftForm/BoardInstanced"
         _FiberB ("Fiber B", Color) = (1, 0.94, 0.84, 0.12)
         [NoScaleOffset] _GrainKraft ("Kraft grain (generated art, 0.5 = no change)", 2D) = "grey" {}
         [NoScaleOffset] _GrainBoard ("Board grain (generated art, 0.5 = no change)", 2D) = "grey" {}
+        [NoScaleOffset] _ShapeKit ("Shape kit (generated art, 4 x 4 cells: rgb shade, a coverage)", 2D) = "white" {}
         _GrainAmount ("Board grain amount", Range(0, 1)) = 0.8
     }
     SubShader
@@ -35,6 +38,7 @@ Shader "KraftForm/BoardInstanced"
             CBUFFER_END
             TEXTURE2D(_GrainKraft); SAMPLER(sampler_GrainKraft);
             TEXTURE2D(_GrainBoard); SAMPLER(sampler_GrainBoard);
+            TEXTURE2D(_ShapeKit); SAMPLER(sampler_ShapeKit);
 
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
@@ -87,12 +91,40 @@ Shader "KraftForm/BoardInstanced"
                 return o;
             }
 
-            // Signed distance (px) to a rounded rectangle filling the quad.
-            float RoundRect(float2 p, float2 size, float r)
+            // Shape kit cells (keep in step with KIT in ArtRef/tools/cut_batch2.py): each object fills its 256 px cell
+            // inside a 16 px margin. Fractions measured by the cutter: corner of the rounded squares, fade of the glow.
+            #define C_PAPER 0
+            #define C_ROUND 4
+            #define C_BAR 6
+            #define C_DIAMOND 7
+            #define C_CIRCLE 8
+            #define C_TRIANGLE 9
+            #define C_CORNER 10
+            #define C_SOFT 11
+            #define C_FOLD_TILE 12
+            #define F_ROUND 0.127
+            #define F_SOFT 0.186
+
+            // The kit texel for a cell and a position u (0..1, top-left origin) on its object; mip from the drawn size.
+            float4 Kit(int cell, float2 u, float sizePx)
             {
-                float2 q = abs(p - size * 0.5) - (size * 0.5 - r);
-                return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float2 cxy = float2(cell % 4, cell / 4);
+                float2 inCell = (16.0 + saturate(u) * 224.0) / 256.0;
+                float2 auv = float2((cxy.x + inCell.x) * 0.25, 1.0 - (cxy.y + inCell.y) * 0.25);
+                float lod = max(0.0, log2(224.0 / max(sizePx, 1.0)));
+                return SAMPLE_TEXTURE2D_LOD(_ShapeKit, sampler_ShapeKit, auv, lod);
             }
+
+            // 9-slice along one axis: p px in a quad of size px, border b px shows the first / last f of the object.
+            float Slice(float p, float size, float b, float f)
+            {
+                b = min(b, size * 0.5);
+                if (p < b) return p / max(b, 1e-3) * f;
+                if (p > size - b) return 1.0 - (size - p) / max(b, 1e-3) * f;
+                return f + (p - b) / max(size - 2.0 * b, 1e-3) * (1.0 - 2.0 * f);
+            }
+
+            float2 Slice2(float2 p, float2 size, float b, float f) { return float2(Slice(p.x, size.x, b, f), Slice(p.y, size.y, b, f)); }
 
             // Generated board-paper grain over a quad: 1 at the grain's median, 256 px tiles offset per quad so
             // neighbouring cells do not repeat each other.
@@ -116,18 +148,15 @@ Shader "KraftForm/BoardInstanced"
                 float2 uv = i.uv;
                 float2 size = max(sh.zw, 0.001);
                 float2 p = uv * size;
-                float a = 1.0;
 
+                float big = max(size.x, size.y);
                 if (kind == K_FOLD || kind == K_FOLD_FLIP)
                 {
-                    bool flip = kind == K_FOLD_FLIP;
-                    bool light = flip ? (uv.y > uv.x) : (uv.x + uv.y < 1.0);
-                    float4 col = light ? float4(c2.rgb, c.a) : c;
-                    float d = flip ? abs(p.x - p.y) * 0.70710678 : abs(p.x + p.y - size.x) * 0.70710678;
-                    float crease = saturate(1.0 - d);
-                    col.rgb = lerp(col.rgb, _Crease.rgb, _Crease.a * crease);
-                    col.rgb *= BoardGrain(i, p);
-                    return half4(col);
+                    // the folded paper tile: light half (second colour) upper left, mirrored top to bottom when flipped
+                    float2 u = kind == K_FOLD_FLIP ? float2(uv.x, 1.0 - uv.y) : uv;
+                    float4 k = Kit(C_FOLD_TILE, u, big);
+                    float4 col = lerp(c, float4(c2.rgb, c.a), k.r);
+                    return half4(col.rgb, c.a * k.a);
                 }
                 if (kind == K_FIBERS)
                 {
@@ -136,17 +165,35 @@ Shader "KraftForm/BoardInstanced"
                     float g = SAMPLE_TEXTURE2D(_GrainKraft, sampler_GrainKraft, css / 256.0).r * 2.0;
                     return half4(c.rgb * g, 1);
                 }
-                if (kind == K_DIAMOND) a = saturate((0.5 - (abs(uv.x - 0.5) + abs(uv.y - 0.5))) * size.x + 0.5);
-                else if (kind == K_CIRCLE) a = saturate((0.5 - length(uv - 0.5)) * size.x + 0.5);
-                else if (kind == K_TRIANGLE) a = (abs(uv.x - 0.5) * 2.0 <= uv.y) ? 1.0 : 0.0;
-                else if (kind == K_ROUND_FILL) a = saturate(0.5 - RoundRect(p, size, sh.y));
-                else if (kind == K_ROUND_OUTLINE) a = saturate(c2.x * 0.5 + 0.5 - abs(RoundRect(p, size, sh.y)));
-                else if (kind == K_DASH_H) a = fmod(p.x, c2.x + c2.y) < c2.x ? 1.0 : 0.0;
-                else if (kind == K_DASH_V) a = fmod(p.y, c2.x + c2.y) < c2.x ? 1.0 : 0.0;
-                else if (kind == K_SOFT) a = saturate(-RoundRect(p, size, sh.y) / max(sh.y, 0.001));   // quad = rect grown by the blur (sh.y)
-                else if (kind == K_CORNER) a = uv.x >= uv.y ? 1.0 : 0.0;
-                float3 rgb = kind == K_SOFT ? c.rgb : c.rgb * BoardGrain(i, p);
-                return half4(rgb, c.a * a);
+                float4 k = float4(1, 1, 1, 1);
+                if (kind == K_RECT) k = Kit(C_PAPER, Slice2(p, size, 3.0, 0.02), big);
+                else if (kind == K_DIAMOND) k = Kit(C_DIAMOND, uv, big);
+                else if (kind == K_CIRCLE) k = Kit(C_CIRCLE, uv, big);
+                else if (kind == K_TRIANGLE) k = Kit(C_TRIANGLE, uv, big);
+                else if (kind == K_CORNER) k = Kit(C_CORNER, uv, big);
+                else if (kind == K_ROUND_FILL) k = Kit(C_ROUND, Slice2(p, size, sh.y, F_ROUND), sh.y / F_ROUND);
+                else if (kind == K_ROUND_OUTLINE)
+                {
+                    // the rounded paper square minus itself inset by the line width (c2.x px), so any width keeps its corner
+                    float lw = max(c2.x, 0.5);
+                    k = Kit(C_ROUND, Slice2(p, size, sh.y, F_ROUND), sh.y / F_ROUND);
+                    float2 pi = p - lw, si = size - 2.0 * lw;
+                    float inner = 0.0;
+                    if (all(pi >= 0.0) && all(pi <= si) && all(si > 0.0))
+                        inner = Kit(C_ROUND, Slice2(pi, si, max(sh.y - lw, 0.5), F_ROUND), sh.y / F_ROUND).a;
+                    k.a = saturate(k.a - inner);
+                }
+                else if (kind == K_SOFT) k = Kit(C_SOFT, Slice2(p, size, sh.y, F_SOFT), sh.y / F_SOFT);
+                else if (kind == K_DASH_H || kind == K_DASH_V)
+                {
+                    // dashes repeat the bar: c2.x dash length, c2.y gap (px)
+                    float along = kind == K_DASH_H ? p.x : p.y;
+                    float across = kind == K_DASH_H ? uv.y : uv.x;
+                    float lp = fmod(along, c2.x + c2.y);
+                    k = lp < c2.x ? Kit(C_BAR, float2(lp / max(c2.x, 1e-3), across), c2.x) : float4(0, 0, 0, 0);
+                }
+                float3 rgb = kind == K_SOFT ? c.rgb : c.rgb * k.rgb * BoardGrain(i, p);
+                return half4(rgb, c.a * k.a);
             }
             ENDHLSL
         }

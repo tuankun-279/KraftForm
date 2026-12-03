@@ -1,0 +1,27 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw16_shape_kit.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game (a paper-craft puzzle on kraft paper). Use it ONLY as a guide to the look.
+
+Background: SOLID PURE MAGENTA (#FF00FF), completely flat, no gradient, no texture, no shadow on the magenta. Square 1024x1024.
+Layout: a strict grid of 4 x 4 equal cells (256 x 256 px); one object centred in each cell, never touching or crossing the cell borders; no grid lines drawn. Read the cells left to right, top to bottom.
+Every object is made of WHITE or LIGHT GREY matte paper only (no other colours), seen straight from above, flat, with a very subtle paper grain, crisp clean edges.
+
+Cells:
+1. a flat square sheet of white paper with sharp square corners, filling 80% of the cell
+2. a flat square sheet of paper folded on its diagonal: the upper-left triangle pure white, the lower-right triangle light grey (#b8b8b8), a thin crease line between them, square corners, filling 80% of the cell
+3. a thin flat ring of white paper (outer diameter 80% of the cell, ring width about 12% of the diameter)
+4. a strip of white washi tape, horizontal, about 4 times as wide as tall, slightly translucent look, both short ends torn with a small zigzag
+5. a flat white rounded square (corner radius about 20% of its side), filling 80% of the cell
+6. the outline only of the same rounded square: a thin white line (about 6% of the side), empty inside (magenta shows inside)
+7. one short flat white bar, horizontal, 3 times as long as tall, square ends
+8. a flat white diamond (a square turned 45 degrees), filling 75% of the cell
+9. a flat white circle, filling 75% of the cell
+10. a flat white triangle pointing up, base at the bottom, filling 75% of the cell
+11. a flat white right triangle that fills the upper-right half of a square (the long edge runs from the top-left corner to the bottom-right corner), filling 80% of the cell
+12. a soft white rounded-square glow: solid white in the middle fading smoothly to the magenta at its edges (airbrushed, blurred edge), filling 85% of the cell
+13. a flat square tile of paper folded on its anti-diagonal: the upper-left triangle pure white, the lower-right triangle light grey (#b8b8b8), a faint thin white crease along the diagonal from bottom-left to top-right corner, square corners, filling 80% of the cell
+14. a long thin flat white paper strip, horizontal, 6 times as long as tall, square ends
+15. leave this cell empty (only magenta)
+16. leave this cell empty (only magenta)
+
+Style: flat paper craft, no outlines other than the requested ones, no shadows, no text, no letters, no logos.

@@ -36,6 +36,7 @@ namespace KraftForm.EditorTools
             var vp = Node("Viewport", wrap);
             Stretch(vp, -16 * U, -16 * U, 0, 0);
             var bg = vp.gameObject.AddComponent<Image>();
+            Kit(bg, Scrim);   // backdrop under the ground mesh, never seen
             bg.color = Hex("#c3dd9b"); bg.raycastTarget = true;
             vp.gameObject.AddComponent<RectMask2D>();
             // the map scrolls every frame: its own canvas, so the rest of the UI is not re-batched with it
@@ -99,6 +100,7 @@ namespace KraftForm.EditorTools
             var cloud = Node("Clouds", content);
             cloud.anchorMin = cloud.anchorMax = new Vector2(0, 1); cloud.pivot = new Vector2(0, 0);
             var cimg = cloud.gameObject.AddComponent<Image>();
+            Kit(cimg, Flat);
             cimg.color = Hex("#f3eadb"); cimg.raycastTarget = false;
             var puffs = Node("Puffs", cloud);
             puffs.anchorMin = puffs.anchorMax = puffs.pivot = Vector2.zero;

@@ -75,7 +75,7 @@ namespace KraftForm.EditorTools
             tape.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Place(tape, new Vector2(0.5f, 1), 0, 6, 56, 14);
             tape.localRotation = Quaternion.Euler(0, 0, 3);
-            Paint(tape, UiRole.Accent, 0.65f);
+            Paint(tape, UiRole.Accent, 0.65f, false, "kit_tape");
 
             // main buttons
             var stack = Node("Buttons", col);
@@ -111,7 +111,7 @@ namespace KraftForm.EditorTools
             s1.localRotation = Quaternion.Euler(0, 0, -18);
             var s1img = Paint(s1, UiRole.Fold);
             DropShadow(s1img, 6, 0.9f);
-            var s1h = Node("Paper", s1); Stretch(s1h); Paint(s1h, UiRole.Surface, 1, false, "ui_half");
+            var s1h = Node("Paper", s1); Stretch(s1h); Paint(s1h, UiRole.Surface, 1, false, "kit_corner").rectTransform.localRotation = Quaternion.Euler(0, 0, 90);   // upper-left half
             s1.gameObject.AddComponent<CanvasGroup>().alpha = 0.9f;
             // sheet 2: left -50, bottom 60, 120 x 120, rotate -12deg, accent 22% / 12% at 45deg
             var s2 = Node("Sheet2", deco);
@@ -120,7 +120,7 @@ namespace KraftForm.EditorTools
             s2.localRotation = Quaternion.Euler(0, 0, 12);
             Paint(s2, UiRole.Accent, 0.12f);
             var s2h = Node("Half", s2); Stretch(s2h);
-            Paint(s2h, UiRole.Accent, 0.12f, false, "ui_half").rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
+            Paint(s2h, UiRole.Accent, 0.12f, false, "kit_corner").rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
             // cranes
             var a = Crane(deco, "CraneA", 86, false);
             a.anchorMin = a.anchorMax = a.pivot = new Vector2(1, 1);
@@ -175,7 +175,7 @@ namespace KraftForm.EditorTools
         static void Mini(RectTransform pic, int kind)
         {
             var bg = pic.gameObject.AddComponent<Image>();
-            bg.color = _theme.Board.Table; bg.raycastTarget = false;
+            Kit(bg, Flat); bg.color = _theme.Board.Table; bg.raycastTarget = false;
             const float k = 76f / 80f;
             var pal = _theme.Board;
             int[][] hole = { new[] { 1, 1 }, new[] { 1, 2 }, new[] { 2, 1 }, new[] { 2, 2 }, new[] { 3, 1 }, new[] { 3, 2 }, new[] { 2, 3 } };
@@ -184,7 +184,7 @@ namespace KraftForm.EditorTools
                 var rt = Node("Cell", pic);
                 Place(rt, new Vector2(0, 1), (4 + c * 12) * k, -(4 + r * 12) * k, 11 * k, 11 * k);
                 var img = rt.gameObject.AddComponent<Image>();
-                img.color = fill; img.raycastTarget = false;
+                Kit(img, Flat); img.color = fill; img.raycastTarget = false;
                 if (outline != null) { var o = rt.gameObject.AddComponent<Outline>(); o.effectColor = outline.Value; o.effectDistance = new Vector2(1.2f, 1.2f); }
             }
             void Line(float x1, float y1, float x2, float y2)
@@ -195,7 +195,7 @@ namespace KraftForm.EditorTools
                 rt.anchoredPosition = new Vector2(x1 * k * U, -y1 * k * U);
                 rt.sizeDelta = new Vector2(len * k * U, 2.5f * k * U);
                 rt.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg);
-                Paint(rt, UiRole.TextMuted);
+                Paint(rt, UiRole.TextMuted, 1, false, "kit_bar");
             }
             if (kind == 1 || kind == 2)
                 foreach (var h in hole) Cell(h[0], h[1], pal.Hole, pal.Outlines[1]);
@@ -211,7 +211,7 @@ namespace KraftForm.EditorTools
                 foreach (var h in new[] { new[] { 2, 2 }, new[] { 3, 2 }, new[] { 2, 3 } }) Cell(h[0], h[1], faded);
                 var ring = Node("Ring", pic);
                 Place(ring, new Vector2(0, 1), (48 - 8.25f) * k, -(40 - 8.25f) * k, 16.5f * k, 16.5f * k);
-                Paint(ring, UiRole.TextMuted, 1, false, "ui_ring");
+                Paint(ring, UiRole.TextMuted, 1, false, "kit_ring");
             }
             if (kind == 3) foreach (var h in hole) Cell(h[0], h[1], pal.Targets[1]);
             if (kind == 4)

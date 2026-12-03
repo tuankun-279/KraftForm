@@ -77,7 +77,17 @@ Proof is one of: a test name, a screenshot pair (`compare-<name>-1080x1920.png` 
 - On 4:3 screens the UI stays a centred phone-width column (template rule); the reference stretches to the window.
 - Lexend has no check-mark glyph, so the finished-chip check is an icon.
 
+## Art: everything is generated art (exceptions)
+
+Every visible shape in the game is a sprite or texture made with the Codex CLI. The art pipeline is `ArtRef/prompts` plus `ArtRef/tools/cut_batch1.py` and `cut_batch2.py`. No visual is drawn in code. The white shape kit comes from `ArtRef/prompts/raw16_shape_kit.txt`. It provides the plain sheet, rounded square, ring, bar, tape, strip, diamond, circle, triangle, corner, soft glow and folded tile. The UI uses it as the `kit_*` sprites in `Art/UI/Common`, tinted by the theme. The board uses it as one atlas, `Art/Board/shape_kit.png`. The board shader samples that atlas for every shape. Rounded and soft shapes are 9-sliced from the atlas, dashes repeat the bar, and folded tiles blend two colours by the tile's shading. The board is still one instanced draw call. The former code-drawn helper sprites `ui_rect`, `ui_half`, `ui_ring` and `ui_fold10` are deleted.
+
+Allowed exceptions (no visible shape is drawn):
+
+- Backdrops and scrims use `px_white` (`Art/UI/Common/px_white.png`), a tiny white sprite tinted by the theme. They are used only for plain full-screen fills: the popup overlay and pause background, the result scrim, the transparent hit area of the settings segment buttons, and the map viewport backdrop, which is hidden under the ground.
+- Meshes that only carry generated textures: `MapGround` (`ground.png` tiled and tinted per region), `MapRibbon` (`road.png` and `water.png` along the road and rivers) and the `BoardBatch` unit quad (`shape_kit.png`, `grain_board.png`, `grain_kraft.png`). Their geometry is a plain strip or quad, and all they show is the generated art.
+- Unity's UI Shadow and Outline effects copy the generated sprite they sit on, offset and tinted (card shadows, and the outlines of the How-to mini-board cells). They draw no new shape.
+- `UIAssetImporter` reads a PNG only to measure its 9-slice border. It is not a visual.
+
 ## Not ported yet
 
-- Generated art from the ChatGPT pipeline. All visuals are still placeholders made by editor tools; map regions are flat tints and have no props.
 - Release signing and the store upload.

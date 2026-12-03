@@ -211,6 +211,68 @@ def white_on_magenta(name, entries, cols=2, rows=2):
     return made
 
 
+KIT = ["paper", "fold", "ring", "tape", "round", "round_line", "bar", "diamond", "circle", "triangle", "corner",
+       "soft", "fold_tile", "strip"]
+SOFT_KIT = {"soft"}
+FOLD_KIT = {"fold", "fold_tile"}
+
+
+def shape_kit():
+    """raw16_shape_kit: the flat paper shapes (plain sheet, folded sheet, ring, tape, rounded squares, bars, glyphs, soft
+    glow). Saved twice: as white UI sprites (Art/UI/Common/kit_*.png, tinted by theme role) and as the board's shape
+    atlas (Art/Board/shape_kit.png, 4 x 4 cells of 256 px, each object stretched to its cell inside a 16 px margin;
+    rgb = shade (folded tiles: 1 on the light half, 0 on the dark half), a = coverage), sampled by the board shader."""
+    src = load("raw16_shape_kit.png")
+    if src is None:
+        return []
+    h, w = src.shape[:2]
+    made = []
+    atlas = np.zeros((1024, 1024, 4), np.float32)
+    for i, n in enumerate(KIT):
+        r, c = divmod(i, 4)
+        cell = src[round(r * h / 4) + 6:round((r + 1) * h / 4) - 6, round(c * w / 4) + 6:round((c + 1) * w / 4) - 6]
+        if n in SOFT_KIT:
+            a = np.clip((cell[..., 1] - 0.04) / 0.92, 0, 1)
+            ys, xs = np.where(a > 0.02)
+            a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+            rgb = np.ones(a.shape + (3,), np.float32)
+            mid = a[a.shape[0] // 2]
+            print("soft fade fraction", round(float(np.argmax(mid > 0.95)) / len(mid), 3))
+        else:
+            rgb, a = key_magenta(cell)
+            rgb, a = trim(rgb, a)
+            lum = (rgb * [0.299, 0.587, 0.114]).sum(-1)
+            if n in FOLD_KIT:
+                hh, ww = lum.shape
+                yy, xx = np.mgrid[0:hh, 0:ww]
+                light = lum[(xx / ww + yy / hh < 0.8) & (a > 0.5)]
+                dark = lum[(xx / ww + yy / hh > 1.2) & (a > 0.5)]
+                lo, hi = np.median(dark), np.median(light)
+                t = np.clip((lum - lo) / max(1e-3, hi - lo), 0, 1)
+                print(n, "light", round(float(hi), 3), "dark", round(float(lo), 3))
+                rgb = np.repeat(t[..., None], 3, -1)
+            else:
+                rgb = to_white(rgb, a)
+            if n in ("round", "round_line"):
+                row = a[2]
+                print(n, "corner fraction", round(float(np.argmax(row > 0.5)) / len(row), 3))
+            if n == "ring":
+                mid = a[a.shape[0] // 2]
+                print("ring width fraction", round(float(np.argmax(mid < 0.5)) / len(mid), 3))
+        made.append(save_rgba(rgb, a, os.path.join(UI, "Common", "kit_" + n + ".png"), 256, 2))
+        im = Image.fromarray((np.dstack([rgb, a]) * 255).round().astype(np.uint8), "RGBA").resize((224, 224), Image.LANCZOS)
+        atlas[r * 256 + 16:r * 256 + 240, c * 256 + 16:c * 256 + 240] = np.asarray(im).astype(np.float32) / 255
+    p = os.path.join(ROOT, "Assets", "Game", "Art", "Board", "shape_kit.png")
+    Image.fromarray((atlas * 255).round().astype(np.uint8), "RGBA").save(p)
+    print("wrote", os.path.relpath(p, ROOT))
+    made.append(p)
+    # a plain white pixel block for scrims and invisible hit areas (no visible shape is drawn with it)
+    p = os.path.join(UI, "Common", "px_white.png")
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(p)
+    made.append(p)
+    return made
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     made = []
@@ -218,6 +280,7 @@ def main():
     made += grid("raw6_map_big.png", 3, 3, BIG, MAP, "map_")
     made += grid("raw7_map_farm.png", 3, 3, FARM, MAP, "map_")
     made += grid("raw8_map_nodes.png", 3, 3, NODES, MAP, "map_", white={"map_" + n for n in WHITE})
+    made += shape_kit()
     made += white_on_magenta("raw15_fx_dots.png", [("dot", 32), ("shadow", 128), ("shadow_round", 96), ("shadow_wide", 128)])
     made += grid("raw11_icons.png", 4, 4, [(n, 128) for n in ICON_NAMES], ICONS, white=set(ICON_NAMES))
     made += grid("raw12_brand.png", 3, 3, BRAND_NAMES, BRAND, white=WHITE)
