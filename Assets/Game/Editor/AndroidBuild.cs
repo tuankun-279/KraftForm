@@ -15,6 +15,9 @@ namespace KraftForm.EditorTools
     /// studio keystore shared with Caro and Circuit Cube); the passwords only from the environment variables
     /// <c>KF_KEYSTORE_PASS</c> and <c>KF_KEY_PASS</c>, set by the owner in his own terminal. Nothing is saved to
     /// ProjectSettings: the signing fields are cleared after the build. Output: Builds/Android/KraftForm-release.aab.
+    /// Real AdMob ids come from <c>ads.local.json</c> (gitignored; the game's values table): during the release build
+    /// only, the AdMob app id is written into GoogleMobileAdsSettings and a Resources/AdsConfig asset with the real
+    /// interstitial unit and test ads off is made; both are put back afterwards. Dev builds keep Google's test ids.
     /// Building is not uploading: the upload to Play Console is a separate step the owner approves.
     /// </summary>
     public static class AndroidBuild
@@ -48,6 +51,40 @@ namespace KraftForm.EditorTools
         [System.Serializable]
         sealed class Signing { public string keystore; public string alias; }
 
+        const string AdsFile = "ads.local.json";
+        const string AdsSettingsPath = "Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset";
+        const string AdsConfigPath = "Assets/Game/Resources/AdsConfig.asset";
+
+        [System.Serializable]
+        sealed class AdsIds { public string appIdAndroid; public string interstitialAndroid; }
+
+        /// <summary>Put the real AdMob ids in for one build. Returns the action that restores the test setup.</summary>
+        static System.Action ApplyReleaseAds()
+        {
+            if (!File.Exists(AdsFile)) { Debug.LogWarning("[AndroidBuild] " + AdsFile + " missing: the release keeps Google's test ads."); return () => { }; }
+            var ids = JsonUtility.FromJson<AdsIds>(File.ReadAllText(AdsFile));
+            if (ids == null || string.IsNullOrEmpty(ids.appIdAndroid) || string.IsNullOrEmpty(ids.interstitialAndroid))
+                throw new System.InvalidOperationException(AdsFile + " needs appIdAndroid and interstitialAndroid.");
+            string settings = File.ReadAllText(AdsSettingsPath);
+            File.WriteAllText(AdsSettingsPath, System.Text.RegularExpressions.Regex.Replace(settings, @"adMobAndroidAppId: .*", "adMobAndroidAppId: " + ids.appIdAndroid));
+            AssetDatabase.ImportAsset(AdsSettingsPath, ImportAssetOptions.ForceSynchronousImport);
+            if (!AssetDatabase.IsValidFolder("Assets/Game/Resources")) AssetDatabase.CreateFolder("Assets/Game", "Resources");
+            var config = ScriptableObject.CreateInstance<KraftForm.Game.AdsConfig>();
+            config.UseTestAds = false;
+            config.InterstitialAndroid = ids.interstitialAndroid;
+            AssetDatabase.CreateAsset(config, AdsConfigPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[AndroidBuild] release uses the real AdMob ids from " + AdsFile);
+            return () =>
+            {
+                File.WriteAllText(AdsSettingsPath, settings);
+                AssetDatabase.ImportAsset(AdsSettingsPath, ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.DeleteAsset(AdsConfigPath);
+                if (AssetDatabase.IsValidFolder("Assets/Game/Resources") && AssetDatabase.FindAssets("", new[] { "Assets/Game/Resources" }).Length == 0)
+                    AssetDatabase.DeleteAsset("Assets/Game/Resources");
+            };
+        }
+
         [MenuItem("Tools/KraftForm/Build/Android Release AAB")]
         public static bool ReleaseAab()
         {
@@ -65,8 +102,10 @@ namespace KraftForm.EditorTools
             PlayerSettings.Android.keyaliasName = sig.alias;
             PlayerSettings.Android.keystorePass = storePass;
             PlayerSettings.Android.keyaliasPass = keyPass;
+            System.Action restoreAds = () => { };
             try
             {
+                restoreAds = ApplyReleaseAds();
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { PlaySceneBuilder.ScenePath },
@@ -81,6 +120,7 @@ namespace KraftForm.EditorTools
             }
             finally
             {
+                restoreAds();
                 // keep the personal path and the passwords out of ProjectSettings (which is in git)
                 PlayerSettings.Android.keystorePass = "";
                 PlayerSettings.Android.keyaliasPass = "";

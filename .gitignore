@@ -64,6 +64,10 @@ Tools/CloudCode/*/obj/
 *.keystore
 # release signing: keystore path and alias on this PC (passwords never stored; see AndroidBuild.ReleaseAab)
 /signing.local.json
+# real AdMob ids of this game (values table, outside git); applied only while a release build runs
+/ads.local.json
+/Assets/Game/Resources/AdsConfig.asset
+/Assets/Game/Resources/AdsConfig.asset.meta
 *.jks
 *.p12
 google-services.json
