@@ -204,6 +204,51 @@ namespace KraftForm.Tests
             Assert.AreEqual(old, _app.Play.Session.Level.Num);
         }
 
+        /// <summary>All 50 levels of the first batch cleared: the next batch is not made yet.</summary>
+        void ClearFirstBatch()
+        {
+            var p = _app.P;
+            for (int i = 0; i < 50; i++) { var k = Progress.KeyOf(i); p.Cleared.Add(k); p.Best[k] = p.First[k] = 30000; }
+            p.Unlocked = 50;
+            _app.RenderHome();
+        }
+
+        [UnityTest]
+        public IEnumerator FinishedBatch_ShowsUpcomingLevels_OnHomeAndMap()
+        {
+            yield return Load();
+            Assert.AreEqual(50, _app.P.TotalLevels, "the first batch has 50");
+            ClearFirstBatch();
+            Assert.IsTrue(_app.P.PendingBatch);
+            Assert.AreEqual(Loc.T(KraftText.Upcoming), _app.Home.Play.Label.text);
+            yield return HomeToMap();
+            Assert.AreEqual(Loc.T(KraftText.Upcoming), _app.Map.Next.Label.text);
+            _app.Map.Next.Button.onClick.Invoke();   // opens the batch summary, as before
+            yield return WaitIdle();
+            Assert.IsTrue(_app.Batch.gameObject.activeSelf, "batch summary");
+        }
+
+        [UnityTest, Explicit("Screenshots for the owner; set the Game view size first.")]
+        public IEnumerator UpcomingShots()
+        {
+            bool persist = Loc.Persist;
+            string was = Loc.Current;
+            Loc.Persist = false;
+            try
+            {
+                foreach (var lang in new[] { "vi", "en" })
+                {
+                    yield return Load();
+                    Loc.Set(lang);
+                    ClearFirstBatch();
+                    yield return HomeToMap();
+                    yield return Wait(1.5f);
+                    yield return Shot(lang + "-3-upcoming-levels");
+                }
+            }
+            finally { Loc.Set(was); Loc.Persist = persist; }
+        }
+
         IEnumerator Shot(string name)
         {
             yield return new WaitForEndOfFrame();

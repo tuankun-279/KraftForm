@@ -29,7 +29,12 @@ namespace KraftForm.Core
     public static class Rules
     {
         public const int N = 10;
+        /// <summary>Levels in every batch after the first.</summary>
         public const int Batch = 20;
+        /// <summary>Levels in the first batch of a new save (owner, 2026-12-07: 50 base levels; the reference has 20).</summary>
+        public const int FirstBatch = 50;
+        /// <summary>Past level 20 the first batch keeps climbing one tier every 7 levels, up to this tier.</summary>
+        public const int FirstBatchPeakTier = 3;
         /// <summary>Lowest and highest batch base (the base moves by the batch verdict).</summary>
         public const int BaseMin = 1;
         public static int BaseMax => Tiers.Length - 2;
@@ -57,17 +62,31 @@ namespace KraftForm.Core
         public static readonly Region[] Regions = { new Region(0, 0, 4, 4), new Region(0, 5, 4, 5), new Region(5, 0, 5, 10) };
 
         /// <summary>
-        /// Tier of level <paramref name="idx"/> (0..19) in batch <paramref name="b"/> with batch base <paramref name="baseTier"/>.
-        /// Batch 1 (base 1) climbs tiers 0 → 2. Locked 2026-12-01: a later batch does not drop back to the bottom; it starts
-        /// at its own base. One tier up every 7 levels.
+        /// Tier of level <paramref name="idx"/> (0-based in its batch) in batch <paramref name="b"/> with batch base
+        /// <paramref name="baseTier"/>. Batch 1 (base 1) climbs tiers 0 → 2 over its first 20 levels, then on to
+        /// <see cref="FirstBatchPeakTier"/> when it has 50. Locked 2026-12-01: a later batch does not drop back to the
+        /// bottom; it starts at its own base. One tier up every 7 levels.
         /// </summary>
         public static int TierFor(int baseTier, int idx, int b = 0)
         {
             int t = baseTier - (b == 0 ? 1 : 0) + idx / 7;
+            if (b == 0 && idx >= Batch && t > FirstBatchPeakTier) t = FirstBatchPeakTier;
             if (t < 0) return 0;
             int max = Tiers.Length - 1;
             return t > max ? max : t;
         }
+
+        /// <summary>Levels in batch <paramref name="b"/> when the first batch has <paramref name="first"/>.</summary>
+        public static int BatchSize(int b, int first) => b == 0 ? first : Batch;
+
+        /// <summary>Number of the first level of batch <paramref name="b"/>.</summary>
+        public static int BatchStart(int b, int first) => b <= 0 ? 0 : first + (b - 1) * Batch;
+
+        /// <summary>The batch of level <paramref name="num"/>.</summary>
+        public static int BatchOf(int num, int first) => num < first ? 0 : 1 + (num - first) / Batch;
+
+        /// <summary>Levels in the first <paramref name="batches"/> batches.</summary>
+        public static int LevelsIn(int batches, int first) => batches <= 0 ? 0 : BatchStart(batches, first);
 
         /// <summary>Calendar day key yyyymmdd from the device's local date (as the prototype's dayKey).</summary>
         public static int DayKey(int year, int month, int day) => year * 10000 + month * 100 + day;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace KraftForm.Core
 {
-    /// <summary>One batch of 20 levels: its difficulty base.</summary>
+    /// <summary>One batch of levels (the first has <see cref="Progress.FirstBatch"/>, the others 20): its difficulty base.</summary>
     public sealed class BatchInfo
     {
         public int Base = 1;
@@ -40,6 +40,8 @@ namespace KraftForm.Core
 
         public int Seed;
         public List<BatchInfo> Batches = new List<BatchInfo> { new BatchInfo() };
+        /// <summary>Levels in the first batch: 50 for a new save, 20 for an old save that had already moved past it.</summary>
+        public int FirstBatch = Rules.FirstBatch;
         public HashSet<string> Cleared = new HashSet<string>();
         public Dictionary<string, int> Best = new Dictionary<string, int>();
         public Dictionary<string, int> First = new Dictionary<string, int>();
@@ -58,10 +60,22 @@ namespace KraftForm.Core
         public static string DailyKeyOf(int dayKey) => "d" + dayKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>The level Play starts: the first not yet cleared, capped at the last generated level.</summary>
-        public int NextPlayable() => Math.Min(Unlocked, Batches.Count * Rules.Batch - 1);
+        public int NextPlayable() => Math.Min(Unlocked, TotalLevels - 1);
 
         /// <summary>Every generated level is cleared: Play opens the batch screen instead.</summary>
-        public bool PendingBatch => Unlocked >= Batches.Count * Rules.Batch;
+        public bool PendingBatch => Unlocked >= TotalLevels;
+
+        /// <summary>Levels generated so far (every batch).</summary>
+        public int TotalLevels => Rules.LevelsIn(Batches.Count, FirstBatch);
+
+        /// <summary>The batch level <paramref name="num"/> belongs to.</summary>
+        public int BatchOf(int num) => Rules.BatchOf(num, FirstBatch);
+
+        /// <summary>Number of the first level of batch <paramref name="b"/>.</summary>
+        public int BatchStart(int b) => Rules.BatchStart(b, FirstBatch);
+
+        /// <summary>Levels in batch <paramref name="b"/>.</summary>
+        public int BatchSize(int b) => Rules.BatchSize(b, FirstBatch);
 
         /// <summary>Numbered levels cleared (daily keys not counted).</summary>
         public int ClearedLevels()
@@ -102,7 +116,7 @@ namespace KraftForm.Core
                 DailyStreak.OnClear(ref Daily.Last, ref Daily.Streak, ref Daily.Best, lv.DailyKey, yesterdayKey);
             }
             else if (lv.Num >= Unlocked) Unlocked = lv.Num + 1;
-            bool endOfBatch = !lv.IsDaily && lv.Num == Batches.Count * Rules.Batch - 1 && firstClear;
+            bool endOfBatch = !lv.IsDaily && lv.Num == TotalLevels - 1 && firstClear;
             return new ClearResult(ms, hadPrev ? prev : -1, isBest, firstClear, endOfBatch);
         }
 
@@ -118,15 +132,15 @@ namespace KraftForm.Core
             var first = new Dictionary<int, long>();
             var best = new Dictionary<int, long>();
             var gu = new Dictionary<int, int>();
-            for (int i = 0; i < Rules.Batch; i++)
+            for (int i = 0, start = BatchStart(b), size = BatchSize(b); i < size; i++)
             {
-                int num = b * Rules.Batch + i;
+                int num = start + i;
                 string k = KeyOf(num);
                 if (First.TryGetValue(k, out int f)) first[num] = f;
                 if (Best.TryGetValue(k, out int bs)) best[num] = bs;
                 if (GiveUps.TryGetValue(k, out int g)) gu[num] = g;
             }
-            return Adaptive.JudgeBatch(b, BaseOf(b), first, best, gu);
+            return Adaptive.JudgeBatch(b, BaseOf(b), first, best, gu, FirstBatch);
         }
 
         /// <summary>Open batch b + 1 with the verdict's base (once).</summary>

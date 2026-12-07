@@ -129,7 +129,7 @@ namespace KraftForm.Game
         public void Open(Progress p, int flyFrom, int justCleared = -1)
         {
             _p = p;
-            int total = p.Batches.Count * Rules.Batch;
+            int total = p.TotalLevels;
             if (!_built || _m.Total != total || _m.Seed != p.Seed) BuildMap(total, p.Seed);
             Resize();
             _m.Vel = 0; _m.GlideTo = null;
@@ -137,7 +137,7 @@ namespace KraftForm.Game
             int at = Math.Min(p.Unlocked, total - 1);
             _m.Scroll = _m.FocusY(_m.WaitFrom >= 0 ? _m.WaitFrom : at);
             _m.Clamp();
-            View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.T(KraftText.NextShort);
+            View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.Upcoming) : Loc.T(KraftText.NextShort);
             _replay = justCleared >= 0 ? justCleared : flyFrom;
             int shown = _replay >= 0 ? _replay : p.Unlocked - 1;   // a later visit shows the last cleared level, disabled
             View.Replay.Button.gameObject.SetActive(shown >= 0);
@@ -281,8 +281,8 @@ namespace KraftForm.Game
 
             // title follows the view; map buttons follow the crane
             double mid = _m.Scroll + _m.ViewH * 0.6;
-            int lvi = Math.Max(0, Math.Min(_m.Total - 1, (int)Math.Round((-mid - MapModel.D0) / MapModel.Step))), b = lvi / Rules.Batch;
-            if (b != _lastTitleB) { _lastTitleB = b; View.Title.text = Loc.T(KraftText.Batch) + " " + (b + 1) + " · " + Loc.F(KraftText.LevelsN, b * Rules.Batch + 1, b * Rules.Batch + Rules.Batch); }
+            int lvi = Math.Max(0, Math.Min(_m.Total - 1, (int)Math.Round((-mid - MapModel.D0) / MapModel.Step))), b = _p.BatchOf(lvi);
+            if (b != _lastTitleB) { _lastTitleB = b; int s0 = _p.BatchStart(b); View.Title.text = Loc.T(KraftText.Batch) + " " + (b + 1) + " · " + Loc.F(KraftText.LevelsN, s0 + 1, s0 + _p.BatchSize(b)); }
             View.ReplayHot.alpha = Mathf.MoveTowards(View.ReplayHot.alpha, _m.Buttons == MapModel.ButtonPhase.Wait ? 1 : 0, Time.unscaledDeltaTime / 0.35f);
             View.NextHot.alpha = Mathf.MoveTowards(View.NextHot.alpha, _m.Buttons == MapModel.ButtonPhase.Idle || _m.Buttons == MapModel.ButtonPhase.Land ? 1 : 0, Time.unscaledDeltaTime / 0.35f);
             double pu = (t - _popBtnAt) / 0.45;
@@ -337,9 +337,10 @@ namespace KraftForm.Game
             }
             _dots.End();
             _ribbons.Begin();
-            for (int b = 1; b * Rules.Batch < _m.Total; b++)
+            for (int b = 1; _p.BatchStart(b) < _m.Total; b++)
             {
-                double y = (MapModel.NodeY(b * Rules.Batch) + MapModel.NodeY(b * Rules.Batch - 1)) / 2;
+                int s0 = _p.BatchStart(b);
+                double y = (MapModel.NodeY(s0) + MapModel.NodeY(s0 - 1)) / 2;
                 if (y < y0 || y > y1) continue;
                 var r = _ribbons.Next();
                 r.Rect.anchoredPosition = Pos(MapModel.VW / 2, y);

@@ -113,9 +113,9 @@ namespace KraftForm.Game
             if (ForceTier >= 0)
             {
                 lv = _gen.Build(Hash.Hash2(s, num), ForceTier);
-                lv.Num = num; lv.Batch = num / Rules.Batch; lv.Idx = num % Rules.Batch;
+                lv.Num = num; lv.Batch = Rules.BatchOf(num, Rules.FirstBatch); lv.Idx = num - Rules.BatchStart(lv.Batch, Rules.FirstBatch);
             }
-            else lv = _gen.Generate(s, num, batchBase ?? (_ => 1));
+            else lv = _gen.Generate(s, num, batchBase ?? (_ => 1), Rules.FirstBatch);
             Begin(lv, false);
         }
 

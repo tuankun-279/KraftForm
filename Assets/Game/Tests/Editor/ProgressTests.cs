@@ -7,7 +7,7 @@ namespace KraftForm.Tests
 {
     public class ProgressTests
     {
-        static Level Lv(int num) => new Level { Num = num, Batch = num / Rules.Batch, Idx = num % Rules.Batch, Pool = new int[0], Targets = new Target[0] };
+        static Level Lv(int num) => new Level { Num = num, Batch = Rules.BatchOf(num, Rules.FirstBatch), Idx = num - Rules.BatchStart(Rules.BatchOf(num, Rules.FirstBatch), Rules.FirstBatch), Pool = new int[0], Targets = new Target[0] };
         static Level Daily(int dk) => new Level { Num = -1, Batch = -1, DailyKey = dk, Pool = new int[0], Targets = new Target[0] };
 
         [Test]
@@ -31,17 +31,21 @@ namespace KraftForm.Tests
         [Test]
         public void LastLevelOfABatch_EndsTheBatch_AndPlayWaitsForTheNextOne()
         {
+            // the first batch has 50 levels (owner, 2026-12-07), every later one 20
             var p = Progress.Fresh(7);
-            for (int i = 0; i < 19; i++) Assert.IsFalse(p.RecordClear(Lv(i), 1000, 1, 0).EndOfBatch);
-            Assert.IsTrue(p.RecordClear(Lv(19), 1000, 1, 0).EndOfBatch);
+            for (int i = 0; i < 49; i++) Assert.IsFalse(p.RecordClear(Lv(i), 1000, 1, 0).EndOfBatch);
+            Assert.IsTrue(p.RecordClear(Lv(49), 1000, 1, 0).EndOfBatch);
             Assert.IsTrue(p.PendingBatch);
-            Assert.AreEqual(19, p.NextPlayable());
+            Assert.AreEqual(49, p.NextPlayable());
             var v = p.Judge(0);
             p.AddBatchAfter(0, v.Next);
             p.AddBatchAfter(0, v.Next);
             Assert.AreEqual(2, p.Batches.Count, "added once");
             Assert.IsFalse(p.PendingBatch);
-            Assert.AreEqual(20, p.NextPlayable());
+            Assert.AreEqual(50, p.NextPlayable());
+            Assert.AreEqual(70, p.TotalLevels, "batch 2 has 20");
+            for (int i = 50; i < 69; i++) Assert.IsFalse(p.RecordClear(Lv(i), 1000, 1, 0).EndOfBatch);
+            Assert.IsTrue(p.RecordClear(Lv(69), 1000, 1, 0).EndOfBatch);
         }
 
         [Test]

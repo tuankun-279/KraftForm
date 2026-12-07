@@ -178,7 +178,7 @@ namespace KraftForm.Game
             Home.LevelValue.text = (n + 1).ToString();
             Home.BatchValue.text = P.Batches.Count.ToString();
             Home.ClearedValue.text = P.ClearedLevels().ToString();
-            Home.Play.Label.text = P.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.F(KraftText.PlayN, n + 1);
+            Home.Play.Label.text = P.PendingBatch ? Loc.T(KraftText.Upcoming) : Loc.F(KraftText.PlayN, n + 1);
             int dk = TodayKey();
             bool doneToday = P.Daily.Last == dk;
             Home.DailyState.text = doneToday && P.Best.TryGetValue(Progress.DailyKeyOf(dk), out int ms)
@@ -200,7 +200,7 @@ namespace KraftForm.Game
 
         public void StartLevel(int num)
         {
-            var lv = _gen.Generate(P.Seed, num, P.BaseOf);
+            var lv = _gen.Generate(P.Seed, num, P.BaseOf, P.FirstBatch);
             Show(Play.Hud);
             Play.Begin(lv, num == 0 && !P.TutDone);
             TrackStart(lv);
@@ -279,7 +279,7 @@ namespace KraftForm.Game
                 if (lv.IsDaily) { Go(UiPoints.ScreenCentre, true, () => Show(Home)); return; }   // never an ad after the daily
                 Action next = () => Go(UiPoints.ScreenCentre, true, () =>
                 {
-                    if (r.EndOfBatch) { OpenBatch(lv.Num / Rules.Batch); return; }
+                    if (r.EndOfBatch) { OpenBatch(P.BatchOf(lv.Num)); return; }
                     ShowMap(r.FirstClear ? lv.Num : -1, lv.Num);   // the crane flies from the level just cleared; Replay works on this visit only
                 });
                 if (r.FirstClear && AdAfterClear(lv.Num)) { InterstitialAds.Show("between_levels", () => next()); return; }
@@ -311,7 +311,7 @@ namespace KraftForm.Game
 
         BatchVerdict _verdict;
 
-        /// <summary>openBatch(b): the batch summary and the button that makes the next 20 levels.</summary>
+        /// <summary>openBatch(b): the batch summary and the button that makes the next 20 levels (every batch after the first has 20).</summary>
         void OpenBatch(int b)
         {
             _verdict = P.Judge(b);
@@ -345,8 +345,8 @@ namespace KraftForm.Game
         /// <summary>One level per frame, like the reference's setTimeout steps, so the bar moves.</summary>
         void MakeStep()
         {
-            int first = (_makeBatch + 1) * Rules.Batch;
-            _gen.Generate(P.Seed, first + _makeIndex, P.BaseOf);
+            int first = P.BatchStart(_makeBatch + 1);
+            _gen.Generate(P.Seed, first + _makeIndex, P.BaseOf, P.FirstBatch);
             _makeIndex++;
             SetProgress(_makeIndex / (float)Rules.Batch);
             Batch.Go.Label.text = Loc.F(KraftText.Making, _makeIndex);
