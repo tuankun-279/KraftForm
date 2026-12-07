@@ -157,12 +157,12 @@ namespace KraftForm.Game
             if (screen == Home) RenderHome();
         }
 
-        /// <summary>show("levels") + renderLevels(flyFrom).</summary>
-        public void ShowMap(int flyFrom)
+        /// <summary>show("levels") + renderLevels(flyFrom); <paramref name="justCleared"/> is the level cleared right before (Replay works on this visit only).</summary>
+        public void ShowMap(int flyFrom, int justCleared = -1)
         {
             Show(Map);
             Canvas.ForceUpdateCanvases();
-            MapCtl.Open(P, flyFrom);
+            MapCtl.Open(P, flyFrom, justCleared);
         }
 
         void ShowHowto(Action then)
@@ -280,7 +280,7 @@ namespace KraftForm.Game
                 Action next = () => Go(UiPoints.ScreenCentre, true, () =>
                 {
                     if (r.EndOfBatch) { OpenBatch(lv.Num / Rules.Batch); return; }
-                    ShowMap(r.FirstClear ? lv.Num : -1);   // the crane flies from the level just cleared
+                    ShowMap(r.FirstClear ? lv.Num : -1, lv.Num);   // the crane flies from the level just cleared; Replay works on this visit only
                 });
                 if (r.FirstClear && AdAfterClear(lv.Num)) { InterstitialAds.Show("between_levels", () => next()); return; }
                 next();

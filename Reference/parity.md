@@ -43,7 +43,7 @@ Proof is one of: a test name, a screenshot pair (`compare-<name>-1080x1920.png` 
 | Settings (sound, vibration, language, reset with confirm) | `#settings`, `#resetOv` | `SettingsView` | compare-settings, compare-reset |
 | Save notice | `#saveOv` | `PopupView` SaveNotice | compare-save-restored |
 | Batch complete and make 20 levels | `#batch`, `openBatch` | `BatchView`, `AppFlow.OpenBatch` | compare-batch |
-| Level map, crane flight, Replay/Next | `Map2` | Core `MapModel`, Game `MapController` | `MapModelTests` (regions match for 15 seeds), `PlaySceneTests.FirstClear_OpensTheMap_AndTheCraneFliesToTheNextLevel`, compare-map, compare-map-fly |
+| Level map, crane flight, Replay/Next | `Map2` | Core `MapModel`, Game `MapController` | `MapModelTests` (regions match for 15 seeds), `PlaySceneTests.FirstClear_OpensTheMap_AndTheCraneFliesToTheNextLevel`, compare-map, compare-map-fly, `MapReplayTests` (Replay after a clear, disabled on a later visit and after a restart, node tap starts an old level), replay-on / replay-off screenshots (Logs/replay-shots, 1080x1920) |
 
 ### Transitions (owner pick E, 2026-12-07)
 
@@ -83,6 +83,7 @@ Six moments of the triangle-tile transition. Screenshots: Logs/transition-shots/
 | 2026-12-03 | Settings | Shows "Progress is saved on this device only. Reinstalling loses it." under Reset progress | The line is not shown | Owner (Tuan) asked to remove it. |
 | 2026-12-03 | Settings | no privacy options | A "Privacy options" button shows where Google's consent rules require it | Needed by the consent form (UMP). |
 | 2026-12-07 | Screen and popup transitions | Screens switch at once; popups pop in (0.26 s); 16 paper bits on a clear | Triangle-tile screen transitions, diamond-clip popups and a 28-triangle burst on a clear (see "Transitions"). Input is blocked while one runs; a second tap is ignored. Full motion always, no reduced-motion variant. | Owner (Tuan) picked direction "E, triangle tiles". |
+| 2026-12-07 | Map Replay button | Replay (last cleared level) always works on every map visit (`replayIdx = flyFrom != null ? flyFrom : save.unlocked - 1`). | The map bottom bar keeps only Replay and Next. Replay works only on the map visit right after a clear (Result -> Map) and replays that level. On any later visit, and after an app restart, Replay stays in the same place but is disabled (alpha 0.5) and only Next works; old levels are replayed by tapping their node on the map. Session state only, nothing saved. Analytics unchanged. | Owner (Tuan) asked for it. |
 
 ## Known differences (technical, not visible as design changes)
 

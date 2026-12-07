@@ -117,8 +117,16 @@ namespace KraftForm.Game
 
         Sprite S(string name) => name != null && _sprites.TryGetValue(name, out var s) ? s : null;
 
-        /// <summary>render(flyFrom): open the map on the current level, or with the crane waiting on the level just cleared.</summary>
-        public void Open(Progress p, int flyFrom)
+        /// <summary>Replay works on this visit (the map was opened right after a clear).</summary>
+        public bool ReplayEnabled => _replay >= 0;
+
+        /// <summary>
+        /// render(flyFrom): open the map on the current level, or with the crane waiting on the level just cleared.
+        /// <paramref name="justCleared"/>: the level cleared right before this visit, or -1. Replay plays it only on that
+        /// visit; on any later visit Replay stays in place but disabled and an old level is replayed from its node
+        /// (owner, 2026-12-07). Session state only, nothing is saved.
+        /// </summary>
+        public void Open(Progress p, int flyFrom, int justCleared = -1)
         {
             _p = p;
             int total = p.Batches.Count * Rules.Batch;
@@ -130,9 +138,11 @@ namespace KraftForm.Game
             _m.Scroll = _m.FocusY(_m.WaitFrom >= 0 ? _m.WaitFrom : at);
             _m.Clamp();
             View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.F(KraftText.NextN, p.NextPlayable() + 1);
-            _replay = flyFrom >= 0 ? flyFrom : p.Unlocked - 1;
-            View.Replay.Button.gameObject.SetActive(_replay >= 0);
-            if (_replay >= 0) View.Replay.Label.text = Loc.F(KraftText.ReplayLast, _replay + 1);
+            _replay = justCleared >= 0 ? justCleared : flyFrom;
+            int shown = _replay >= 0 ? _replay : p.Unlocked - 1;   // a later visit shows the last cleared level, disabled
+            View.Replay.Button.gameObject.SetActive(shown >= 0);
+            View.Replay.Button.interactable = _replay >= 0;
+            if (shown >= 0) View.Replay.Label.text = Loc.F(KraftText.ReplayLast, shown + 1);
             _pendingStart = -1; _startAt = double.NaN; _lastTitleB = -1;
             _batchLabels.Clear();   // the language may have changed
             _bucket = int.MinValue;
