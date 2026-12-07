@@ -137,12 +137,12 @@ namespace KraftForm.Game
             int at = Math.Min(p.Unlocked, total - 1);
             _m.Scroll = _m.FocusY(_m.WaitFrom >= 0 ? _m.WaitFrom : at);
             _m.Clamp();
-            View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.F(KraftText.NextN, p.NextPlayable() + 1);
+            View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.T(KraftText.NextShort);
             _replay = justCleared >= 0 ? justCleared : flyFrom;
             int shown = _replay >= 0 ? _replay : p.Unlocked - 1;   // a later visit shows the last cleared level, disabled
             View.Replay.Button.gameObject.SetActive(shown >= 0);
             View.Replay.Button.interactable = _replay >= 0;
-            if (shown >= 0) View.Replay.Label.text = Loc.F(KraftText.ReplayLast, shown + 1);
+            if (shown >= 0) View.Replay.Label.text = Loc.T(KraftText.ReplayShort);   // owner: action only, no level number
             _pendingStart = -1; _startAt = double.NaN; _lastTitleB = -1;
             _batchLabels.Clear();   // the language may have changed
             _bucket = int.MinValue;

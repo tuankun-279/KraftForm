@@ -107,6 +107,29 @@ namespace KraftForm.Tests
             Assert.AreEqual(enabled, b.interactable, enabled ? "Replay works" : "Replay is disabled");
             Assert.AreEqual(enabled, _app.MapCtl.ReplayEnabled);
             Assert.IsTrue(_app.Map.Next.Button.interactable, "Next always works");
+            // owner: the labels are the action only, no level number
+            Assert.AreEqual(Loc.T(KraftText.ReplayShort), _app.Map.Replay.Label.text);
+            Assert.AreEqual(Loc.T(KraftText.NextShort), _app.Map.Next.Label.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Labels_AreTheActionOnly_InBothLanguages()
+        {
+            bool persist = Loc.Persist;
+            string was = Loc.Current;
+            Loc.Persist = false;
+            try
+            {
+                foreach (var (lang, replay, next) in new[] { ("vi", "Chơi lại", "Chơi tiếp"), ("en", "Replay", "Next") })
+                {
+                    yield return Load();
+                    Loc.Set(lang);
+                    yield return ClearAndGoToMap();
+                    Assert.AreEqual(replay, _app.Map.Replay.Label.text, lang);
+                    Assert.AreEqual(next, _app.Map.Next.Label.text, lang);
+                }
+            }
+            finally { Loc.Set(was); Loc.Persist = persist; }
         }
 
         int _played;
@@ -195,14 +218,25 @@ namespace KraftForm.Tests
         [UnityTest, Explicit("Screenshots for the owner; set the Game view size first.")]
         public IEnumerator Shots()
         {
-            yield return Load();
-            yield return ClearAndGoToMap();
-            yield return Wait(4f);   // the crane lands and Next turns red
-            yield return Shot("1-after-clear-replay-on");
-            yield return MapToHome();
-            yield return HomeToMap();
-            yield return Wait(0.6f);
-            yield return Shot("2-later-visit-replay-off");
+            bool persist = Loc.Persist;
+            string was = Loc.Current;
+            Loc.Persist = false;
+            try
+            {
+                foreach (var lang in new[] { "vi", "en" })
+                {
+                    yield return Load();
+                    Loc.Set(lang);
+                    yield return ClearAndGoToMap();
+                    yield return Wait(4f);   // the crane lands and Next turns red
+                    yield return Shot(lang + "-1-after-clear-replay-on");
+                    yield return MapToHome();
+                    yield return HomeToMap();
+                    yield return Wait(0.6f);
+                    yield return Shot(lang + "-2-later-visit-replay-off");
+                }
+            }
+            finally { Loc.Set(was); Loc.Persist = persist; }
         }
     }
 }

@@ -10,7 +10,7 @@ namespace KraftForm.Game
     {
         public const string Tagline = "Fill 3 silhouettes from one shared tray of pieces, as fast as you can.";
         public const string Level = "Level", Batch = "Batch", Cleared = "Cleared", Levels = "Levels", Howto = "How to play", Settings = "Settings";
-        public const string PlayN = "Play Level {0}", NextN = "Next · Level {0}", ReplayLast = "Replay Level {0}", GiveUp = "Give up", Paused = "Paused";
+        public const string PlayN = "Play Level {0}", NextShort = "Next", ReplayShort = "Replay", GiveUp = "Give up", Paused = "Paused";
         public const string PausedNote = "The timer is stopped. The board is hidden.", Resume = "Resume", GiveUpReplay = "Give up and replay";
         public const string Home = "Home", GiveUpQ = "Give up this level?", GiveUpNote = "You will replay this same level from the start, timer at 0.";
         public const string Tut1 = "Drag the piece the hand shows onto the marked cells", Tut2 = "Nice! Place the other piece to fill the shape";
@@ -66,7 +66,7 @@ namespace KraftForm.Game
             {
                 { Tagline, "Ghép 3 hình bóng từ một khay mảnh chung, càng nhanh càng tốt." },
                 { Level, "Màn" }, { Batch, "Đợt" }, { Cleared, "Đã xong" }, { Levels, "Danh sách màn" }, { Howto, "Cách chơi" }, { Settings, "Cài đặt" },
-                { PlayN, "Chơi Màn {0}" }, { NextN, "Chơi tiếp · Màn {0}" }, { ReplayLast, "Chơi lại Màn {0}" }, { GiveUp, "Bỏ cuộc" }, { Paused, "Tạm dừng" },
+                { PlayN, "Chơi Màn {0}" }, { NextShort, "Chơi tiếp" }, { ReplayShort, "Chơi lại" }, { GiveUp, "Bỏ cuộc" }, { Paused, "Tạm dừng" },
                 { PausedNote, "Đồng hồ đã dừng. Bảng được che lại." }, { Resume, "Chơi tiếp" }, { GiveUpReplay, "Bỏ cuộc và chơi lại" },
                 { Home, "Trang chính" }, { GiveUpQ, "Bỏ cuộc màn này?" }, { GiveUpNote, "Bạn sẽ chơi lại đúng màn này từ đầu, đồng hồ về 0." },
                 { Tut1, "Kéo mảnh có bàn tay chỉ vào ô được đánh dấu" }, { Tut2, "Đúng rồi! Đặt nốt mảnh còn lại để lấp kín hình" },
