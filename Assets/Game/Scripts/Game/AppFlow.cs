@@ -326,7 +326,7 @@ namespace KraftForm.Game
             Batch.Progress.SetActive(false);
             SetProgress(0);
             Batch.Go.Button.interactable = true;
-            Batch.Go.Label.text = Loc.T(KraftText.MakeBatch);
+            Batch.Go.Label.text = Loc.T(KraftText.Upcoming);
             Batch.Go.Button.onClick.RemoveAllListeners();
             Batch.Go.Button.onClick.AddListener(MakeBatch);
             Show(Batch);

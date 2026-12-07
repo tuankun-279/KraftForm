@@ -223,9 +223,11 @@ namespace KraftForm.Tests
             Assert.AreEqual(Loc.T(KraftText.Upcoming), _app.Home.Play.Label.text);
             yield return HomeToMap();
             Assert.AreEqual(Loc.T(KraftText.Upcoming), _app.Map.Next.Label.text);
+            Assert.AreEqual(Loc.T(KraftText.CloudReady), _app.MapCtl.View.CloudNote.text, "the ribbon over the clouds");
             _app.Map.Next.Button.onClick.Invoke();   // opens the batch summary, as before
             yield return WaitIdle();
             Assert.IsTrue(_app.Batch.gameObject.activeSelf, "batch summary");
+            Assert.AreEqual(Loc.T(KraftText.Upcoming), _app.Batch.Go.Label.text, "the summary's button too");
         }
 
         [UnityTest, Explicit("Screenshots for the owner; set the Game view size first.")]
@@ -244,6 +246,10 @@ namespace KraftForm.Tests
                     yield return HomeToMap();
                     yield return Wait(1.5f);
                     yield return Shot(lang + "-3-upcoming-levels");
+                    _app.Map.Next.Button.onClick.Invoke();
+                    yield return WaitIdle();
+                    yield return Wait(0.4f);
+                    yield return Shot(lang + "-4-batch-summary");
                 }
             }
             finally { Loc.Set(was); Loc.Persist = persist; }
