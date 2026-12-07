@@ -39,11 +39,24 @@ Proof is one of: a test name, a screenshot pair (`compare-<name>-1080x1920.png` 
 | How to play | `#howto` | `HowtoView` | compare-howto |
 | Play HUD (pause top-left, level, timer, chips, hint, toast) | `#play` | `PlayHud` | compare-play-chips |
 | Pause, Leave level?, Give up confirm | `#pauseOv`, `#quitOv`, `#confirmOv` | `PopupView`, `AppFlow` | compare-pause, compare-quit, compare-giveup-confirm, `PlaySceneTests.GiveUp_AsksFirst_ThenReplaysTheSameLevel` |
-| Clear popup (stars, cheer, time, new best, splits, paper bits) | `#cele` | `ResultView` | compare-result |
+| Clear popup (stars, cheer, time, new best, splits, paper triangle burst) | `#cele` | `ResultView` | compare-result |
 | Settings (sound, vibration, language, reset with confirm) | `#settings`, `#resetOv` | `SettingsView` | compare-settings, compare-reset |
 | Save notice | `#saveOv` | `PopupView` SaveNotice | compare-save-restored |
 | Batch complete and make 20 levels | `#batch`, `openBatch` | `BatchView`, `AppFlow.OpenBatch` | compare-batch |
 | Level map, crane flight, Replay/Next | `Map2` | Core `MapModel`, Game `MapController` | `MapModelTests` (regions match for 15 seeds), `PlaySceneTests.FirstClear_OpensTheMap_AndTheCraneFliesToTheNextLevel`, compare-map, compare-map-fly |
+
+### Transitions (owner pick E, 2026-12-07)
+
+Six moments of the triangle-tile transition. Screenshots: Logs/transition-shots/<name>-mid and -end at 1080x1920 and 720x1600 (owner's PC, not in git).
+
+| Moment | Reference v9.1 | Unity owner | Proof |
+|---|---|---|---|
+| Home -> Map (forward: the old screen's 224 tiles flip away from the tapped button, 400 ms each, wave 373 ms) | screen switches at once | `ScreenTransition`, `TriangleTilesGraphic`, Core `TriangleTiles` | `TransitionTests.EveryTransition_EndsOnTheTargetScreen_WithInputOn`, `TransitionCoreTests`, shots 1-home-to-map |
+| Map -> Play (forward, from the Next button; the clock still starts at the first piece touch) | screen switches at once | `ScreenTransition`, `AppFlow.Go` | `TransitionTests.EveryTransition_EndsOnTheTargetScreen_WithInputOn`, shots 2-map-to-play |
+| Pause open / close (diamond clip: point -> diamond -> card, 613 ms; close 320 ms back to the pause button; scrim fade 293 / 320 ms) | popIn 0.26 s | `PopupMotion`, `DiamondClipGraphic` | `TransitionTests.TileFrame_DoesNotAllocate`, shots 3-pause-open, 3-pause-close |
+| Level clear (28 paper triangles `ui_tri_paper` in the six piece-colour roles burst from the board centre, 1067 ms; the result card opens with the diamond clip at the same time) | 16 paper bits, celeIn 0.35 s | `WinBurst`, `ResultView`, `PopupMotion` | `TransitionTests.LevelClear_ResultToMap_ThenTheCraneFlies`, shots 4-level-clear |
+| Result -> Map (back: the new screen's tiles flip in from the screen centre over the old screen, 507 ms each; the crane takes off only after it ends) | screen switches at once | `ScreenTransition`, `MapController` hold | `TransitionTests.LevelClear_ResultToMap_ThenTheCraneFlies`, `PlaySceneTests.FirstClear_OpensTheMap_AndTheCraneFliesToTheNextLevel`, shots 5-result-to-map |
+| Map -> Home (back, from the back button) | screen switches at once | `ScreenTransition` | `TransitionTests.EveryTransition_EndsOnTheTargetScreen_WithInputOn`, `TransitionTests.TwentyTransitions_ReleaseEveryTexture`, shots 6-map-to-home |
 
 ### Services
 
@@ -69,6 +82,7 @@ Proof is one of: a test name, a screenshot pair (`compare-<name>-1080x1920.png` 
 | 2026-12-03 | Pause > Give up and replay | Replays at once; the confirm card `#confirmOv` exists but is never opened. | Opens the confirm popup "Give up this level?". Give up and replay restarts the same level (give-up counted). Keep playing returns to the Pause card. | Owner (Tuan) asked for a confirmation popup. |
 | 2026-12-03 | Settings | Shows "Progress is saved on this device only. Reinstalling loses it." under Reset progress | The line is not shown | Owner (Tuan) asked to remove it. |
 | 2026-12-03 | Settings | no privacy options | A "Privacy options" button shows where Google's consent rules require it | Needed by the consent form (UMP). |
+| 2026-12-07 | Screen and popup transitions | Screens switch at once; popups pop in (0.26 s); 16 paper bits on a clear | Triangle-tile screen transitions, diamond-clip popups and a 28-triangle burst on a clear (see "Transitions"). Input is blocked while one runs; a second tap is ignored. Full motion always, no reduced-motion variant. | Owner (Tuan) picked direction "E, triangle tiles". |
 
 ## Known differences (technical, not visible as design changes)
 
@@ -79,7 +93,7 @@ Proof is one of: a test name, a screenshot pair (`compare-<name>-1080x1920.png` 
 
 ## Art: everything is generated art (exceptions)
 
-Every visible shape in the game is a sprite or texture made with the Codex CLI. The art pipeline is `ArtRef/prompts` plus `ArtRef/tools/cut_batch1.py` and `cut_batch2.py`. No visual is drawn in code. The white shape kit comes from `ArtRef/prompts/raw16_shape_kit.txt`. It provides the plain sheet, rounded square, ring, bar, tape, strip, diamond, circle, triangle, corner, soft glow and folded tile. The UI uses it as the `kit_*` sprites in `Art/UI/Common`, tinted by the theme. The board uses it as one atlas, `Art/Board/shape_kit.png`. The board shader samples that atlas for every shape. Rounded and soft shapes are 9-sliced from the atlas, dashes repeat the bar, and folded tiles blend two colours by the tile's shading. The board is still one instanced draw call. The former code-drawn helper sprites `ui_rect`, `ui_half`, `ui_ring` and `ui_fold10` are deleted.
+Every visible shape in the game is a sprite or texture made with the Codex CLI. The art pipeline is `ArtRef/prompts` plus `ArtRef/tools/cut_batch1.py`, `cut_batch2.py` and `cut_batch3.py`. No visual is drawn in code. The white shape kit comes from `ArtRef/prompts/raw16_shape_kit.txt`. It provides the plain sheet, rounded square, ring, bar, tape, strip, diamond, circle, triangle, corner, soft glow and folded tile. The UI uses it as the `kit_*` sprites in `Art/UI/Common`, tinted by the theme. The board uses it as one atlas, `Art/Board/shape_kit.png`. The board shader samples that atlas for every shape. Rounded and soft shapes are 9-sliced from the atlas, dashes repeat the bar, and folded tiles blend two colours by the tile's shading. The board is still one instanced draw call. The former code-drawn helper sprites `ui_rect`, `ui_half`, `ui_ring` and `ui_fold10` are deleted.
 
 Allowed exceptions (no visible shape is drawn):
 
@@ -87,6 +101,7 @@ Allowed exceptions (no visible shape is drawn):
 - Meshes that only carry generated textures: `MapGround` (`ground.png` tiled and tinted per region), `MapRibbon` (`road.png` and `water.png` along the road and rivers) and the `BoardBatch` unit quad (`shape_kit.png`, `grain_board.png`, `grain_kraft.png`). Their geometry is a plain strip or quad, and all they show is the generated art.
 - Unity's UI Shadow and Outline effects copy the generated sprite they sit on, offset and tinted (card shadows, and the outlines of the How-to mini-board cells). They draw no new shape.
 - `UIAssetImporter` reads a PNG only to measure its 9-slice border. It is not a visual.
+- The transition meshes carry no art of their own: `TriangleTilesGraphic` cuts a screenshot of the game into triangles, and `DiamondClipGraphic` is an invisible mask shape for the popup card. The burst triangles are the generated sprite `ui_tri_paper` (`ArtRef/prompts/raw17_tri_paper.txt`, cut by `ArtRef/tools/cut_batch3.py`).
 
 ## Not ported yet
 

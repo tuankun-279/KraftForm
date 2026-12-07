@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using KraftForm.Core;
+using KraftForm.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -31,6 +32,8 @@ namespace KraftForm.Game
         public event Action<int> PlayLevel;
         /// <summary>Next was tapped with every level cleared, or the cloud band: the app opens the batch screen.</summary>
         public event Action PlayNext;
+        /// <summary>Screen point of what was tapped for the last <see cref="PlayLevel"/> or <see cref="PlayNext"/> (the transition starts there).</summary>
+        public Vector2 From { get; private set; }
 
         readonly MapModel _m = new MapModel();
         readonly List<double> _tx = new List<double>(), _ty = new List<double>();
@@ -82,10 +85,10 @@ namespace KraftForm.Game
 
         void Awake()
         {
-            View.Back.onClick.AddListener(() => { PlayLevel?.Invoke(-1); });
-            View.Replay.Button.onClick.AddListener(() => { if (_replay >= 0) PlayLevel?.Invoke(_replay); });
-            View.Next.Button.onClick.AddListener(OnNext);
-            View.CloudButton.onClick.AddListener(() => { if (_p != null && _p.PendingBatch) PlayNext?.Invoke(); });
+            View.Back.onClick.AddListener(() => { FromButton(View.Back); PlayLevel?.Invoke(-1); });
+            View.Replay.Button.onClick.AddListener(() => { if (_replay >= 0) { FromButton(View.Replay.Button); PlayLevel?.Invoke(_replay); } });
+            View.Next.Button.onClick.AddListener(() => { FromButton(View.Next.Button); OnNext(); });
+            View.CloudButton.onClick.AddListener(() => { if (_p != null && _p.PendingBatch) { FromButton(View.CloudButton); PlayNext?.Invoke(); } });
 
             if (View.Sprites != null) foreach (var s in View.Sprites) if (s != null) _sprites[s.name] = s;
             _patch = S("map_ground_patch"); _paddyGreen = S("map_paddy_green"); _paddyRipe = S("map_paddy_ripe");
@@ -202,6 +205,8 @@ namespace KraftForm.Game
             _m.ViewH = r.height / _k;
         }
 
+        void FromButton(Component b) => From = UiPoints.CentreOnScreen((RectTransform)b.transform);
+
         void OnNext()
         {
             if (_p == null) return;
@@ -217,6 +222,13 @@ namespace KraftForm.Game
             if (_p == null) return;
             double t = Now;
             Resize();
+            if (InputGate.Blocked)
+            {
+                // a transition is running: the crane waits until the map is fully on screen (owner, 2026-12-07)
+                if (_m.WaitFrom >= 0 && !double.IsNaN(_m.WaitAutoAt)) _m.WaitAutoAt = t + MapModel.AutoTakeoffSeconds;
+                Layout();
+                return;
+            }
             switch (_m.Update(t))
             {
                 case MapModel.Tick.TookOff: Haptics.Play(Haptics.Kind.Tick); break;
@@ -604,6 +616,7 @@ namespace KraftForm.Game
                 if (i >= 0)
                 {
                     var st = _m.StateOf(i, IsCleared, _p.Unlocked, Now);
+                    From = e.position;
                     if (_m.WaitFrom >= 0 && i == _m.WaitTo) { _m.Go(Now); _pendingStart = i; }
                     else if (st != MapModel.NodeState.Locked) PlayLevel?.Invoke(i);
                 }

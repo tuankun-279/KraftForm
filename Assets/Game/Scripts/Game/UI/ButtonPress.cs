@@ -39,7 +39,7 @@ namespace KraftForm.Game
         {
             if (_t >= 1 && !_down) return;
             _t = Mathf.Min(1, _t + Time.unscaledDeltaTime / (_down ? 0.05f : 0.12f));
-            float s = _down ? Mathf.Lerp(1, 0.96f, _t) : Mathf.LerpUnclamped(0.96f, 1, ResultView.Bezier(_t, 0.3f, 1.6f, 0.5f, 1f));
+            float s = _down ? Mathf.Lerp(1, 0.96f, _t) : Mathf.LerpUnclamped(0.96f, 1, KraftForm.Core.CubicBezierEase.Eval(_t, 0.3f, 1.6f, 0.5f, 1f));
             _rt.localScale = _scale * s;
         }
     }

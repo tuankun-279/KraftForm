@@ -207,6 +207,8 @@ namespace KraftForm.Tests
             while (!_app.Result.gameObject.activeSelf && w < 3) { w += Time.unscaledDeltaTime; yield return null; }
             Assert.IsTrue(_app.Result.gameObject.activeSelf, "result popup");
             _app.Result.Tap.onClick.Invoke();
+            w = 0;
+            while (_app.Transition != null && _app.Transition.Busy && w < 3) { w += Time.unscaledDeltaTime; yield return null; }   // Result -> Map with the tiles
             yield return null;
             Assert.IsTrue(_app.Map.gameObject.activeSelf, "map after a clear");
             var m = _app.MapCtl.Model;

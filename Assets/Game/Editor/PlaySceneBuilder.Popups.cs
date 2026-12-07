@@ -18,6 +18,7 @@ namespace KraftForm.EditorTools
             var ov = Node(name, parent);
             Stretch(ov);
             var bgImg = Paint(ov, pause ? UiRole.Background : UiRole.Overlay, 1f, true, Scrim);
+            Graphic scrimImg = null;
             backdrop = ov.gameObject.AddComponent<Button>();
             backdrop.transition = Selectable.Transition.None;
             var nav = backdrop.navigation; nav.mode = Navigation.Mode.None; backdrop.navigation = nav;
@@ -25,11 +26,12 @@ namespace KraftForm.EditorTools
             {
                 var scrim = Node("Scrim", ov);
                 Stretch(scrim);
-                Paint(scrim, UiRole.Text, 0.88f, false, Scrim);   // 72% ink in the reference; raised for linear-space blending
+                scrimImg = Paint(scrim, UiRole.Text, 0.88f, false, Scrim);   // 72% ink in the reference; raised for linear-space blending
             }
             var area = Node("Area", ov);
             Stretch(area, 24 * U, 24 * U, 24 * U, 24 * U);
-            card = Node("Card", area);
+            var clip = Clip(area);
+            card = Node("Card", clip.transform);
             card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
             card.sizeDelta = new Vector2(Mathf.Min(320, 360 - 48) * U, 100);
             var img = Paper(card, UiRole.Surface, "paper_card", ModalSlice, true);
@@ -37,9 +39,35 @@ namespace KraftForm.EditorTools
             Flap(card, UiRole.Fold, "paper_card", ModalSlice);
             VStack(card, pause ? 10 : 10, 20, 20, 20, 20, pause ? TextAnchor.UpperCenter : TextAnchor.UpperLeft);
             FitHeight(card);
-            card.gameObject.AddComponent<PopIn>();
+            Motion(ov, card, clip, scrimImg != null ? new Graphic[] { bgImg, scrimImg } : new Graphic[] { bgImg });
             ov.gameObject.SetActive(false);
             return ov;
+        }
+
+        /// <summary>The clip shape of a popup card (diamond open / close), stretched over <paramref name="parent"/>, off until it moves.</summary>
+        static DiamondClipGraphic Clip(Transform parent)
+        {
+            var rt = Node("Clip", parent);
+            Stretch(rt);
+            rt.gameObject.AddComponent<CanvasRenderer>();
+            var g = rt.gameObject.AddComponent<DiamondClipGraphic>();
+            g.raycastTarget = false;
+            g.color = Color.white;   // never shown: the mask hides its graphic
+            g.enabled = false;
+            var m = rt.gameObject.AddComponent<Mask>();
+            m.showMaskGraphic = false;
+            m.enabled = false;
+            return g;
+        }
+
+        static PopupMotion Motion(RectTransform popup, RectTransform card, DiamondClipGraphic clip, Graphic[] scrims)
+        {
+            var m = popup.gameObject.AddComponent<PopupMotion>();
+            m.Card = card;
+            m.Clip = clip;
+            m.ClipMask = clip.GetComponent<Mask>();
+            m.Scrims = scrims;
+            return m;
         }
 
         static PopupView BuildPause(Transform parent)
@@ -47,6 +75,7 @@ namespace KraftForm.EditorTools
             var ov = Overlay(parent, "Pause", true, out var card, out _);
             var view = ov.gameObject.AddComponent<PopupView>();
             view.Card = card;
+            view.Motion = ov.GetComponent<PopupMotion>();
             var crane = Crane(card, "Crane", 64, true);
             LE(crane, 64 * 0.64f, -1, 64);
             card.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
@@ -71,6 +100,7 @@ namespace KraftForm.EditorTools
             var ov = Overlay(parent, name, pause, out var card, out _);
             var view = ov.gameObject.AddComponent<PopupView>();
             view.Card = card;
+            view.Motion = ov.GetComponent<PopupMotion>();
             var align = pause ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
             view.Title = Disp(Text(card, "Title", UiRole.Text, 23.2f, FontStyles.Bold, title, align, true));
             view.Note = Text(card, "Note", UiRole.TextMuted, 16, FontStyles.Normal, note, align, true);
@@ -85,6 +115,7 @@ namespace KraftForm.EditorTools
             var ov = Overlay(parent, "Settings", false, out var card, out var backdrop);
             var view = ov.gameObject.AddComponent<SettingsView>();
             view.Backdrop = backdrop;
+            view.Motion = ov.GetComponent<PopupMotion>();
             card.GetComponent<VerticalLayoutGroup>().spacing = 6 * U;
             var bar = Node("Bar", card);
             LE(bar, 44);
@@ -143,11 +174,13 @@ namespace KraftForm.EditorTools
         {
             var ov = Node("Result", parent);
             Stretch(ov);
-            Paint(ov, UiRole.Overlay, 1, true, Scrim);
+            var scrim = Paint(ov, UiRole.Overlay, 1, true, Scrim);
             var view = ov.gameObject.AddComponent<ResultView>();
             view.Tap = ov.gameObject.AddComponent<Button>();
             view.Tap.transition = Selectable.Transition.None;
-            var card = Node("Card", ov);
+            var nav = view.Tap.navigation; nav.mode = Navigation.Mode.None; view.Tap.navigation = nav;
+            var clip = Clip(ov);
+            var card = Node("Card", clip.transform);
             card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
             card.sizeDelta = new Vector2(280 * U, 100);
             Card(card, 10);
@@ -183,19 +216,32 @@ namespace KraftForm.EditorTools
             Label(bt, UiRole.Surface, 13.6f, FontStyles.Bold, KraftText.NewBest, TextAlignmentOptions.Center, true);
             view.BestBadge = badge.gameObject;
             view.Splits = Text(card, "Splits", UiRole.TextMuted, 12, FontStyles.Normal, "-");
-            for (int i = 0; i < 16; i++)
-            {
-                var bit = Node("Bit" + i, card);
-                bit.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                bit.anchorMin = bit.anchorMax = new Vector2(0.5f, 0.6f);
-                bit.sizeDelta = new Vector2(9 * U, 9 * U);
-                var img = bit.gameObject.AddComponent<Image>();
-                img.sprite = Spr(i % 3 == 2 ? "confetti_diamond" : "confetti_square");
-                img.color = _theme.Board.Piece(i % 7); img.raycastTarget = false;
-                view.Bits[i] = bit;
-            }
+            view.Motion = Motion(ov, card, clip, new Graphic[] { scrim });
+            view.Burst = BuildBurst(ov);
             ov.gameObject.SetActive(false);
             return view;
+        }
+
+        /// <summary>The level-clear burst: 28 paper triangles (ui_tri_paper) in the six piece-colour roles, over the card.</summary>
+        static WinBurst BuildBurst(Transform parent)
+        {
+            var rt = Node("Burst", parent);
+            Stretch(rt);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            var burst = rt.gameObject.AddComponent<WinBurst>();
+            burst.Bits = new Image[28];
+            var roles = new[] { UiRole.Piece0, UiRole.Piece1, UiRole.Piece2, UiRole.Piece3, UiRole.Piece4, UiRole.Piece5 };
+            for (int i = 0; i < burst.Bits.Length; i++)
+            {
+                var bit = Node("Tri" + i, rt);
+                bit.anchorMin = bit.anchorMax = bit.pivot = new Vector2(0.5f, 0.5f);
+                bit.sizeDelta = new Vector2(12 * U, 10.2f * U);   // the sprite's 100 x 85 shape, 12 CSS px wide
+                var img = Paint(bit, roles[i % roles.Length], 1, false, "ui_tri_paper");
+                img.preserveAspect = true;
+                burst.Bits[i] = img;
+                bit.gameObject.SetActive(false);
+            }
+            return burst;
         }
     }
 }
