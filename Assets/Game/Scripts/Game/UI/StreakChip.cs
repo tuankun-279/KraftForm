@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace KraftForm.Game
 {
-    /// <summary>The streak on Home's top bar: a small seven-pleat fan of this week and the streak number. Opens the streak popup.</summary>
+    /// <summary>The streak on Home's streak card: the seven-pleat fan of this week and the streak number. The card opens the streak popup.</summary>
     public sealed class StreakChip : MonoBehaviour
     {
         public Button Button;

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace KraftForm.EditorTools
 {
-    // The streak chip on Home and the streak popup (owner pick N5 "paper fan" + the N1 cycle strip, 2026-12-08).
+    // The streak fan (Home's streak card, built in BuildHome) and the streak popup (owner pick N5 "paper fan" + the N1 cycle strip, 2026-12-08).
     // Art: the kit's paper triangle (kit_triangle) for every pleat and facet, kit_circle for the hub, icon_check for
     // the tick, kit_paper for the strip, paper_ribbon for the gold tags, the existing popup card, buttons and close icon.
     public static partial class PlaySceneBuilder
@@ -83,26 +83,6 @@ namespace KraftForm.EditorTools
             fan.sizeDelta = new Vector2(w * U, h * U);
             fan.pivot = new Vector2(hubX / w, 1 - hubY / h);
             return fan;
-        }
-
-        /// <summary>Home's streak chip: a paper tile with the week's mini fan and the streak number.</summary>
-        static StreakChip BuildStreakChip(Transform bar)
-        {
-            var rt = Node("StreakChip", bar);
-            LE(rt, 44, -1, 96);
-            var lb = Btn(rt, BtnKind.Icon, null);
-            var chip = rt.gameObject.AddComponent<StreakChip>();
-            chip.Button = lb.Button;
-            var fan = FanBox(rt, "Fan", 40, 24, 20, 21);
-            fan.anchorMin = fan.anchorMax = new Vector2(0, 0.5f);
-            fan.anchoredPosition = new Vector2((8 + 20) * U, -(21 - 12) * U);
-            for (int i = 0; i < 7; i++) chip.Pleats[i] = Pleat(fan, i, 18, 0, 1.2f);
-            Hub(fan, 5, 2);
-            var v = Node("Value", rt);
-            Place(v, new Vector2(1, 0.5f), -12, 1, 40, 40);
-            chip.Value = Disp(Label(v, UiRole.Text, 26, FontStyles.Bold, "0", TextAlignmentOptions.Right, false, 0, false));
-            rt.gameObject.SetActive(false);
-            return chip;
         }
 
         static StreakPopup BuildStreakPopup(Transform parent)

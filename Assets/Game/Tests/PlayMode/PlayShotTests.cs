@@ -248,12 +248,14 @@ namespace KraftForm.Tests
                 Release();
 
                 yield return Open(Streaker(4, 0, 9, 6), size);
+                yield return Shot("streak-home-played", size);
                 _app.Home.StreakChip.Button.onClick.Invoke();
                 yield return Wait(0.8f);
                 yield return Shot("streak-played", size);
                 Release();
 
                 yield return Open(Streaker(9, 3, 9, 2), size);
+                yield return Shot("streak-home-zero", size);
                 _app.Home.StreakChip.Button.onClick.Invoke();
                 yield return Wait(0.8f);
                 yield return Shot("streak-broken", size);
@@ -270,6 +272,10 @@ namespace KraftForm.Tests
                 yield return Shot("streak-fan-opening", size);
                 yield return Wait(1.0f);
                 yield return Shot("streak-reward-full", size);
+                Release();
+
+                yield return Open(Played(), size);   // level 5: before the daily (level 7)
+                yield return Shot("streak-home-before-7", size);
                 Release();
             }
         }

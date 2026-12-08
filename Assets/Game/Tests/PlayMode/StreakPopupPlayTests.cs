@@ -113,10 +113,23 @@ namespace KraftForm.Tests
         }
 
         [UnityTest]
+        public IEnumerator StreakCard_PlayButtonStartsTheDaily_CardOpensThePopup()
+        {
+            yield return Load(Player(3, 1, 3, 4));
+            Assert.IsTrue(_app.Home.DailyGo.activeSelf, "not played: the play button");
+            Assert.AreEqual("3", _app.Home.StreakChip.Value.text);
+            _app.Home.DailyPlay.onClick.Invoke();
+            yield return Wait(1.2f);
+            Assert.IsFalse(_app.Streak.gameObject.activeSelf, "the play button does not open the popup");
+            Assert.IsTrue(_app.Play.Session.Level.IsDaily);
+        }
+
+        [UnityTest]
         public IEnumerator PlayedToday_OnlyClose()
         {
             yield return Load(Player(4, 0, 9, 6));
             Assert.IsTrue(_app.Home.DailyDoneMark.activeSelf);
+            Assert.IsFalse(_app.Home.DailyGo.activeSelf, "done: no play button");
             yield return TapChip();
             var s = _app.Streak;
             Assert.AreEqual(Loc.T(KraftText.TodayPlayed), s.Status.text);

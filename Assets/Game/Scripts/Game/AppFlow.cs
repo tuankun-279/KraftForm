@@ -93,8 +93,9 @@ namespace KraftForm.Game
         void Wire()
         {
             Home.Settings.onClick.AddListener(OpenSettings);
-            Home.Daily.onClick.AddListener(() => OpenDaily(Home.Daily));
-            if (Home.StreakChip != null) Home.StreakChip.Button.onClick.AddListener(() => OpenStreak(false));
+            // the streak card opens the streak popup; its play button starts today's challenge
+            Home.Daily.onClick.AddListener(() => { if (Home.DailyHand != null) Home.DailyHand.Hide(); OpenStreak(false); });
+            if (Home.DailyPlay != null) Home.DailyPlay.onClick.AddListener(() => OpenDaily(Home.DailyPlay));
             if (Streak != null)
             {
                 Streak.Close.onClick.AddListener(Streak.Hide);
