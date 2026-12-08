@@ -76,6 +76,8 @@ namespace KraftForm.EditorTools
             Place(tape, new Vector2(0.5f, 1), 0, 6, 56, 14);
             tape.localRotation = Quaternion.Euler(0, 0, 3);
             Paint(tape, UiRole.Accent, 0.65f, false, "kit_tape");
+            // the daily card opens at level 7: the hand taps it once
+            view.DailyHand = BuildPointerHand(daily, "UnlockHand", 40, 0);
 
             // main buttons
             var stack = Node("Buttons", col);
@@ -300,21 +302,53 @@ namespace KraftForm.EditorTools
             Place(hic, new Vector2(0, 0.5f), 22, 0, 20, 20);
             hic.pivot = new Vector2(0, 0.5f);
             Paint(hic, UiRole.Text, 1, false, "icon_hint").preserveAspect = true;
-
-            // level-1 guide ribbon (.tut): bottom 4, left/right 12, ink ribbon
-            var tut = Node("Tutorial", screen);
-            tut.anchorMin = new Vector2(0, 0); tut.anchorMax = new Vector2(1, 0); tut.pivot = new Vector2(0.5f, 0);
-            tut.offsetMin = new Vector2(12 * U, 4 * U + 12 * U); tut.offsetMax = new Vector2(-12 * U, 0);
-            Paint(tut, UiRole.Text);
-            DropShadow(tut.GetComponent<Image>(), 4);
-            VStack(tut, 6, 12, 12, 8, 8, TextAnchor.MiddleCenter);
-            FitHeight(tut);
-            hud.TutorialText = Text(tut, "Text", UiRole.Surface, 14.4f, FontStyles.Bold, KraftText.Tut1);
-            var go = Node("Go", tut); LE(go, 52);
-            hud.TutorialGo = Btn(go, BtnKind.Primary, KraftText.TutGo, 17.6f, false);
-            hud.Tutorial = tut.gameObject;
-            tut.gameObject.SetActive(false);
+            // the hint unlocks at level 6: the hand taps it once (the level-1 guide has no ribbon or text any more)
+            hud.HintHand = BuildPointerHand(hint, "UnlockHand", 70, 0);
             return hud;
+        }
+
+        /// <summary>
+        /// The "look here" hand of a feature unlock: the level-1 guide's paper hand (finger and palm from the kit's
+        /// rounded sheet with an ink edge, like BoardView.HandPart) and the kit ring, in theme colours. It points down
+        /// at its parent's centre moved by (x, y) CSS px, from above, leaning like the board hand. Hidden at start.
+        /// </summary>
+        static PointerHand BuildPointerHand(Transform parent, string name, float x, float y)
+        {
+            var root = Node(name, parent);
+            root.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Place(root, new Vector2(0.5f, 0.5f), x, y, 0, 0);
+            var ph = root.gameObject.AddComponent<PointerHand>();
+
+            var ring = Node("Ring", root);
+            Place(ring, new Vector2(0.5f, 0.5f), 0, 0, 28, 28);
+            Paint(ring, UiRole.Text, 0.6f, false, "kit_ring");
+            ph.Ring = ring;
+            ph.RingGroup = ring.gameObject.AddComponent<CanvasGroup>();
+            ph.RingGroup.blocksRaycasts = false; ph.RingGroup.interactable = false;
+
+            const float travel = 8;   // CSS px
+            var hand = Node("Hand", root);
+            hand.anchorMin = hand.anchorMax = new Vector2(0.5f, 0.5f);
+            hand.pivot = new Vector2(0.5f, 1);   // the fingertip
+            hand.sizeDelta = new Vector2(26 * U, 38 * U);
+            hand.localRotation = Quaternion.Euler(0, 0, 160);   // pointing down, leaning like the board hand
+            hand.anchoredPosition = -(Vector2)(hand.localRotation * Vector3.up) * (travel * U);
+            HandPart(hand, "Finger", 0, 0, 12, 22);
+            HandPart(hand, "Palm", 1, -16, 26, 22);
+            ph.Hand = hand;
+            ph.Travel = travel * U;
+            root.gameObject.SetActive(false);
+            return ph;
+        }
+
+        static void HandPart(RectTransform hand, string name, float x, float y, float w, float h)
+        {
+            var part = Node(name, hand);
+            Place(part, new Vector2(0.5f, 1), x, y, w, h);
+            Paint(part, UiRole.Surface, 1, false, "kit_round");
+            var edge = Node("Edge", part);
+            Stretch(edge);
+            Paint(edge, UiRole.Text, 1, false, "kit_round_line");
         }
 
         // ---------- Batch complete ----------

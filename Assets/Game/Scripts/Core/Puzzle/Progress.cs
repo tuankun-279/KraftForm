@@ -52,6 +52,41 @@ namespace KraftForm.Core
         public DailyInfo Daily = new DailyInfo();
         public SettingsInfo Settings = new SettingsInfo();
         public AdsInfo Ads;
+        /// <summary>Features unlocked so far (<see cref="KraftForm.Core.Features"/>); each one's event was sent.</summary>
+        public HashSet<string> Features = new HashSet<string>();
+        /// <summary>Features whose "look here" hand was shown (or is not needed, for saves that already passed them).</summary>
+        public HashSet<string> Pointed = new HashSet<string>();
+        /// <summary>The first hint ever is free of the time penalty; true once it was used.</summary>
+        public bool FreeHintUsed;
+
+        /// <summary>The 1-based level the player has reached (the first one not yet cleared).</summary>
+        public int ReachedLevel => Unlocked + 1;
+
+        public bool Has(string feature) => Features.Contains(feature);
+
+        /// <summary>The feature is open and its hand has not been shown yet.</summary>
+        public bool NeedsPointer(string feature) => Features.Contains(feature) && !Pointed.Contains(feature);
+
+        public void MarkPointed(string feature) => Pointed.Add(feature);
+
+        /// <summary>Unlock every feature whose level the player has reached. Returns the new ones (send one event each).</summary>
+        public List<string> CheckUnlocks()
+        {
+            var opened = new List<string>();
+            foreach (var f in KraftForm.Core.Features.All)
+                if (ReachedLevel >= KraftForm.Core.Features.LevelOf(f) && Features.Add(f)) opened.Add(f);
+            return opened;
+        }
+
+        /// <summary>
+        /// A save from before staged unlocks: features the player already passed open at once without a hand (their
+        /// event is still sent once by the next <see cref="CheckUnlocks"/>).
+        /// </summary>
+        public void MigrateFeatures()
+        {
+            foreach (var f in KraftForm.Core.Features.All)
+                if (ReachedLevel >= KraftForm.Core.Features.LevelOf(f)) Pointed.Add(f);
+        }
 
         /// <summary>freshSave(): a new player with a random seed in [0, 2^31).</summary>
         public static Progress Fresh(int seed) => new Progress { Seed = seed & int.MaxValue };
@@ -153,7 +188,7 @@ namespace KraftForm.Core
         public static Progress ResetKeepingSettings(Progress old, int newSeed)
         {
             var p = Fresh(newSeed);
-            if (old != null) p.Settings = old.Settings;
+            if (old != null) p.Settings = old.Settings;   // features lock again: the player starts over at level 1
             return p;
         }
 

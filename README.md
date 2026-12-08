@@ -76,7 +76,8 @@ helpers cover the places where JavaScript and C# differ (golden vectors from Nod
 - `StableSort`: JS `sort` is stable, C# `List.Sort` is not.
 - `OrderedSet<T>`: JS `Set` iterates in insertion order, `HashSet` does not.
 - `SafeFileStore`: main + backup + `.broken` save, the same flow as the prototypes' localStorage save.
-- `AdPacing`: interstitial frequency rules (first level, every N–M, minimum gap, session cap).
+- `AdPacing`: interstitial frequency rules (first level, never below 6, every N–M, 90 s minimum gap shared with rewarded ads, session cap).
+  `OnEligibleEnd` returns a decision with the skip reason (`off`, `cap`, `gap`, `after_rewarded`).
 
 The full method is the studio skill `html5-to-unity-port`.
 

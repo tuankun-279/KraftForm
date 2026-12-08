@@ -33,7 +33,14 @@ namespace KraftForm.Game
             public SettingsDto settings;
             public bool hasAds;
             public AdsDto ads;
+            /// <summary>Staged unlocks format: 0 in saves written before them (see <see cref="Progress.MigrateFeatures"/>).</summary>
+            public int featuresV;
+            public string[] features, pointed;
+            public bool freeHintUsed;
         }
+
+        /// <summary>Current version of the staged-unlock fields.</summary>
+        const int FeaturesVersion = 1;
 
         public static string ToJson(Progress p)
         {
@@ -49,11 +56,22 @@ namespace KraftForm.Game
                 settings = new SettingsDto { sound = p.Settings.Sound, vibrate = p.Settings.Vibrate, lang = p.Settings.Lang },
                 hasAds = p.Ads != null,
                 ads = p.Ads != null ? new AdsDto { left = p.Ads.Left, rc = p.Ads.Rc } : new AdsDto(),
+                featuresV = FeaturesVersion,
+                features = Sorted(p.Features), pointed = Sorted(p.Pointed),
+                freeHintUsed = p.FreeHintUsed,
             };
             for (int i = 0; i < p.Batches.Count; i++) d.batches[i] = new BatchDto { @base = p.Batches[i].Base, made = p.Batches[i].Made };
             p.Cleared.CopyTo(d.cleared);
             Array.Sort(d.cleared, StringComparer.Ordinal);   // stable files, easy diffs
             return JsonUtility.ToJson(d);
+        }
+
+        static string[] Sorted(HashSet<string> set)
+        {
+            var a = new string[set.Count];
+            set.CopyTo(a);
+            Array.Sort(a, StringComparer.Ordinal);
+            return a;
         }
 
         static Entry[] Entries(Dictionary<string, int> map)
@@ -102,6 +120,10 @@ namespace KraftForm.Game
                 p.Settings.Lang = d.settings.lang == "en" ? "en" : "vi";
             }
             if (d.hasAds && d.ads != null) p.Ads = new AdsInfo { Left = d.ads.left, Rc = d.ads.rc };
+            if (d.features != null) foreach (var f in d.features) if (!string.IsNullOrEmpty(f)) p.Features.Add(f);
+            if (d.pointed != null) foreach (var f in d.pointed) if (!string.IsNullOrEmpty(f)) p.Pointed.Add(f);
+            p.FreeHintUsed = d.freeHintUsed;
+            if (d.featuresV < FeaturesVersion) p.MigrateFeatures();   // older save: what it already passed opens without a hand
             return p;
         }
 

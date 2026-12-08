@@ -61,16 +61,19 @@ namespace KraftForm.Game
             }));
         }
 
-        /// <summary>Show the interstitial if one is ready and ads are on (<see cref="AdsGate"/>). <paramref name="done"/> always runs once.</summary>
-        public static void Show(string placement, Action done)
+        /// <summary>
+        /// Show the interstitial if one is ready and ads are on (<see cref="AdsGate"/>). <paramref name="done"/> always
+        /// runs once. Returns null when the ad is showing, otherwise why it could not show: "off" (switched off in the
+        /// game's content, or the debug skip) or "not_loaded". The game sends the analytics events.
+        /// </summary>
+        public static string Show(string placement, Action done)
         {
-            string name = placement ?? "";
             if (!AdsGate.On || RewardedAds.SkipAds || !IsLoaded)
             {
-                GameAnalytics.LogEvent("ad_interstitial_unavailable", ("placement", name), ("reason", !AdsGate.On ? "off" : RewardedAds.SkipAds ? "skipped" : "not_loaded"));
+                string reason = !AdsGate.On || RewardedAds.SkipAds ? "off" : "not_loaded";
                 Load();
                 done?.Invoke();
-                return;
+                return reason;
             }
             var ad = _ad;
             _ad = null;
@@ -91,10 +94,10 @@ namespace KraftForm.Game
                 Debug.LogWarning("[Ads] interstitial failed to show: " + error);
                 Finish();
             });
-            GameAnalytics.LogEvent("ad_interstitial_show", ("placement", name));
             Showing = true;
             AudioListener.pause = true;
             ad.Show();
+            return null;
         }
     }
 }

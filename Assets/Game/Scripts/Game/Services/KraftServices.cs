@@ -35,6 +35,8 @@ namespace KraftForm.Game
             RemoteFlags.Init();
             ApplyPacing(p);
             Pacing.StartSession(Time.realtimeSinceStartupAsDouble);
+            // one "last ad of any kind" time: no interstitial within the gap after a rewarded ad
+            RewardedAds.AdFinished += _ => Pacing.RewardedShown(Time.realtimeSinceStartupAsDouble);
             // consent first; nothing is collected and no ad SDK starts before the form is answered or not required
             Consent.Run(() =>
             {
@@ -48,7 +50,7 @@ namespace KraftForm.Game
         static void ApplyPacing(Progress p)
         {
             Pacing.Enabled = RemoteFlags.Bool("ads_enabled") || (p.Ads != null && p.Ads.Rc);
-            Pacing.FirstLevel = (int)RemoteFlags.Long("ad_first_level");
+            Pacing.FirstLevel = (int)RemoteFlags.Long("ad_first_level");   // raised to AdPacing.MinFirstLevel (6) when lower
             Pacing.EveryMin = (int)RemoteFlags.Long("ad_every_min");
             Pacing.EveryMax = (int)RemoteFlags.Long("ad_every_max");
             Pacing.MinGapSeconds = RemoteFlags.Double("ad_min_gap_sec");

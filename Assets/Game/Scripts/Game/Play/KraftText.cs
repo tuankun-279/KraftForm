@@ -13,9 +13,6 @@ namespace KraftForm.Game
         public const string PlayN = "Play Level {0}", NextShort = "Next", ReplayShort = "Replay", GiveUp = "Give up", Paused = "Paused";
         public const string PausedNote = "The timer is stopped. The board is hidden.", Resume = "Resume", GiveUpReplay = "Give up and replay";
         public const string Home = "Home", GiveUpQ = "Give up this level?", GiveUpNote = "You will replay this same level from the start, timer at 0.";
-        public const string Tut1 = "Drag the piece the hand shows onto the marked cells", Tut2 = "Nice! Place the other piece to fill the shape";
-        public const string Tut3 = "A finished shape lights up and gives its pieces back to the tray. Reuse them for the other two shapes. Drop a piece on another to swap them.";
-        public const string TutGo = "Start the clock";
         public const string SaveRestoredT = "Progress restored", SaveRestoredN = "The main save was damaged, so the game used the backup copy. Your progress is safe.";
         public const string SaveResetT = "Save could not be read", SaveResetN = "Both the main save and the backup were damaged, so the game starts again from Level 1. The damaged copy is kept on this device, not deleted.";
         public const string KeepPlaying = "Keep playing", YourTime = "Time", NewBest = "New best!", Replay = "Replay level";
@@ -46,6 +43,7 @@ namespace KraftForm.Game
         public const string Daily = "Today's challenge", DailyNew = "A new level every day · Not played", DailyDone = "Done · {0}";
         public const string StreakDays = "day streak", Streak = "Day streak", Ready = "Ready", TapToStart = "The timer starts when you touch the first piece";
         public const string Hint = "Hint (+10 s)", HintUsed = "Hint: +10 s", DragHint = "Drag a piece into a silhouette";
+        public const string HintFree = "Hint (free)";
         public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
         public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: upcoming levels";
@@ -69,9 +67,6 @@ namespace KraftForm.Game
                 { PlayN, "Chơi Màn {0}" }, { NextShort, "Chơi tiếp" }, { ReplayShort, "Chơi lại" }, { GiveUp, "Bỏ cuộc" }, { Paused, "Tạm dừng" },
                 { PausedNote, "Đồng hồ đã dừng. Bảng được che lại." }, { Resume, "Chơi tiếp" }, { GiveUpReplay, "Bỏ cuộc và chơi lại" },
                 { Home, "Trang chính" }, { GiveUpQ, "Bỏ cuộc màn này?" }, { GiveUpNote, "Bạn sẽ chơi lại đúng màn này từ đầu, đồng hồ về 0." },
-                { Tut1, "Kéo mảnh có bàn tay chỉ vào ô được đánh dấu" }, { Tut2, "Đúng rồi! Đặt nốt mảnh còn lại để lấp kín hình" },
-                { Tut3, "Hình đã xong thì sáng lên và trả mảnh về khay. Hãy dùng lại các mảnh đó cho hai hình còn lại. Thả mảnh đè lên mảnh khác để đổi chỗ." },
-                { TutGo, "Bắt đầu tính giờ" },
                 { SaveRestoredT, "Đã khôi phục tiến trình" }, { SaveRestoredN, "Dữ liệu lưu chính bị lỗi nên game đã dùng bản dự phòng. Tiến trình của bạn vẫn còn." },
                 { SaveResetT, "Không đọc được dữ liệu lưu" }, { SaveResetN, "Cả bản chính và bản dự phòng đều bị lỗi, nên game bắt đầu lại từ Màn 1. Bản lỗi vẫn được giữ lại trên máy, không bị xóa." },
                 { KeepPlaying, "Chơi tiếp" }, { YourTime, "Thời gian" }, { NewBest, "Kỷ lục mới!" }, { Replay, "Chơi lại màn này" },
@@ -98,6 +93,7 @@ namespace KraftForm.Game
                 { Daily, "Thử thách hôm nay" }, { DailyNew, "Màn mới mỗi ngày · Chưa chơi" }, { DailyDone, "Đã xong · {0}" },
                 { StreakDays, "ngày liên tiếp" }, { Streak, "Chuỗi ngày chơi" }, { Ready, "Sẵn sàng" }, { TapToStart, "Đồng hồ chạy khi bạn chạm mảnh đầu tiên" },
                 { Hint, "Gợi ý (+10 giây)" }, { HintUsed, "Gợi ý: +10 giây" }, { DragHint, "Kéo mảnh vào hình bóng" },
+                { HintFree, "Gợi ý (miễn phí)" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
                 { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: màn sắp tới" },
