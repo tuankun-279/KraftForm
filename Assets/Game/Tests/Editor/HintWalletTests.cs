@@ -130,7 +130,7 @@ namespace KraftForm.Tests
         }
 
         [Test]
-        public void Streak_Week7_Gives1_Month30_Gives3_BothWhenBothHit()
+        public void Streak_Week7_Gives1_Month30_Gives3_OnlyTheMonthWhenBothHit()
         {
             var p = Progress.Fresh(1);
             var r = Streak(p, 1, 6, out int t6);
@@ -149,7 +149,54 @@ namespace KraftForm.Tests
             Tuning.Current = new Tuning().WithHintWallet(3, 99, 1, 7, 1, 35, 3);
             var q = Progress.Fresh(2);
             r = Streak(q, 1, 35, out _);
-            Assert.AreEqual(1, r.StreakWeekHints); Assert.AreEqual(3, r.StreakMonthHints); Assert.AreEqual(4, r.StreakHintsAdded, "both on day 35");
+            Assert.AreEqual(0, r.StreakWeekHints); Assert.AreEqual(3, r.StreakMonthHints); Assert.AreEqual(3, r.StreakHintsAdded, "day 35 ends the cycle: month only");
+        }
+
+        [Test]
+        public void Streak_RewardsFollowThe30DayCycle()
+        {
+            Assert.AreEqual(0, HintWallet.CycleDay(0));
+            Assert.AreEqual(1, HintWallet.CycleDay(1));
+            Assert.AreEqual(30, HintWallet.CycleDay(30));
+            Assert.AreEqual(1, HintWallet.CycleDay(31));
+            Assert.AreEqual(7, HintWallet.CycleDay(37));
+            Assert.AreEqual(30, HintWallet.CycleDay(60));
+
+            void Check(int streak, int week, int month)
+            {
+                HintWallet.StreakReward(streak, out int w, out int m);
+                Assert.AreEqual(week, w, $"week reward on streak {streak}");
+                Assert.AreEqual(month, m, $"month reward on streak {streak}");
+            }
+            Check(6, 0, 0);
+            Check(7, 1, 0);
+            Check(14, 1, 0);
+            Check(28, 1, 0);
+            Check(29, 0, 0);
+            Check(30, 0, 3);
+            Check(31, 0, 0);
+            Check(35, 0, 0);
+            Check(37, 1, 0);
+            Check(58, 1, 0);
+            Check(60, 0, 3);
+            Check(0, 0, 0);
+
+            // through the save: 60 days in a row earn two cycles of 1+1+1+1+3, capped by a big max
+            Tuning.Current = new Tuning().WithHintWallet(3, 99, 1, 7, 1, 30, 3);
+            var p = Progress.Fresh(1);
+            var r = Streak(p, 1, 60, out int total);
+            Assert.AreEqual(60, p.Daily.Streak);
+            Assert.AreEqual(14, total);
+            Assert.AreEqual(3, r.StreakMonthHints);
+            r = p.RecordClear(Daily(60), 800, 60, 59);
+            Assert.IsFalse(r.StreakReward, "a replay of day 60 earns nothing");
+            Assert.AreEqual(14, p.Hints);
+
+            // the default cap of 10 still holds
+            Tuning.Current = new Tuning();
+            var q = Progress.Fresh(2);
+            Streak(q, 1, 60, out _);
+            Assert.AreEqual(10, q.Hints);
         }
 
         [Test]

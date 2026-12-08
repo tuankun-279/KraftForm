@@ -45,10 +45,10 @@ until a key is set in the console.
 | `hint_start` | int | 3 | 0..`hint_max` | Hints given once when the hint button unlocks (or on the update for a save already past it). |
 | `hint_max` | int | 10 | 1..99 | Most hints a player can hold; rewards above it are lost. |
 | `hint_ad_per_level` | int | 1 | 0..5 | Rewarded ads for a hint per level attempt when the player has none; 0 turns the ad off. |
-| `streak_week_days` | int | 7 | 1..365 | Every this many days of daily streak gives `streak_week_reward` hints. |
-| `streak_week_reward` | int | 1 | 0..10 | Hints for each `streak_week_days` days. |
-| `streak_month_days` | int | 30 | 1..365 | Every this many days of daily streak gives `streak_month_reward` hints (with the week reward when both hit). |
-| `streak_month_reward` | int | 3 | 0..10 | Hints for each `streak_month_days` days. |
+| `streak_week_days` | int | 7 | 1..365 | Cycle days that are a multiple of this (below `streak_month_days`) give `streak_week_reward` hints: 7, 14, 21, 28 with defaults. |
+| `streak_week_reward` | int | 1 | 0..10 | Hints on each week day of the cycle. |
+| `streak_month_days` | int | 30 | 1..365 | Length of the streak cycle; its last day gives `streak_month_reward` hints (no week reward that day), then a new cycle starts (day 31 is cycle day 1). |
+| `streak_month_reward` | int | 3 | 0..10 | Hints on the last day of each cycle. |
 
 - Safety rules kept in code: the first ad level is never below 6 (`AdPacing.MinFirstLevel`), and the minimum gap also
   starts after a rewarded ad. Out-of-range values are clamped in Core `Tuning.From`; a NaN or infinite penalty falls
@@ -64,7 +64,7 @@ until a key is set in the console.
 - Hint wallet: each hint costs one from the wallet, and the player gets `hint_start` hints once when the hint button
   unlocks. With 0 hints, tapping the button shows a rewarded ad (placement `hint`, at most `hint_ad_per_level` per
   level attempt) and the hint is used at once; if no ad can be shown, the hint is granted anyway and
-  `ad_unavailable` is sent. Daily streak rewards (week and month) and the `hint_max` cap are set by the keys above.
+  `ad_unavailable` is sent. Daily streak rewards follow a cycle of `streak_month_days` days (owner rule 2026-12-08): +`streak_week_reward` on cycle days 7, 14, 21, 28 and +`streak_month_reward` on day 30, then a new cycle starts; the `hint_max` cap is set by the key above.
 
 ## Use this template (GitHub)
 

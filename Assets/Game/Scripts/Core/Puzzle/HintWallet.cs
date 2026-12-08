@@ -50,12 +50,27 @@ namespace KraftForm.Core
         /// <summary>A rewarded ad is offered: no hints left and ads left in this attempt.</summary>
         public static bool CanWatchAd(Progress p, int adsThisAttempt) => p.Hints <= 0 && adsThisAttempt < Tuning.Current.HintAdPerLevel;
 
-        /// <summary>The hints a streak of <paramref name="streak"/> days earns on the day it is reached (before the cap).</summary>
+        /// <summary>
+        /// Day of the current streak cycle, 1..streak_month_days (0 for no streak). The streak runs in cycles of
+        /// streak_month_days: day 31 starts a new cycle at day 1 (owner rule 2026-12-08).
+        /// </summary>
+        public static int CycleDay(int streak)
+        {
+            if (streak <= 0) return 0;
+            return (streak - 1) % Tuning.Current.StreakMonthDays + 1;
+        }
+
+        /// <summary>
+        /// The hints a streak of <paramref name="streak"/> days earns on the day it is reached (before the cap), by the
+        /// 30-day cycle: the week reward on cycle days that are multiples of streak_week_days and below the cycle length
+        /// (7, 14, 21, 28), the month reward on the last cycle day (30) and nothing else that day.
+        /// </summary>
         public static void StreakReward(int streak, out int week, out int month)
         {
             var t = Tuning.Current;
-            week = streak > 0 && streak % t.StreakWeekDays == 0 ? t.StreakWeekReward : 0;
-            month = streak > 0 && streak % t.StreakMonthDays == 0 ? t.StreakMonthReward : 0;
+            int day = CycleDay(streak);
+            month = day > 0 && day == t.StreakMonthDays ? t.StreakMonthReward : 0;
+            week = day > 0 && day < t.StreakMonthDays && day % t.StreakWeekDays == 0 ? t.StreakWeekReward : 0;
         }
     }
 }
