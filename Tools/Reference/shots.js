@@ -51,7 +51,7 @@ async function main() {
       await send("Page.navigate", { url: PAGE }); await sleep(1500);
       const save = { seed: SEED, batches: [{ base: 1, made: true }], cleared: {}, best: {}, first: {}, giveUps: {}, unlocked: 0, seenHowto: true, tutDone: true,
         daily: { last: 0, streak: 0, best: 0 }, settings: { sound: "off", vibrate: "off", lang: "vi" } };
-      await evalJs(`localStorage.clear(); localStorage.setItem("lumiform.v1", ${JSON.stringify(JSON.stringify(save))}); true`);
+      await evalJs(`localStorage.clear(); localStorage.setItem("kraftform.v1", ${JSON.stringify(JSON.stringify(save))}); true`);
       await send("Page.reload"); await sleep(2000);
       await evalJs(`document.getElementById("hPlay").click(); true`); await sleep(800);
       await shot("01-level1-start", s);

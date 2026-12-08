@@ -1,4 +1,4 @@
-// Screenshots of the HTML5 reference screens and popups for the UI port (step 6), through its test hook window.__lumi.
+// Screenshots of the HTML5 reference screens and popups for the UI port (step 6), through its test hook window.__kraft.
 //
 //   node Tools/Reference/ui_shots.js <out dir> [state ...]
 //
@@ -23,19 +23,19 @@ const batchDone = () => { const s = base({ unlocked: 20 }); for (let i = 0; i < 
 const STATES = {
   "home": { save: played(), js: `true` },
   "home-fresh": { save: base({ seenHowto: false, tutDone: false }), js: `true` },
-  "map": { save: played(), js: `__lumi.show("levels"); __lumi.renderLevels(3); true`, wait: 300 },
-  "map-fly": { save: played(), js: `__lumi.show("levels"); __lumi.renderLevels(3); true`, wait: 1600 },
-  "howto": { save: played(), js: `__lumi.show("howto"); true` },
+  "map": { save: played(), js: `__kraft.show("levels"); __kraft.renderLevels(3); true`, wait: 300 },
+  "map-fly": { save: played(), js: `__kraft.show("levels"); __kraft.renderLevels(3); true`, wait: 1600 },
+  "howto": { save: played(), js: `__kraft.show("howto"); true` },
   "settings": { save: played(), js: `document.getElementById("hSet").click(); true` },
   "reset": { save: played(), js: `document.getElementById("hSet").click(); document.getElementById("sReset").click(); true` },
   "tutorial": { save: base({ seenHowto: true, tutDone: false }), js: `document.getElementById("hPlay").click(); true`, wait: 1200 },
-  "play-chips": { save: played(), js: `__lumi.startLevel(4); const lv = __lumi.G.lv; lv.targets[0].sol.forEach(s => __lumi.place(s.pid, s.r, s.c)); true` },
-  "pause": { save: played(), js: `__lumi.startLevel(4); __lumi.pause(); true` },
-  "giveup-confirm": { save: played(), js: `__lumi.startLevel(4); __lumi.pause(); document.getElementById("confirmOv").classList.add("on"); true` },
-  "giveup": { save: played(), js: `__lumi.startLevel(4); __lumi.pause(); document.getElementById("oRestart").click(); true` },
-  "quit": { save: played(), js: `__lumi.startLevel(4); const s = __lumi.G.lv.targets[2].sol[0]; __lumi.place(s.pid, s.r, s.c); __lumi.pause(); document.getElementById("oHome").click(); true` },
-  "result": { save: played(), js: `__lumi.startLevel(4); __lumi.G.started = true; __lumi.G.elapsed = 41300; __lumi.solveCurrent(); true`, wait: 1500 },
-  "batch": { save: batchDone(), js: `__lumi.openBatch(0); true` },
+  "play-chips": { save: played(), js: `__kraft.startLevel(4); const lv = __kraft.G.lv; lv.targets[0].sol.forEach(s => __kraft.place(s.pid, s.r, s.c)); true` },
+  "pause": { save: played(), js: `__kraft.startLevel(4); __kraft.pause(); true` },
+  "giveup-confirm": { save: played(), js: `__kraft.startLevel(4); __kraft.pause(); document.getElementById("confirmOv").classList.add("on"); true` },
+  "giveup": { save: played(), js: `__kraft.startLevel(4); __kraft.pause(); document.getElementById("oRestart").click(); true` },
+  "quit": { save: played(), js: `__kraft.startLevel(4); const s = __kraft.G.lv.targets[2].sol[0]; __kraft.place(s.pid, s.r, s.c); __kraft.pause(); document.getElementById("oHome").click(); true` },
+  "result": { save: played(), js: `__kraft.startLevel(4); __kraft.G.started = true; __kraft.G.elapsed = 41300; __kraft.solveCurrent(); true`, wait: 1500 },
+  "batch": { save: batchDone(), js: `__kraft.openBatch(0); true` },
   "save-restored": { raw: "{broken", js: `true`, bak: true },
 };
 
@@ -60,8 +60,8 @@ async function main() {
       for (const [name, st] of Object.entries(STATES)) {
         if (ONLY.length && !ONLY.includes(name)) continue;
         await send("Page.navigate", { url: PAGE }); await sleep(900);
-        const saveJs = st.raw ? `localStorage.setItem("lumiform.v1", ${JSON.stringify(st.raw)}); localStorage.setItem("lumiform.v1.bak", ${JSON.stringify(JSON.stringify(played()))});`
-          : `localStorage.setItem("lumiform.v1", ${JSON.stringify(JSON.stringify(st.save))});`;
+        const saveJs = st.raw ? `localStorage.setItem("kraftform.v1", ${JSON.stringify(st.raw)}); localStorage.setItem("kraftform.v1.bak", ${JSON.stringify(JSON.stringify(played()))});`
+          : `localStorage.setItem("kraftform.v1", ${JSON.stringify(JSON.stringify(st.save))});`;
         await evalJs(`localStorage.clear(); ${saveJs} true`);
         await send("Page.reload"); await sleep(1600);
         await evalJs(st.js); await sleep(st.wait || 700);
