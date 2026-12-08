@@ -49,7 +49,13 @@ namespace KraftForm.Game
         /// <summary>Hint wallet (2026-12-08): toast when none are left and no ad is allowed; daily result line for a streak reward.</summary>
         public const string NoHints = "No hints left for this level";
         public const string StreakHints = "{0}-day streak: +{1} hints", StreakHintsFull = "{0}-day streak: hint box full ({1})";
-        public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
+        /// <summary>The streak popup (owner pick N5 fan + N1 strip, 2026-12-08). No "month" wording: the strip is a 30-day cycle.</summary>
+        public const string TodayPlayed = "Today: played", TodayNotPlayed = "Today: not played yet", StreakBroken = "Streak broken. Best: {0} days";
+        public const string StreakCycle = "{0}/{1} days", StreakNext = "{0} days to go: +{1} hints", HintsHeld = "Hints: {0}/{1}";
+        public const string StreakReward = "+{0} hints earned!", HintsFullNote = "Hint box full ({0}/{0}), the rest is lost";
+        public const string PlayDaily = "Play today's challenge", NewStreak = "Start a new streak", Close = "Close";
+        public static readonly string[] WeekDays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+        public const string LocalNote ="Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
         public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: upcoming levels";
         public const string PrivacyOptions = "Privacy options", AdsOn = "Simulated Remote Config: ads ON", AdsOff = "Simulated Remote Config: ads OFF";
@@ -102,6 +108,11 @@ namespace KraftForm.Game
                 { HintPlus, "Gợi ý (+{0} giây)" }, { HintUsedPlus, "Gợi ý: +{0} giây" }, { HintPlain, "Gợi ý" },
                 { NoHints, "Hết gợi ý cho màn này" },
                 { StreakHints, "Chuỗi {0} ngày: +{1} gợi ý" }, { StreakHintsFull, "Chuỗi {0} ngày: kho gợi ý đã đầy ({1})" },
+                { TodayPlayed, "Hôm nay: đã chơi" }, { TodayNotPlayed, "Hôm nay: chưa chơi" }, { StreakBroken, "Chuỗi đã đứt. Kỷ lục: {0} ngày" },
+                { StreakCycle, "{0}/{1} ngày" }, { StreakNext, "Còn {0} ngày: +{1} gợi ý" }, { HintsHeld, "Gợi ý: {0}/{1}" },
+                { StreakReward, "Nhận +{0} gợi ý!" }, { HintsFullNote, "Đầy gợi ý ({0}/{0}), phần dư bị bỏ" },
+                { PlayDaily, "Chơi thử thách hôm nay" }, { NewStreak, "Bắt đầu chuỗi mới" }, { Close, "Đóng" },
+                { "Mon", "T2" }, { "Tue", "T3" }, { "Wed", "T4" }, { "Thu", "T5" }, { "Fri", "T6" }, { "Sat", "T7" }, { "Sun", "CN" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
                 { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: màn sắp tới" },

@@ -14,7 +14,11 @@ namespace KraftForm.Game
         public Button Daily;
         [Tooltip("The hand that points at the daily card once, when it unlocks.")]
         public PointerHand DailyHand;
-        public TMP_Text DailyState, Streak;
+        public TMP_Text DailyState;
+        [Tooltip("Play arrow on the daily card while today's challenge is not done.")]
+        public GameObject DailyGo, DailyDoneMark;
+        [Tooltip("The streak on the top bar (opens the streak popup); hidden until the daily unlocks.")]
+        public StreakChip StreakChip;
         [Tooltip("Daily tag recoloured when today's challenge is done (.daily.done).")]
         public TMP_Text DailyTag;
         public LabeledButton Play, Levels, Howto;

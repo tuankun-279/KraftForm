@@ -12,6 +12,7 @@ namespace KraftForm.Game
         public MapView Map;
         public PopupView Pause, ConfirmGiveUp, Quit, SaveNotice, ResetConfirm;
         public SettingsView Settings;
+        public StreakPopup Streak;
         public ResultView Result;
         public Toast Toast;
     }

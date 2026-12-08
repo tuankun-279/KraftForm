@@ -19,10 +19,12 @@ namespace KraftForm.EditorTools
             view.Deco.transform.SetAsFirstSibling();   // behind the column (.deco z 0 < .screen z 1)
             var col = Column(screen);
 
-            // bar: settings icon on the right
+            // bar: the streak chip on the left (from the daily's unlock), settings icon on the right
             var bar = Node("Bar", col);
             LE(bar, 44);
-            HStack(bar, 10, 0, 0, 0, 0, TextAnchor.MiddleRight);
+            HStack(bar, 10, 0, 0, 0, 0, TextAnchor.MiddleLeft);
+            view.StreakChip = BuildStreakChip(bar);
+            var gap = Node("Gap", bar); LE(gap, 44, -1, 0, 1);
             view.Settings = IconBtn(bar, "Settings", "icon_settings");
 
             // hero: logo marks, title, PUZZLE, tagline
@@ -49,7 +51,7 @@ namespace KraftForm.EditorTools
             view.BatchValue = Stat(stats, KraftText.Batch);
             view.ClearedValue = Stat(stats, KraftText.Cleared);
 
-            // daily card with the washi tape and the streak box
+            // daily card with the washi tape (its streak box moved to the streak chip on the bar, 2026-12-08)
             var daily = Node("Daily", col);
             var dimg = Card(daily, 10);
             dimg.raycastTarget = true;
@@ -62,15 +64,14 @@ namespace KraftForm.EditorTools
             VStack(left, 2, 0, 0, 0, 0, TextAnchor.MiddleLeft);
             view.DailyTag = Text(left, "Tag", UiRole.TextMuted, 12, FontStyles.Bold | FontStyles.UpperCase, KraftText.Daily, TextAlignmentOptions.Left, true, 0.12f);
             view.DailyState = Text(left, "State", UiRole.Text, 16, FontStyles.Bold, "-", TextAlignmentOptions.Left);
-            var streak = Node("Streak", daily);
-            Paint(streak, UiRole.Fold);
-            LE(streak, -1, -1, 82);
-            VStack(streak, 0, 8, 8, 6, 6, TextAnchor.MiddleCenter);
-            var flame = Node("Flame", streak);
-            LE(flame, 16, -1, 16);
-            Paint(flame, UiRole.Accent, 1, false, "icon_streak").preserveAspect = true;
-            view.Streak = Disp(Text(streak, "Value", UiRole.Text, 24, FontStyles.Bold, "0"));
-            Text(streak, "Days", UiRole.TextMuted, 12, FontStyles.Normal, KraftText.StreakDays, TextAlignmentOptions.Center, true);
+            var go = Node("Go", daily);
+            LE(go, 28, -1, 28);
+            Paint(go, UiRole.Accent, 1, false, "icon_play").preserveAspect = true;
+            view.DailyGo = go.gameObject;
+            var done = Node("Done", daily);
+            LE(done, 24, -1, 28);
+            Paint(done, UiRole.Positive, 1, false, "icon_check").preserveAspect = true;
+            view.DailyDoneMark = done.gameObject;
             var tape = Node("Tape", daily);
             tape.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Place(tape, new Vector2(0.5f, 1), 0, 6, 56, 14);
