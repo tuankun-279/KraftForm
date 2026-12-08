@@ -46,6 +46,9 @@ namespace KraftForm.Game
         public const string HintFree = "Hint (free)";
         /// <summary>The hint texts with the Remote Config penalty (<see cref="Hint"/> is the builder's default label).</summary>
         public const string HintPlus = "Hint (+{0} s)", HintUsedPlus = "Hint: +{0} s", HintPlain = "Hint";
+        /// <summary>Hint wallet (2026-12-08): toast when none are left and no ad is allowed; daily result line for a streak reward.</summary>
+        public const string NoHints = "No hints left for this level";
+        public const string StreakHints = "{0}-day streak: +{1} hints", StreakHintsFull = "{0}-day streak: hint box full ({1})";
         public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
         public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: upcoming levels";
@@ -97,6 +100,8 @@ namespace KraftForm.Game
                 { Hint, "Gợi ý (+10 giây)" }, { HintUsed, "Gợi ý: +10 giây" }, { DragHint, "Kéo mảnh vào hình bóng" },
                 { HintFree, "Gợi ý (miễn phí)" },
                 { HintPlus, "Gợi ý (+{0} giây)" }, { HintUsedPlus, "Gợi ý: +{0} giây" }, { HintPlain, "Gợi ý" },
+                { NoHints, "Hết gợi ý cho màn này" },
+                { StreakHints, "Chuỗi {0} ngày: +{1} gợi ý" }, { StreakHintsFull, "Chuỗi {0} ngày: kho gợi ý đã đầy ({1})" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
                 { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: màn sắp tới" },

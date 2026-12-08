@@ -38,6 +38,10 @@ namespace KraftForm.Game
         [Tooltip("Hidden until the hint unlocks (level 6); its bar keeps its height so the board does not move.")]
         public Button Hint;
         public TMP_Text HintLabel;
+        [Tooltip("Badge on the hint button: the number of hints the player holds, or the video icon when none are left and an ad can give one.")]
+        public GameObject HintCountBadge;
+        public TMP_Text HintCount;
+        public GameObject HintAdIcon;
         [Tooltip("The hand that points at the hint button once, when it unlocks.")]
         public PointerHand HintHand;
     }

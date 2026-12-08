@@ -302,6 +302,21 @@ namespace KraftForm.EditorTools
             Place(hic, new Vector2(0, 0.5f), 22, 0, 20, 20);
             hic.pivot = new Vector2(0, 0.5f);
             Paint(hic, UiRole.Text, 1, false, "icon_hint").preserveAspect = true;
+            // the hint wallet (2026-12-08): the count on the right, like the zoom badge; with none left and an ad
+            // allowed, the kit's play icon (watch a video) takes the number's place
+            var hcb = Node("Count", hint);
+            hcb.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Place(hcb, new Vector2(1, 0.5f), -14, 0, 30, 22);
+            hcb.pivot = new Vector2(1, 0.5f);
+            Paint(hcb, UiRole.Text, 0.85f);
+            var hct = Node("Text", hcb); Stretch(hct);
+            hud.HintCount = Heavy(Label(hct, UiRole.Surface, 13, FontStyles.Bold, "3"));
+            var had = Node("Ad", hcb);
+            Place(had, new Vector2(0.5f, 0.5f), 0, 0, 14, 14);
+            Paint(had, UiRole.Surface, 1, false, "icon_play").preserveAspect = true;
+            had.gameObject.SetActive(false);
+            hud.HintCountBadge = hcb.gameObject;
+            hud.HintAdIcon = had.gameObject;
             // the hint unlocks at level 6: the hand taps it once (the level-1 guide has no ribbon or text any more)
             hud.HintHand = BuildPointerHand(hint, "UnlockHand", 70, 0);
             return hud;

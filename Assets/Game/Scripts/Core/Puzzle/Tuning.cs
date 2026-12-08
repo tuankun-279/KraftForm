@@ -50,6 +50,45 @@ namespace KraftForm.Core
 
         static int ClampLevel(long v) => (int)Math.Max(MinLevel, Math.Min(MaxLevel, v));
 
+        static int Clamp(long v, int min, int max) => (int)Math.Max(min, Math.Min(max, v));
+
+        // ---------- hint wallet (2026-12-08): see HintWallet ----------
+
+        public const string KeyHintStart = "hint_start", KeyHintMax = "hint_max", KeyHintAdPerLevel = "hint_ad_per_level";
+        public const string KeyStreakWeekDays = "streak_week_days", KeyStreakWeekReward = "streak_week_reward";
+        public const string KeyStreakMonthDays = "streak_month_days", KeyStreakMonthReward = "streak_month_reward";
+
+        public const int DefaultHintStart = 3, DefaultHintMax = 10, DefaultHintAdPerLevel = 1;
+        public const int DefaultStreakWeekDays = 7, DefaultStreakWeekReward = 1, DefaultStreakMonthDays = 30, DefaultStreakMonthReward = 3;
+        public const int MaxHintMax = 99, MaxHintAdPerLevel = 5, MaxStreakReward = 10, MaxStreakDays = 365;
+
+        /// <summary>Hints a player gets once, when the hint button unlocks (or at once for a save already past it).</summary>
+        public int HintStart { get; private set; } = DefaultHintStart;
+        /// <summary>Most hints a player can hold; rewards above it are lost.</summary>
+        public int HintMax { get; private set; } = DefaultHintMax;
+        /// <summary>Rewarded ads for a hint allowed per level attempt when the player has none (0 = never).</summary>
+        public int HintAdPerLevel { get; private set; } = DefaultHintAdPerLevel;
+        /// <summary>Every this many days of daily streak gives <see cref="StreakWeekReward"/> hints.</summary>
+        public int StreakWeekDays { get; private set; } = DefaultStreakWeekDays;
+        public int StreakWeekReward { get; private set; } = DefaultStreakWeekReward;
+        /// <summary>Every this many days of daily streak gives <see cref="StreakMonthReward"/> hints (with the week one when both hit).</summary>
+        public int StreakMonthDays { get; private set; } = DefaultStreakMonthDays;
+        public int StreakMonthReward { get; private set; } = DefaultStreakMonthReward;
+
+        /// <summary>A copy with the hint wallet values from Remote Config, clamped (hint_start to 0..hint_max).</summary>
+        public Tuning WithHintWallet(long hintStart, long hintMax, long adPerLevel, long weekDays, long weekReward, long monthDays, long monthReward)
+        {
+            var t = (Tuning)MemberwiseClone();
+            t.HintMax = Clamp(hintMax, 1, MaxHintMax);
+            t.HintStart = Clamp(hintStart, 0, t.HintMax);
+            t.HintAdPerLevel = Clamp(adPerLevel, 0, MaxHintAdPerLevel);
+            t.StreakWeekDays = Clamp(weekDays, 1, MaxStreakDays);
+            t.StreakWeekReward = Clamp(weekReward, 0, MaxStreakReward);
+            t.StreakMonthDays = Clamp(monthDays, 1, MaxStreakDays);
+            t.StreakMonthReward = Clamp(monthReward, 0, MaxStreakReward);
+            return t;
+        }
+
         /// <summary>The 1-based level that opens <paramref name="feature"/> (int.MaxValue for an unknown one).</summary>
         public int LevelOf(string feature) =>
             feature == Features.Hint ? HintLevel : feature == Features.Daily ? DailyLevel : int.MaxValue;

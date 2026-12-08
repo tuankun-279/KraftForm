@@ -50,6 +50,16 @@ namespace KraftForm.Game
         /// <summary>The free first hint was used (the save marks it).</summary>
         public event Action FreeHintUsed;
 
+        /// <summary>
+        /// The player's hint wallet (set by the app flow; <see cref="HintWallet"/>). Null in a scene without the app flow:
+        /// hints are then unlimited, as before the wallet.
+        /// </summary>
+        [NonSerialized] public Progress Wallet;
+        /// <summary>The wallet changed (a hint used or an ad hint granted): the app saves.</summary>
+        public event Action HintsChanged;
+        bool _adBusy;
+        int _shownHints = int.MinValue;
+
         /// <summary>The level is finished (after the short delay): the app shows the result.</summary>
         public event Action Finished;
         /// <summary>The player asked to pause, or the app went to the background: the app opens the pause popup.</summary>
@@ -140,6 +150,7 @@ namespace KraftForm.Game
             _finishedAt = double.NaN;
             _finishSent = false;
             _lastTenth = int.MinValue;
+            _shownHints = int.MinValue;
             _stage = default;   // force a layout pass for the new tray
             _active = true;
             Hud.LevelLabel.text = lv.IsDaily ? Loc.T(KraftText.Daily) : Loc.T(KraftText.Level) + " " + (lv.Num + 1);
@@ -279,7 +290,42 @@ namespace KraftForm.Game
 
         void UseHint()
         {
-            if (!HintUnlocked) return;
+            if (!HintUnlocked || _adBusy) return;
+            var can = Session.CanHint();
+            if (can == LevelSession.HintResult.Wait)
+            {
+                ShowToast(KraftText.HintWait);
+                Haptics.Play(Haptics.Kind.Blocked);
+                return;
+            }
+            if (can != LevelSession.HintResult.Shown) return;
+            if (Wallet != null && Wallet.Hints <= 0)
+            {
+                // none left: a rewarded ad gives one, used at once (Circuit Cube's flow); at most hint_ad_per_level per attempt
+                if (!HintWallet.CanWatchAd(Wallet, Session.AdHints))
+                {
+                    ShowToast(KraftText.NoHints);
+                    Haptics.Play(Haptics.Kind.Blocked);
+                    return;
+                }
+                _adBusy = true;
+                RewardedAds.Show(AdsConfig.HintPlacement, () =>
+                {
+                    _adBusy = false;
+                    Session.AdHints++;
+                    int g = HintWallet.Grant(Wallet, 1);
+                    KraftTrack.Log("reward_granted", ("source", HintWallet.NameOf(HintWallet.Source.Ad)), ("amount", g), ("total", Wallet.Hints));
+                    HintsChanged?.Invoke();
+                    GiveHint();
+                }, () => { _adBusy = false; });
+                return;
+            }
+            GiveHint();
+        }
+
+        /// <summary>Show one hint and take it from the wallet.</summary>
+        void GiveHint()
+        {
             bool free = NextHintFree;
             switch (Session.UseHint(free))
             {
@@ -289,10 +335,12 @@ namespace KraftForm.Game
                     break;
                 case LevelSession.HintResult.Shown:
                     _hintT0 = Now;
+                    if (Wallet != null) HintWallet.Spend(Wallet);
                     int penalty = Tuning.Current.HintPenaltySeconds;
                     if (!free && penalty > 0 && Toast != null) Toast.Show(Loc.F(KraftText.HintUsedPlus, penalty));
                     Sfx.Play(Sfx.Cue.Tap);
-                    KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target), ("free", free ? 1 : 0));
+                    KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target), ("free", free ? 1 : 0), ("left", Wallet != null ? Wallet.Hints : -1));
+                    if (Wallet != null) HintsChanged?.Invoke();
                     if (Hud.HintHand != null) Hud.HintHand.Hide();
                     if (free)
                     {
@@ -393,8 +441,9 @@ namespace KraftForm.Game
 
         void UpdateHud()
         {
-            bool hintOn = !Session.Finished && !Session.Paused && Session.Hint == null && !_guide.Active;
+            bool hintOn = !Session.Finished && !Session.Paused && Session.Hint == null && !_guide.Active && !_adBusy;
             if (Hud.Hint.interactable != hintOn) Hud.Hint.interactable = hintOn;
+            UpdateHintCount();
 
             int z = Layout.Zoom > 1.01 ? (int)Math.Round(Layout.Zoom * 10) - 10 : -1;
             if (z != _zoomShown)
@@ -403,6 +452,33 @@ namespace KraftForm.Game
                 Hud.ZoomBadge.gameObject.SetActive(z >= 0);
                 if (z >= 0) Hud.ZoomText.text = ZoomTexts[Mathf.Clamp(z, 0, 10)];
             }
+        }
+
+        static readonly string[] CountTexts = BuildCountTexts();
+
+        static string[] BuildCountTexts()
+        {
+            var a = new string[Tuning.MaxHintMax + 1];
+            for (int i = 0; i < a.Length; i++) a[i] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return a;
+        }
+
+        /// <summary>
+        /// The count badge on the hint button: the number of hints, or the video icon when none are left and an ad can
+        /// give one in this attempt. Changes the text only when the state changes (no string per frame).
+        /// </summary>
+        void UpdateHintCount()
+        {
+            if (Hud.HintCountBadge == null) return;
+            // state: -1 = no wallet (badge hidden), -2 = ad offered, else the count
+            int state = Wallet == null ? -1 : Wallet.Hints > 0 ? Wallet.Hints : HintWallet.CanWatchAd(Wallet, Session.AdHints) ? -2 : 0;
+            if (state == _shownHints) return;
+            _shownHints = state;
+            Hud.HintCountBadge.SetActive(state != -1);
+            bool ad = state == -2;
+            if (Hud.HintAdIcon != null) Hud.HintAdIcon.SetActive(ad);
+            Hud.HintCount.gameObject.SetActive(!ad);
+            if (state >= 0) Hud.HintCount.text = CountTexts[Math.Min(state, CountTexts.Length - 1)];
         }
 
         /// <summary>The clock text, rebuilt only when the tenth of a second changes (no string per frame).</summary>

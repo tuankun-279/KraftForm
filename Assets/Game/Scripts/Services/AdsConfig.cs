@@ -39,7 +39,10 @@ namespace KraftForm.Game
         public bool UseTestAds = true;
 
         [Tooltip("One entry per place in the game that offers a rewarded ad.")]
-        public List<AdPlacementUnit> Placements = new List<AdPlacementUnit> { new AdPlacementUnit() };
+        public List<AdPlacementUnit> Placements = new List<AdPlacementUnit> { new AdPlacementUnit { Name = HintPlacement } };
+
+        /// <summary>KraftForm's one rewarded placement: a hint when the player has none left (2026-12-08).</summary>
+        public const string HintPlacement = "hint";
 
         [Tooltip("Interstitial unit (leave the placeholder when the game has no interstitials).")]
         public string InterstitialAndroid = InterstitialPlaceholder;

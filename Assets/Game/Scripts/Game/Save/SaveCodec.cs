@@ -37,6 +37,9 @@ namespace KraftForm.Game
             public int featuresV;
             public string[] features, pointed;
             public bool freeHintUsed;
+            /// <summary>Hint wallet (2026-12-08): 0 and false in older saves, which get the start hints once.</summary>
+            public int hints;
+            public bool hintStartGiven;
         }
 
         /// <summary>Current version of the staged-unlock fields.</summary>
@@ -59,6 +62,7 @@ namespace KraftForm.Game
                 featuresV = FeaturesVersion,
                 features = Sorted(p.Features), pointed = Sorted(p.Pointed),
                 freeHintUsed = p.FreeHintUsed,
+                hints = p.Hints, hintStartGiven = p.HintStartGiven,
             };
             for (int i = 0; i < p.Batches.Count; i++) d.batches[i] = new BatchDto { @base = p.Batches[i].Base, made = p.Batches[i].Made };
             p.Cleared.CopyTo(d.cleared);
@@ -123,6 +127,8 @@ namespace KraftForm.Game
             if (d.features != null) foreach (var f in d.features) if (!string.IsNullOrEmpty(f)) p.Features.Add(f);
             if (d.pointed != null) foreach (var f in d.pointed) if (!string.IsNullOrEmpty(f)) p.Pointed.Add(f);
             p.FreeHintUsed = d.freeHintUsed;
+            p.Hints = Math.Max(0, d.hints);
+            p.HintStartGiven = d.hintStartGiven;
             if (d.featuresV < FeaturesVersion) p.MigrateFeatures();   // older save: what it already passed opens without a hand
             return p;
         }

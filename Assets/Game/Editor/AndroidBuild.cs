@@ -58,7 +58,7 @@ namespace KraftForm.EditorTools
         const string AdsConfigPath = "Assets/Game/Resources/AdsConfig.asset";
 
         [System.Serializable]
-        sealed class AdsIds { public string appIdAndroid; public string interstitialAndroid; }
+        sealed class AdsIds { public string appIdAndroid; public string interstitialAndroid; public string rewardedHintAndroid; }
 
         /// <summary>Put the real AdMob ids in for one build. Returns the action that restores the test setup.</summary>
         static System.Action ApplyReleaseAds()
@@ -74,6 +74,9 @@ namespace KraftForm.EditorTools
             var config = ScriptableObject.CreateInstance<KraftForm.Game.AdsConfig>();
             config.UseTestAds = false;
             config.InterstitialAndroid = ids.interstitialAndroid;
+            // the rewarded hint unit (optional until it exists in AdMob: without it the release would load Google's test unit)
+            if (!string.IsNullOrEmpty(ids.rewardedHintAndroid)) config.Placements[0].Android = ids.rewardedHintAndroid;
+            else Debug.LogWarning("[AndroidBuild] " + AdsFile + " has no rewardedHintAndroid: the hint ad uses Google's test unit.");
             AssetDatabase.CreateAsset(config, AdsConfigPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[AndroidBuild] release uses the real AdMob ids from " + AdsFile);
