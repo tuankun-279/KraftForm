@@ -10,7 +10,7 @@ namespace KraftForm.Game
     {
         public const string Tagline = "Fill 3 silhouettes from one shared tray of pieces, as fast as you can.";
         public const string Level = "Level", Batch = "Batch", Cleared = "Cleared", Levels = "Levels", Howto = "How to play", Settings = "Settings";
-        public const string PlayN = "Play Level {0}", NextN = "Next · Level {0}", ReplayLast = "Replay Level {0}", GiveUp = "Give up", Paused = "Paused";
+        public const string PlayN = "Play Level {0}", NextShort = "Next", ReplayShort = "Replay", GiveUp = "Give up", Paused = "Paused";
         public const string PausedNote = "The timer is stopped. The board is hidden.", Resume = "Resume", GiveUpReplay = "Give up and replay";
         public const string Home = "Home", GiveUpQ = "Give up this level?", GiveUpNote = "You will replay this same level from the start, timer at 0.";
         public const string Tut1 = "Drag the piece the hand shows onto the marked cells", Tut2 = "Nice! Place the other piece to fill the shape";
@@ -30,7 +30,7 @@ namespace KraftForm.Game
         public static readonly string[] Rates = { Rate0, Rate1, Rate2, Rate3 };
         public const string Next = "Next level", Best = "Best", Moves = "Pieces placed";
         public static readonly string[] ShapeNames = { "Shape 1", "Shape 2", "Shape 3" };
-        public const string BatchDone = "Batch {0} done!", NextBatch = "Next batch", MakeBatch = "Make 20 new levels", Making = "Making levels… {0}/20";
+        public const string BatchDone = "Batch {0} done!", NextBatch = "Next batch", Upcoming = "Upcoming levels", Making = "Making levels… {0}/20";
         public const string StartN = "Start Level {0}";
         public const string TotalTime = "Total time", Median = "Median time", GiveUps = "Give-ups";
         public const string NewBatchT = "20 new levels", NewBatchWhy = "Made just for you, based on how you played the last batch.";
@@ -48,7 +48,7 @@ namespace KraftForm.Game
         public const string Hint = "Hint (+10 s)", HintUsed = "Hint: +10 s", DragHint = "Drag a piece into a silhouette";
         public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
-        public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: make 20 new levels";
+        public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: upcoming levels";
         public const string PrivacyOptions = "Privacy options", AdsOn = "Simulated Remote Config: ads ON", AdsOff = "Simulated Remote Config: ads OFF";
         public const string LevelsN = "Levels {0}–{1}";
 
@@ -66,7 +66,7 @@ namespace KraftForm.Game
             {
                 { Tagline, "Ghép 3 hình bóng từ một khay mảnh chung, càng nhanh càng tốt." },
                 { Level, "Màn" }, { Batch, "Đợt" }, { Cleared, "Đã xong" }, { Levels, "Danh sách màn" }, { Howto, "Cách chơi" }, { Settings, "Cài đặt" },
-                { PlayN, "Chơi Màn {0}" }, { NextN, "Chơi tiếp · Màn {0}" }, { ReplayLast, "Chơi lại Màn {0}" }, { GiveUp, "Bỏ cuộc" }, { Paused, "Tạm dừng" },
+                { PlayN, "Chơi Màn {0}" }, { NextShort, "Chơi tiếp" }, { ReplayShort, "Chơi lại" }, { GiveUp, "Bỏ cuộc" }, { Paused, "Tạm dừng" },
                 { PausedNote, "Đồng hồ đã dừng. Bảng được che lại." }, { Resume, "Chơi tiếp" }, { GiveUpReplay, "Bỏ cuộc và chơi lại" },
                 { Home, "Trang chính" }, { GiveUpQ, "Bỏ cuộc màn này?" }, { GiveUpNote, "Bạn sẽ chơi lại đúng màn này từ đầu, đồng hồ về 0." },
                 { Tut1, "Kéo mảnh có bàn tay chỉ vào ô được đánh dấu" }, { Tut2, "Đúng rồi! Đặt nốt mảnh còn lại để lấp kín hình" },
@@ -82,7 +82,7 @@ namespace KraftForm.Game
                 { "Finishing is what counts!", "Hoàn thành là đáng khen!" }, { "Next time will be faster!", "Lần sau sẽ nhanh hơn!" }, { "Piece by piece, nicely done!", "Từng mảnh một, rất tốt!" },
                 { Next, "Màn tiếp theo" }, { Best, "Tốt nhất" }, { Moves, "Số lần đặt mảnh" },
                 { "Shape 1", "Hình 1" }, { "Shape 2", "Hình 2" }, { "Shape 3", "Hình 3" },
-                { BatchDone, "Xong đợt {0}!" }, { NextBatch, "Đợt tiếp theo" }, { MakeBatch, "Sinh 20 màn mới" }, { Making, "Đang sinh màn… {0}/20" },
+                { BatchDone, "Xong đợt {0}!" }, { NextBatch, "Đợt tiếp theo" }, { Upcoming, "Màn sắp tới" }, { Making, "Đang sinh màn… {0}/20" },
                 { StartN, "Bắt đầu Màn {0}" },
                 { TotalTime, "Tổng thời gian" }, { Median, "Thời gian trung vị" }, { GiveUps, "Số lần bỏ cuộc" },
                 { NewBatchT, "20 màn mới" }, { NewBatchWhy, "Được tạo riêng cho bạn, theo cách bạn đã chơi đợt vừa rồi." },
@@ -100,7 +100,7 @@ namespace KraftForm.Game
                 { Hint, "Gợi ý (+10 giây)" }, { HintUsed, "Gợi ý: +10 giây" }, { DragHint, "Kéo mảnh vào hình bóng" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
-                { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: tạo 20 màn mới" },
+                { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: màn sắp tới" },
                 { PrivacyOptions, "Tùy chọn quyền riêng tư" }, { AdsOn, "Remote Config giả lập: quảng cáo BẬT" }, { AdsOff, "Remote Config giả lập: quảng cáo TẮT" },
                 { LevelsN, "Màn {0}–{1}" },
             };

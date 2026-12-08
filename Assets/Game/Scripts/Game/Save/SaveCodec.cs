@@ -23,6 +23,8 @@ namespace KraftForm.Game
             public int v = Progress.Version;
             public int seed = -1;
             public BatchDto[] batches;
+            /// <summary>Levels in the first batch; 0 in saves written before it existed (see <see cref="FirstBatchOf"/>).</summary>
+            public int firstBatch;
             public string[] cleared;
             public Entry[] best, first, giveUps;
             public int unlocked = -1;
@@ -39,6 +41,7 @@ namespace KraftForm.Game
             {
                 seed = p.Seed,
                 batches = new BatchDto[p.Batches.Count],
+                firstBatch = p.FirstBatch,
                 cleared = new string[p.Cleared.Count],
                 best = Entries(p.Best), first = Entries(p.First), giveUps = Entries(p.GiveUps),
                 unlocked = p.Unlocked, seenHowto = p.SeenHowto, tutDone = p.TutDone,
@@ -85,6 +88,7 @@ namespace KraftForm.Game
             var p = Progress.Fresh(d.seed);
             p.Batches.Clear();
             foreach (var b in d.batches) p.Batches.Add(new BatchInfo { Base = b.@base, Made = b.made });
+            p.FirstBatch = FirstBatchOf(d);
             foreach (var k in d.cleared) if (!string.IsNullOrEmpty(k)) p.Cleared.Add(k);
             Fill(p.Best, d.best); Fill(p.First, d.first); Fill(p.GiveUps, d.giveUps);
             p.Unlocked = d.unlocked;
@@ -99,6 +103,17 @@ namespace KraftForm.Game
             }
             if (d.hasAds && d.ads != null) p.Ads = new AdsInfo { Left = d.ads.left, Rc = d.ads.rc };
             return p;
+        }
+
+        /// <summary>
+        /// The first batch's size. Saves from before 2026-12-07 have none: one still in its first batch is topped up to
+        /// <see cref="Rules.FirstBatch"/> (its levels 21-50 come from the same seed, progress kept); one that already
+        /// made a second batch keeps 20, so its later levels do not move.
+        /// </summary>
+        static int FirstBatchOf(Dto d)
+        {
+            if (d.firstBatch >= Rules.Batch && d.firstBatch <= Rules.FirstBatch) return d.firstBatch;
+            return d.batches.Length <= 1 ? Rules.FirstBatch : Rules.Batch;
         }
 
         static void Fill(Dictionary<string, int> map, Entry[] entries)

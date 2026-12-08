@@ -18,5 +18,7 @@ namespace KraftForm.Game
         public Button VersionTap;
         [Tooltip("Google consent: shown only where the law asks for a way to change the choice.")]
         public Button Privacy;
+        [Tooltip("Opens and closes the card with the diamond clip.")]
+        public PopupMotion Motion;
     }
 }

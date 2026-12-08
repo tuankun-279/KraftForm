@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using KraftForm.Core;
+using KraftForm.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -31,6 +32,8 @@ namespace KraftForm.Game
         public event Action<int> PlayLevel;
         /// <summary>Next was tapped with every level cleared, or the cloud band: the app opens the batch screen.</summary>
         public event Action PlayNext;
+        /// <summary>Screen point of what was tapped for the last <see cref="PlayLevel"/> or <see cref="PlayNext"/> (the transition starts there).</summary>
+        public Vector2 From { get; private set; }
 
         readonly MapModel _m = new MapModel();
         readonly List<double> _tx = new List<double>(), _ty = new List<double>();
@@ -82,10 +85,10 @@ namespace KraftForm.Game
 
         void Awake()
         {
-            View.Back.onClick.AddListener(() => { PlayLevel?.Invoke(-1); });
-            View.Replay.Button.onClick.AddListener(() => { if (_replay >= 0) PlayLevel?.Invoke(_replay); });
-            View.Next.Button.onClick.AddListener(OnNext);
-            View.CloudButton.onClick.AddListener(() => { if (_p != null && _p.PendingBatch) PlayNext?.Invoke(); });
+            View.Back.onClick.AddListener(() => { FromButton(View.Back); PlayLevel?.Invoke(-1); });
+            View.Replay.Button.onClick.AddListener(() => { if (_replay >= 0) { FromButton(View.Replay.Button); PlayLevel?.Invoke(_replay); } });
+            View.Next.Button.onClick.AddListener(() => { FromButton(View.Next.Button); OnNext(); });
+            View.CloudButton.onClick.AddListener(() => { if (_p != null && _p.PendingBatch) { FromButton(View.CloudButton); PlayNext?.Invoke(); } });
 
             if (View.Sprites != null) foreach (var s in View.Sprites) if (s != null) _sprites[s.name] = s;
             _patch = S("map_ground_patch"); _paddyGreen = S("map_paddy_green"); _paddyRipe = S("map_paddy_ripe");
@@ -114,11 +117,19 @@ namespace KraftForm.Game
 
         Sprite S(string name) => name != null && _sprites.TryGetValue(name, out var s) ? s : null;
 
-        /// <summary>render(flyFrom): open the map on the current level, or with the crane waiting on the level just cleared.</summary>
-        public void Open(Progress p, int flyFrom)
+        /// <summary>Replay works on this visit (the map was opened right after a clear).</summary>
+        public bool ReplayEnabled => _replay >= 0;
+
+        /// <summary>
+        /// render(flyFrom): open the map on the current level, or with the crane waiting on the level just cleared.
+        /// <paramref name="justCleared"/>: the level cleared right before this visit, or -1. Replay plays it only on that
+        /// visit; on any later visit Replay stays in place but disabled and an old level is replayed from its node
+        /// (owner, 2026-12-07). Session state only, nothing is saved.
+        /// </summary>
+        public void Open(Progress p, int flyFrom, int justCleared = -1)
         {
             _p = p;
-            int total = p.Batches.Count * Rules.Batch;
+            int total = p.TotalLevels;
             if (!_built || _m.Total != total || _m.Seed != p.Seed) BuildMap(total, p.Seed);
             Resize();
             _m.Vel = 0; _m.GlideTo = null;
@@ -126,10 +137,12 @@ namespace KraftForm.Game
             int at = Math.Min(p.Unlocked, total - 1);
             _m.Scroll = _m.FocusY(_m.WaitFrom >= 0 ? _m.WaitFrom : at);
             _m.Clamp();
-            View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.F(KraftText.NextN, p.NextPlayable() + 1);
-            _replay = flyFrom >= 0 ? flyFrom : p.Unlocked - 1;
-            View.Replay.Button.gameObject.SetActive(_replay >= 0);
-            if (_replay >= 0) View.Replay.Label.text = Loc.F(KraftText.ReplayLast, _replay + 1);
+            View.Next.Label.text = p.PendingBatch ? Loc.T(KraftText.Upcoming) : Loc.T(KraftText.NextShort);
+            _replay = justCleared >= 0 ? justCleared : flyFrom;
+            int shown = _replay >= 0 ? _replay : p.Unlocked - 1;   // a later visit shows the last cleared level, disabled
+            View.Replay.Button.gameObject.SetActive(shown >= 0);
+            View.Replay.Button.interactable = _replay >= 0;
+            if (shown >= 0) View.Replay.Label.text = Loc.T(KraftText.ReplayShort);   // owner: action only, no level number
             _pendingStart = -1; _startAt = double.NaN; _lastTitleB = -1;
             _batchLabels.Clear();   // the language may have changed
             _bucket = int.MinValue;
@@ -202,6 +215,8 @@ namespace KraftForm.Game
             _m.ViewH = r.height / _k;
         }
 
+        void FromButton(Component b) => From = UiPoints.CentreOnScreen((RectTransform)b.transform);
+
         void OnNext()
         {
             if (_p == null) return;
@@ -217,6 +232,13 @@ namespace KraftForm.Game
             if (_p == null) return;
             double t = Now;
             Resize();
+            if (InputGate.Blocked)
+            {
+                // a transition is running: the crane waits until the map is fully on screen (owner, 2026-12-07)
+                if (_m.WaitFrom >= 0 && !double.IsNaN(_m.WaitAutoAt)) _m.WaitAutoAt = t + MapModel.AutoTakeoffSeconds;
+                Layout();
+                return;
+            }
             switch (_m.Update(t))
             {
                 case MapModel.Tick.TookOff: Haptics.Play(Haptics.Kind.Tick); break;
@@ -259,8 +281,8 @@ namespace KraftForm.Game
 
             // title follows the view; map buttons follow the crane
             double mid = _m.Scroll + _m.ViewH * 0.6;
-            int lvi = Math.Max(0, Math.Min(_m.Total - 1, (int)Math.Round((-mid - MapModel.D0) / MapModel.Step))), b = lvi / Rules.Batch;
-            if (b != _lastTitleB) { _lastTitleB = b; View.Title.text = Loc.T(KraftText.Batch) + " " + (b + 1) + " · " + Loc.F(KraftText.LevelsN, b * Rules.Batch + 1, b * Rules.Batch + Rules.Batch); }
+            int lvi = Math.Max(0, Math.Min(_m.Total - 1, (int)Math.Round((-mid - MapModel.D0) / MapModel.Step))), b = _p.BatchOf(lvi);
+            if (b != _lastTitleB) { _lastTitleB = b; int s0 = _p.BatchStart(b); View.Title.text = Loc.T(KraftText.Batch) + " " + (b + 1) + " · " + Loc.F(KraftText.LevelsN, s0 + 1, s0 + _p.BatchSize(b)); }
             View.ReplayHot.alpha = Mathf.MoveTowards(View.ReplayHot.alpha, _m.Buttons == MapModel.ButtonPhase.Wait ? 1 : 0, Time.unscaledDeltaTime / 0.35f);
             View.NextHot.alpha = Mathf.MoveTowards(View.NextHot.alpha, _m.Buttons == MapModel.ButtonPhase.Idle || _m.Buttons == MapModel.ButtonPhase.Land ? 1 : 0, Time.unscaledDeltaTime / 0.35f);
             double pu = (t - _popBtnAt) / 0.45;
@@ -315,9 +337,10 @@ namespace KraftForm.Game
             }
             _dots.End();
             _ribbons.Begin();
-            for (int b = 1; b * Rules.Batch < _m.Total; b++)
+            for (int b = 1; _p.BatchStart(b) < _m.Total; b++)
             {
-                double y = (MapModel.NodeY(b * Rules.Batch) + MapModel.NodeY(b * Rules.Batch - 1)) / 2;
+                int s0 = _p.BatchStart(b);
+                double y = (MapModel.NodeY(s0) + MapModel.NodeY(s0 - 1)) / 2;
                 if (y < y0 || y > y1) continue;
                 var r = _ribbons.Next();
                 r.Rect.anchoredPosition = Pos(MapModel.VW / 2, y);
@@ -604,6 +627,7 @@ namespace KraftForm.Game
                 if (i >= 0)
                 {
                     var st = _m.StateOf(i, IsCleared, _p.Unlocked, Now);
+                    From = e.position;
                     if (_m.WaitFrom >= 0 && i == _m.WaitTo) { _m.Go(Now); _pendingStart = i; }
                     else if (st != MapModel.NodeState.Locked) PlayLevel?.Invoke(i);
                 }

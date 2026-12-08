@@ -1,5 +1,6 @@
 ﻿using System;
 using KraftForm.Core;
+using KraftForm.UI;
 using UnityEngine;
 
 namespace KraftForm.Game
@@ -112,9 +113,9 @@ namespace KraftForm.Game
             if (ForceTier >= 0)
             {
                 lv = _gen.Build(Hash.Hash2(s, num), ForceTier);
-                lv.Num = num; lv.Batch = num / Rules.Batch; lv.Idx = num % Rules.Batch;
+                lv.Num = num; lv.Batch = Rules.BatchOf(num, Rules.FirstBatch); lv.Idx = num - Rules.BatchStart(lv.Batch, Rules.FirstBatch);
             }
-            else lv = _gen.Generate(s, num, batchBase ?? (_ => 1));
+            else lv = _gen.Generate(s, num, batchBase ?? (_ => 1), Rules.FirstBatch);
             Begin(lv, false);
         }
 
@@ -158,7 +159,13 @@ namespace KraftForm.Game
             if (!_active || Session.Level == null) return;
             double now = Now;
             UpdateFrame();
-            Pointers.Update(now, _onOutcome);
+            if (InputGate.Blocked)
+            {
+                // a screen or popup transition is running: no board input (and no stray drag after it)
+                Pointers.Reset();
+                if (Input.Drag != null) Input.CancelDrag();
+            }
+            else Pointers.Update(now, _onOutcome);
             Session.Tick(Time.unscaledDeltaTime * 1000.0);
             if (Session.Finished && double.IsNaN(_finishedAt)) _finishedAt = now;
             if (!_finishSent && !double.IsNaN(_finishedAt) && now - _finishedAt >= FinishDelayMs)

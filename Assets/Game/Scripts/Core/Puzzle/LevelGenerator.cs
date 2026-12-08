@@ -27,10 +27,11 @@ namespace KraftForm.Core
         bool[] _taken = new bool[8];
 
         /// <summary>Level <paramref name="num"/> (0-based) of a player. <paramref name="batchBase"/> gives the base of
-        /// batch b, or 0 when that batch has none yet (treated as 1, like the prototype's <c>|| 1</c>).</summary>
-        public Level Generate(int playerSeed, int num, Func<int, int> batchBase)
+        /// batch b, or 0 when that batch has none yet (treated as 1, like the prototype's <c>|| 1</c>).
+        /// <paramref name="firstBatch"/> is the size of the player's first batch (the reference's 20 by default).</summary>
+        public Level Generate(int playerSeed, int num, Func<int, int> batchBase, int firstBatch = Rules.Batch)
         {
-            int b = num / Rules.Batch, idx = num % Rules.Batch;
+            int b = Rules.BatchOf(num, firstBatch), idx = num - Rules.BatchStart(b, firstBatch);
             int baseTier = batchBase != null ? batchBase(b) : 0;
             if (baseTier == 0) baseTier = 1;
             int tier = Rules.TierFor(baseTier, idx, b);

@@ -1,0 +1,10 @@
+Use your image generation tool to create ONE image, then save the generated PNG file as ArtRef/raw17_tri_paper.png in this repository (create or overwrite it; copy it from wherever the tool saves images). Do not change any other file. Reply with the saved path.
+
+The attached image is the game's result popup (origami paper on kraft). Use it ONLY as a guide to the paper look.
+
+Background: SOLID PURE MAGENTA (#FF00FF), completely flat, no gradient, no texture. Square 1024x1024.
+Layout: a strict grid of 2 x 2 equal cells (512 x 512 px); one object centred in each cell, never touching the cell borders; no grid lines drawn. All four cells show the same object so the best one can be picked.
+
+Object: one small piece of plain WHITE origami paper cut as an equilateral triangle, point up, seen flat from above, filling about 70% of the cell, crisp straight clean edges, very slightly rounded corners. A single faint fold line runs from the top point straight down to the middle of the bottom edge, shown only as a very subtle light-grey crease (one side a touch darker than the other, like a gentle valley fold). A very soft, faint paper grain.
+
+Style: only white and very light grey on the magenta, no other colours, no outline, no drop shadow, no text, no logos.

@@ -348,7 +348,7 @@ namespace KraftForm.EditorTools
             prog.gameObject.SetActive(false);
             var sp2 = Node("Spacer", col); LE(sp2, 0, 1);
             var go = Node("Go", col); LE(go, 55);
-            view.Go = Btn(go, BtnKind.Primary, KraftText.MakeBatch, 17.6f, false);
+            view.Go = Btn(go, BtnKind.Primary, KraftText.Upcoming, 17.6f, false);
             return view;
         }
 

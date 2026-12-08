@@ -26,6 +26,8 @@ namespace KraftForm.Game
         public SettingsView Settings;
         public ResultView Result;
         public Toast Toast;
+        [Tooltip("Screen changes with triangle tiles (owner pick E, 2026-12-07). Empty: screens change at once.")]
+        public ScreenTransition Transition;
         [Tooltip("The version line in Settings.")]
         public string VersionText = "KraftForm: Puzzle · Unity";
 
@@ -69,47 +71,52 @@ namespace KraftForm.Game
         void Wire()
         {
             Home.Settings.onClick.AddListener(OpenSettings);
-            Home.Daily.onClick.AddListener(() =>
+            Home.Daily.onClick.AddListener(() => Go(Home.Daily, false, () =>
             {
                 if (!P.SeenHowto) { P.SeenHowto = true; Save.Persist(); ShowHowto(StartDaily); return; }
                 StartDaily();
-            });
-            Home.Play.Button.onClick.AddListener(PlayNext);
-            Home.Levels.Button.onClick.AddListener(() => ShowMap(-1));
-            MapCtl.PlayLevel += i => { if (i < 0) Show(Home); else StartLevel(i); };
-            MapCtl.PlayNext += PlayNext;
-            Home.Howto.Button.onClick.AddListener(() => ShowHowto(null));
-            Howto.Back.onClick.AddListener(() => Show(Home));
-            Howto.Ok.Button.onClick.AddListener(() => { KraftTrack.Log("tutorial_complete"); var f = _howtoThen; _howtoThen = null; if (f != null) f(); else Show(Home); });
+            }));
+            Home.Play.Button.onClick.AddListener(() => Go(Home.Play.Button, false, PlayNext));
+            Home.Levels.Button.onClick.AddListener(() => Go(Home.Levels.Button, false, () => ShowMap(-1)));
+            MapCtl.PlayLevel += i => { if (i < 0) Go(MapCtl.From, true, () => Show(Home)); else Go(MapCtl.From, false, () => StartLevel(i)); };
+            MapCtl.PlayNext += () => Go(MapCtl.From, false, PlayNext);
+            Home.Howto.Button.onClick.AddListener(() => Go(Home.Howto.Button, false, () => ShowHowto(null)));
+            Howto.Back.onClick.AddListener(() => Go(Howto.Back, true, () => Show(Home)));
+            Howto.Ok.Button.onClick.AddListener(() => Go(Howto.Ok.Button, _howtoThen == null, () =>
+            {
+                KraftTrack.Log("tutorial_complete");
+                var f = _howtoThen; _howtoThen = null;
+                if (f != null) f(); else Show(Home);
+            }));
 
-            Play.PauseRequested += () => Pause.Open();
+            Play.PauseRequested += () => Pause.Open(Play.Hud.Pause.transform as RectTransform);
             Play.Finished += OnFinished;
             Play.TutorialEnded += () => { P.TutDone = true; P.SeenHowto = true; Save.Persist(); };
             Pause.A.Button.onClick.AddListener(() => { Pause.Close(); Play.ResumePlay(); });
-            Pause.B.Button.onClick.AddListener(ConfirmGiveUp.Open);
+            Pause.B.Button.onClick.AddListener(() => ConfirmGiveUp.Open(Rt(Pause.B.Button)));
             ConfirmGiveUp.A.Button.onClick.AddListener(GiveUp);
             ConfirmGiveUp.B.Button.onClick.AddListener(ConfirmGiveUp.Close);   // back to the pause card
             Pause.C.Button.onClick.AddListener(() =>
             {
                 // the clock has started: ask first, because the run in progress is thrown away
-                if (Play.Session.Started && !Play.Session.Finished) Quit.Open(); else QuitToHome();
+                if (Play.Session.Started && !Play.Session.Finished) Quit.Open(Rt(Pause.C.Button)); else QuitToHome(Pause.C.Button);
             });
-            Quit.A.Button.onClick.AddListener(QuitToHome);
+            Quit.A.Button.onClick.AddListener(() => QuitToHome(Quit.A.Button));
             Quit.B.Button.onClick.AddListener(() => { Quit.Close(); Pause.Close(); Play.ResumePlay(); });
             SaveNotice.A.Button.onClick.AddListener(SaveNotice.Close);
 
-            Settings.Close.onClick.AddListener(CloseSettings);
-            Settings.Backdrop.onClick.AddListener(CloseSettings);
+            Settings.Close.onClick.AddListener(() => CloseSettings(true));
+            Settings.Backdrop.onClick.AddListener(() => CloseSettings(true));
             Settings.SoundOn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Sound, "on"));
             Settings.SoundOff.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Sound, "off"));
             Settings.VibrateOn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Vibrate, "on"));
             Settings.VibrateOff.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Vibrate, "off"));
             Settings.LangVi.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "vi"));
             Settings.LangEn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "en"));
-            Settings.Reset.onClick.AddListener(ResetConfirm.Open);
+            Settings.Reset.onClick.AddListener(() => ResetConfirm.Open(Rt(Settings.Reset)));
             Settings.Privacy.onClick.AddListener(() => Consent.ShowPrivacyOptions());
             Settings.VersionTap.onClick.AddListener(VersionTapped);
-            ResetConfirm.A.Button.onClick.AddListener(() => { Save.ResetProgress(); ResetConfirm.Close(); CloseSettings(); Show(Home); });
+            ResetConfirm.A.Button.onClick.AddListener(() => Go(ResetConfirm.A.Button, true, () => { Save.ResetProgress(); Show(Home); }));
             ResetConfirm.B.Button.onClick.AddListener(ResetConfirm.Close);
 
             Result.Tap.onClick.AddListener(() => _resultNext?.Invoke());
@@ -117,14 +124,32 @@ namespace KraftForm.Game
 
         // ---------- screens ----------
 
-        /// <summary>show(id): one screen, every popup closed.</summary>
+        static RectTransform Rt(Component c) => c != null ? c.transform as RectTransform : null;
+
+        /// <summary>
+        /// Change screens with the triangle tiles from the centre of <paramref name="from"/> (forward: the old screen's
+        /// tiles flip away; back: the new screen's tiles flip in). Ignored while a transition runs.
+        /// </summary>
+        bool Go(Component from, bool back, Action swap)
+        {
+            if (Transition == null) { swap(); return true; }
+            return Transition.Run(Rt(from), back, swap);
+        }
+
+        bool Go(Vector2 screenFrom, bool back, Action swap)
+        {
+            if (Transition == null) { swap(); return true; }
+            return Transition.Run(screenFrom, back, swap);
+        }
+
+        /// <summary>show(id): one screen, every popup closed (at once: a screen change covers them).</summary>
         public void Show(UIScreen screen)
         {
             Toast.Hide();
             Toast.PlaceAt(float.NaN);
-            Pause.Close(); ConfirmGiveUp.Close(); Quit.Close(); ResetConfirm.Close();
-            CloseSettings();
-            Result.gameObject.SetActive(false);
+            Pause.CloseNow(); ConfirmGiveUp.CloseNow(); Quit.CloseNow(); ResetConfirm.CloseNow();
+            CloseSettings(false);
+            Result.CloseNow();
             _resultNext = null;
             if (screen != Play.Hud) Play.Deactivate();
             foreach (var s in Root.Screens) if (s != null && s != screen) s.Hide();
@@ -132,12 +157,12 @@ namespace KraftForm.Game
             if (screen == Home) RenderHome();
         }
 
-        /// <summary>show("levels") + renderLevels(flyFrom).</summary>
-        public void ShowMap(int flyFrom)
+        /// <summary>show("levels") + renderLevels(flyFrom); <paramref name="justCleared"/> is the level cleared right before (Replay works on this visit only).</summary>
+        public void ShowMap(int flyFrom, int justCleared = -1)
         {
             Show(Map);
             Canvas.ForceUpdateCanvases();
-            MapCtl.Open(P, flyFrom);
+            MapCtl.Open(P, flyFrom, justCleared);
         }
 
         void ShowHowto(Action then)
@@ -153,7 +178,7 @@ namespace KraftForm.Game
             Home.LevelValue.text = (n + 1).ToString();
             Home.BatchValue.text = P.Batches.Count.ToString();
             Home.ClearedValue.text = P.ClearedLevels().ToString();
-            Home.Play.Label.text = P.PendingBatch ? Loc.T(KraftText.MakeBatch) : Loc.F(KraftText.PlayN, n + 1);
+            Home.Play.Label.text = P.PendingBatch ? Loc.T(KraftText.Upcoming) : Loc.F(KraftText.PlayN, n + 1);
             int dk = TodayKey();
             bool doneToday = P.Daily.Last == dk;
             Home.DailyState.text = doneToday && P.Best.TryGetValue(Progress.DailyKeyOf(dk), out int ms)
@@ -175,7 +200,7 @@ namespace KraftForm.Game
 
         public void StartLevel(int num)
         {
-            var lv = _gen.Generate(P.Seed, num, P.BaseOf);
+            var lv = _gen.Generate(P.Seed, num, P.BaseOf, P.FirstBatch);
             Show(Play.Hud);
             Play.Begin(lv, num == 0 && !P.TutDone);
             TrackStart(lv);
@@ -203,7 +228,9 @@ namespace KraftForm.Game
             TrackStart(lv);
         }
 
-        void QuitToHome()
+        void QuitToHome(Component from) => Go(from, true, QuitToHomeNow);
+
+        void QuitToHomeNow()
         {
             if (!Play.Session.Finished) KraftTrack.Log("level_quit", ("seconds", KraftTrack.Seconds(Play.Session.ElapsedMs)), ("moves", Play.Session.Moves));
             KraftTrack.Current = null;
@@ -242,19 +269,19 @@ namespace KraftForm.Game
             Result.Splits.text = splits;
             int lit = Math.Max(1, rate);
             for (int i = 0; i < 3; i++) Result.StarsOn[i].gameObject.SetActive(i < lit);
-            Result.gameObject.SetActive(true);
             _resultAt = Time.unscaledTimeAsDouble;
-            Result.Play();
+            Result.Play(UiPoints.CentreOnScreen(Play.Hud.Stage));   // the popup and the burst start at the board's centre
             _resultNext = () =>
             {
+                if (Transition != null && Transition.Busy) return;
                 _resultNext = null;
-                Result.gameObject.SetActive(false);
-                if (lv.IsDaily) { Show(Home); return; }   // never an ad after the daily
-                Action next = () =>
+                // Result -> next screen is a back transition from the screen's centre; the crane flies only after it
+                if (lv.IsDaily) { Go(UiPoints.ScreenCentre, true, () => Show(Home)); return; }   // never an ad after the daily
+                Action next = () => Go(UiPoints.ScreenCentre, true, () =>
                 {
-                    if (r.EndOfBatch) { OpenBatch(lv.Num / Rules.Batch); return; }
-                    ShowMap(r.FirstClear ? lv.Num : -1);   // the crane flies from the level just cleared
-                };
+                    if (r.EndOfBatch) { OpenBatch(P.BatchOf(lv.Num)); return; }
+                    ShowMap(r.FirstClear ? lv.Num : -1, lv.Num);   // the crane flies from the level just cleared; Replay works on this visit only
+                });
                 if (r.FirstClear && AdAfterClear(lv.Num)) { InterstitialAds.Show("between_levels", () => next()); return; }
                 next();
             };
@@ -284,7 +311,7 @@ namespace KraftForm.Game
 
         BatchVerdict _verdict;
 
-        /// <summary>openBatch(b): the batch summary and the button that makes the next 20 levels.</summary>
+        /// <summary>openBatch(b): the batch summary and the button that makes the next 20 levels (every batch after the first has 20).</summary>
         void OpenBatch(int b)
         {
             _verdict = P.Judge(b);
@@ -299,7 +326,7 @@ namespace KraftForm.Game
             Batch.Progress.SetActive(false);
             SetProgress(0);
             Batch.Go.Button.interactable = true;
-            Batch.Go.Label.text = Loc.T(KraftText.MakeBatch);
+            Batch.Go.Label.text = Loc.T(KraftText.Upcoming);
             Batch.Go.Button.onClick.RemoveAllListeners();
             Batch.Go.Button.onClick.AddListener(MakeBatch);
             Show(Batch);
@@ -318,8 +345,8 @@ namespace KraftForm.Game
         /// <summary>One level per frame, like the reference's setTimeout steps, so the bar moves.</summary>
         void MakeStep()
         {
-            int first = (_makeBatch + 1) * Rules.Batch;
-            _gen.Generate(P.Seed, first + _makeIndex, P.BaseOf);
+            int first = P.BatchStart(_makeBatch + 1);
+            _gen.Generate(P.Seed, first + _makeIndex, P.BaseOf, P.FirstBatch);
             _makeIndex++;
             SetProgress(_makeIndex / (float)Rules.Batch);
             Batch.Go.Label.text = Loc.F(KraftText.Making, _makeIndex);
@@ -328,7 +355,7 @@ namespace KraftForm.Game
             Batch.Go.Button.interactable = true;
             Batch.Go.Label.text = Loc.F(KraftText.StartN, first + 1);
             Batch.Go.Button.onClick.RemoveAllListeners();
-            Batch.Go.Button.onClick.AddListener(() => StartLevel(first));
+            Batch.Go.Button.onClick.AddListener(() => Go(Batch.Go.Button, false, () => StartLevel(first)));
         }
 
         void SetProgress(float f)
@@ -342,13 +369,16 @@ namespace KraftForm.Game
         void OpenSettings()
         {
             RenderSettings();
-            Settings.gameObject.SetActive(true);
+            if (Settings.Motion != null) Settings.Motion.Open(Rt(Home.Settings)); else Settings.gameObject.SetActive(true);
         }
 
-        void CloseSettings()
+        /// <summary>Close Settings (and the reset question over it), animated or at once.</summary>
+        void CloseSettings(bool animate)
         {
-            Settings.gameObject.SetActive(false);
-            ResetConfirm.Close();
+            if (animate) ResetConfirm.Close(); else ResetConfirm.CloseNow();
+            if (Settings.Motion == null) { Settings.gameObject.SetActive(false); return; }
+            if (animate) { if (Settings.gameObject.activeSelf) Settings.Motion.Close(); }
+            else Settings.Motion.CloseNow();
         }
 
         void SetSetting(ref string field, string value)

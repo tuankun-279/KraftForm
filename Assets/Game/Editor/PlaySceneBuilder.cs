@@ -123,6 +123,12 @@ namespace KraftForm.EditorTools
                 new RoleColor(UiRole.GoldLight, Hex("#f9e198")),     // color-mix(t0 50%, #fff)
                 new RoleColor(UiRole.PositiveText, Hex("#2e7d49")),  // --good-ink
                 new RoleColor(UiRole.Tagline, Hex("#4a3622")),       // --tagline
+                new RoleColor(UiRole.Piece0, Hex("#d64545")),        // --p0
+                new RoleColor(UiRole.Piece1, Hex("#2f6db5")),        // --p1
+                new RoleColor(UiRole.Piece2, Hex("#3a9a5b")),        // --p2
+                new RoleColor(UiRole.Piece3, Hex("#f2c230")),        // --p3
+                new RoleColor(UiRole.Piece4, Hex("#ef7d2d")),        // --p4
+                new RoleColor(UiRole.Piece5, Hex("#1f8f8f")),        // --p5
             };
             var b = theme.Board ?? (theme.Board = new BoardPalette());
             b.Table = Hex("#a07848");             // --board
@@ -255,6 +261,7 @@ namespace KraftForm.EditorTools
             app.Pause = refs.Pause; app.ConfirmGiveUp = refs.ConfirmGiveUp; app.Quit = refs.Quit; app.SaveNotice = refs.SaveNotice; app.ResetConfirm = refs.ResetConfirm;
             app.Settings = refs.Settings; app.Result = refs.Result; app.Toast = refs.Toast;
             app.VersionText = "KraftForm: Puzzle · v" + PlayerSettings.bundleVersion;
+            app.Transition = BuildTransition(cam, uiGo.GetComponent<Canvas>());
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);

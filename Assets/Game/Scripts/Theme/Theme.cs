@@ -27,7 +27,13 @@ namespace KraftForm.Game
         Gold,         // stars and the first silhouette (--t0)
         GoldLight,    // lighter half of a star
         PositiveText, // success text on paper (--good-ink)
-        Tagline       // home tagline (--tagline)
+        Tagline,      // home tagline (--tagline)
+        Piece0,       // piece colours --p0..--p5 (level-clear paper triangles)
+        Piece1,
+        Piece2,
+        Piece3,
+        Piece4,
+        Piece5
     }
 
     [Serializable]
