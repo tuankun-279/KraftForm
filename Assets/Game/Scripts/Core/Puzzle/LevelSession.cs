@@ -52,6 +52,8 @@ namespace KraftForm.Core
         /// <summary>Set while the level-1 guided tutorial runs: the clock does not start and hints are off.</summary>
         public bool Tutorial { get; set; }
         public HintInfo? Hint { get; private set; }
+        /// <summary>Rewarded ads watched for a hint in this attempt (a restart is a new attempt; see <see cref="HintWallet.CanWatchAd"/>).</summary>
+        public int AdHints { get; set; }
 
         /// <summary>Targets finished by the last <see cref="Place"/> call, in target order.</summary>
         public readonly List<int> JustDone = new List<int>(3);
@@ -63,7 +65,7 @@ namespace KraftForm.Core
             Level = level ?? throw new ArgumentNullException(nameof(level));
             Array.Clear(Done, 0, 3);
             Array.Clear(Split, 0, 3);
-            ElapsedMs = 0; Moves = 0; Hints = 0; Hint = null;
+            ElapsedMs = 0; Moves = 0; Hints = 0; Hint = null; AdHints = 0;
             Finished = false; Paused = false; Started = false; Tutorial = tutorial;
             for (int i = 0; i < Board.Length; i++) Board[i] = new Cell { Hole = -1, Pid = -1 };
             for (int ti = 0; ti < level.Targets.Length; ti++)
@@ -183,6 +185,17 @@ namespace KraftForm.Core
         static double JsRound(double x) => Math.Floor(x + 0.5);
 
         /// <summary>A hint is still showing (and so the hint button stays locked). Clears it once the piece is where shown or its target is done.</summary>
+        /// <summary>
+        /// What <see cref="UseHint"/> would do now, without doing it: <see cref="HintResult.Shown"/> when a hint can be
+        /// shown (the game checks this before it spends a hint or offers an ad).
+        /// </summary>
+        public HintResult CanHint()
+        {
+            if (Finished || Paused || Level == null || Tutorial) return HintResult.Unavailable;
+            if (HintPending()) return HintResult.Wait;
+            return Array.IndexOf(Done, false) < 0 ? HintResult.Unavailable : HintResult.Shown;
+        }
+
         public bool HintPending()
         {
             if (Hint == null) return false;
@@ -200,10 +213,9 @@ namespace KraftForm.Core
         /// </summary>
         public HintResult UseHint(bool free = false)
         {
-            if (Finished || Paused || Level == null || Tutorial) return HintResult.Unavailable;
-            if (HintPending()) return HintResult.Wait;
+            var can = CanHint();
+            if (can != HintResult.Shown) return can;
             int ti = Array.IndexOf(Done, false);
-            if (ti < 0) return HintResult.Unavailable;
             if (!Started) Started = true;
             foreach (var s in Level.Targets[ti].Sol)
             {

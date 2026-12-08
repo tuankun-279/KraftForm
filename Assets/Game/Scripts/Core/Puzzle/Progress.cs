@@ -58,6 +58,10 @@ namespace KraftForm.Core
         public HashSet<string> Pointed = new HashSet<string>();
         /// <summary>The first hint ever is free of the time penalty; true once it was used.</summary>
         public bool FreeHintUsed;
+        /// <summary>Hints the player holds (<see cref="HintWallet"/>).</summary>
+        public int Hints;
+        /// <summary>The start hints were given (once, when the hint button opened or on the update for older saves).</summary>
+        public bool HintStartGiven;
 
         /// <summary>The 1-based level the player has reached (the first one not yet cleared).</summary>
         public int ReachedLevel => Unlocked + 1;
@@ -130,8 +134,18 @@ namespace KraftForm.Core
             /// <summary>Previous best (ms), or -1 when there was none.</summary>
             public readonly int PrevBest;
             public readonly bool IsBest, FirstClear, EndOfBatch;
-            public ClearResult(int ms, int prev, bool isBest, bool first, bool endOfBatch)
-            { Ms = ms; PrevBest = prev; IsBest = isBest; FirstClear = first; EndOfBatch = endOfBatch; }
+            /// <summary>
+            /// Daily clears that reached a streak reward day: hints earned by the week and the month reward (before the
+            /// cap) and how many of them were added (the rest was over <see cref="Tuning.HintMax"/>).
+            /// </summary>
+            public readonly int StreakWeekHints, StreakMonthHints, StreakHintsAdded;
+            public ClearResult(int ms, int prev, bool isBest, bool first, bool endOfBatch, int week = 0, int month = 0, int added = 0)
+            {
+                Ms = ms; PrevBest = prev; IsBest = isBest; FirstClear = first; EndOfBatch = endOfBatch;
+                StreakWeekHints = week; StreakMonthHints = month; StreakHintsAdded = added;
+            }
+            /// <summary>This clear hit a streak reward day.</summary>
+            public bool StreakReward => StreakWeekHints + StreakMonthHints > 0;
             /// <summary>The "new best" ribbon shows only when there was an earlier time to beat.</summary>
             public bool ShowNewBest => IsBest && PrevBest >= 0;
         }
@@ -146,13 +160,21 @@ namespace KraftForm.Core
             if (!First.ContainsKey(key)) First[key] = ms;
             bool firstClear = !Cleared.Contains(key);
             Cleared.Add(key);
+            int week = 0, month = 0, added = 0;
             if (lv.IsDaily)
             {
+                int lastBefore = Daily.Last;
                 DailyStreak.OnClear(ref Daily.Last, ref Daily.Streak, ref Daily.Best, lv.DailyKey, yesterdayKey);
+                // only the clear that moves the streak to a new day can earn its reward (a replay the same day cannot)
+                if (Daily.Last != lastBefore)
+                {
+                    HintWallet.StreakReward(Daily.Streak, out week, out month);
+                    added = HintWallet.Grant(this, week + month);
+                }
             }
             else if (lv.Num >= Unlocked) Unlocked = lv.Num + 1;
             bool endOfBatch = !lv.IsDaily && lv.Num == TotalLevels - 1 && firstClear;
-            return new ClearResult(ms, hadPrev ? prev : -1, isBest, firstClear, endOfBatch);
+            return new ClearResult(ms, hadPrev ? prev : -1, isBest, firstClear, endOfBatch, week, month, added);
         }
 
         public void RecordGiveUp(Level lv)

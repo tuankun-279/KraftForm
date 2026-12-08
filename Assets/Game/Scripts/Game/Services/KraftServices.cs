@@ -21,6 +21,11 @@ namespace KraftForm.Game
             { Tuning.KeyHintLevel, (long)Tuning.DefaultHintLevel }, { Tuning.KeyDailyLevel, (long)Tuning.DefaultDailyLevel },
             { Tuning.KeyHintFirstFree, true }, { Tuning.KeyHintPenaltySec, Tuning.DefaultHintPenaltySec },
             { Tuning.KeyTutorialEnabled, true },
+            // the hint wallet: start hints, cap, ad hints per attempt, streak rewards (2026-12-08)
+            { Tuning.KeyHintStart, (long)Tuning.DefaultHintStart }, { Tuning.KeyHintMax, (long)Tuning.DefaultHintMax },
+            { Tuning.KeyHintAdPerLevel, (long)Tuning.DefaultHintAdPerLevel },
+            { Tuning.KeyStreakWeekDays, (long)Tuning.DefaultStreakWeekDays }, { Tuning.KeyStreakWeekReward, (long)Tuning.DefaultStreakWeekReward },
+            { Tuning.KeyStreakMonthDays, (long)Tuning.DefaultStreakMonthDays }, { Tuning.KeyStreakMonthReward, (long)Tuning.DefaultStreakMonthReward },
         };
 
         /// <summary>Raised after Remote Config values are applied again (a fetch finished): unlock levels may have moved.</summary>
@@ -72,7 +77,11 @@ namespace KraftForm.Game
             Tuning.Current = Tuning.From(
                 RemoteFlags.Long(Tuning.KeyHintLevel), RemoteFlags.Long(Tuning.KeyDailyLevel),
                 RemoteFlags.Bool(Tuning.KeyHintFirstFree), RemoteFlags.Double(Tuning.KeyHintPenaltySec),
-                RemoteFlags.Bool(Tuning.KeyTutorialEnabled));
+                RemoteFlags.Bool(Tuning.KeyTutorialEnabled))
+                .WithHintWallet(
+                    RemoteFlags.Long(Tuning.KeyHintStart), RemoteFlags.Long(Tuning.KeyHintMax), RemoteFlags.Long(Tuning.KeyHintAdPerLevel),
+                    RemoteFlags.Long(Tuning.KeyStreakWeekDays), RemoteFlags.Long(Tuning.KeyStreakWeekReward),
+                    RemoteFlags.Long(Tuning.KeyStreakMonthDays), RemoteFlags.Long(Tuning.KeyStreakMonthReward));
         }
 
         public static void Tick()

@@ -112,6 +112,7 @@ namespace KraftForm.Game
             Play.Finished += OnFinished;
             Play.TutorialEnded += () => { P.TutDone = true; P.SeenHowto = true; Save.Persist(); };
             Play.FreeHintUsed += () => { P.FreeHintUsed = true; Save.Persist(); };
+            Play.HintsChanged += () => Save.Persist();
             Pause.A.Button.onClick.AddListener(() => { Pause.Close(); Play.ResumePlay(); });
             Pause.B.Button.onClick.AddListener(() => ConfirmGiveUp.Open(Rt(Pause.B.Button)));
             ConfirmGiveUp.A.Button.onClick.AddListener(GiveUp);
@@ -224,16 +225,24 @@ namespace KraftForm.Game
         void ApplyUnlocks()
         {
             var opened = P.CheckUnlocks();
-            if (opened.Count == 0) return;
+            bool startBefore = P.HintStartGiven;
+            int start = HintWallet.GiveStart(P);   // once: on the unlock, or now for a save already past it
+            if (opened.Count == 0 && P.HintStartGiven == startBefore) return;
             foreach (var f in opened) KraftTrack.Log("feature_unlocked", ("feature", f), ("level", P.ReachedLevel));
+            if (P.HintStartGiven != startBefore) LogHintGrant(HintWallet.Source.Start, start);
             Save.Persist();
         }
+
+        /// <summary><c>reward_granted</c>: hints added to the wallet and from where (<c>amount</c> can be 0 when the box was full).</summary>
+        void LogHintGrant(HintWallet.Source source, int amount) =>
+            KraftTrack.Log("reward_granted", ("source", HintWallet.NameOf(source)), ("amount", amount), ("total", P.Hints));
 
         /// <summary>The hint button and its free first use follow the save; the hand points at it once.</summary>
         void PrepareHint()
         {
             Play.HintUnlocked = P.Has(Features.Hint);
             Play.NextHintFree = !P.FreeHintUsed && Tuning.Current.HintFirstFree;
+            Play.Wallet = P;
         }
 
         void PointAtHintOnce()
@@ -308,6 +317,12 @@ namespace KraftForm.Game
             KraftTrack.Log("level_complete", ("seconds", s.FinalMs / 1000.0), ("moves", s.Moves), ("hints", s.Hints), ("first", first ? 1 : 0));
             var r = P.RecordClear(lv, s.FinalMs, TodayKey(), YesterdayKey());
             if (lv.IsDaily) KraftTrack.Log("daily_complete", ("streak", P.Daily.Streak));
+            if (r.StreakReward)
+            {
+                int weekAdded = Math.Min(r.StreakWeekHints, r.StreakHintsAdded);
+                if (r.StreakWeekHints > 0) LogHintGrant(HintWallet.Source.StreakWeek, weekAdded);
+                if (r.StreakMonthHints > 0) LogHintGrant(HintWallet.Source.StreakMonth, r.StreakHintsAdded - weekAdded);
+            }
             Save.Persist();
             ApplyUnlocks();
             Sfx.Play(Sfx.Cue.Win);
@@ -322,6 +337,10 @@ namespace KraftForm.Game
             Result.Word.text = Loc.T(KraftText.Rates[rate]);
             var lines = KraftText.Cheers[rate];
             Result.Sub.text = Loc.T(lines[UnityEngine.Random.Range(0, lines.Length)]);
+            // a daily clear on a streak reward day says what it earned (or that the hint box is full) instead of the cheer
+            if (lv.IsDaily && r.StreakReward)
+                Result.Sub.text = r.StreakHintsAdded > 0 ? Loc.F(KraftText.StreakHints, P.Daily.Streak, r.StreakHintsAdded)
+                    : Loc.F(KraftText.StreakHintsFull, P.Daily.Streak, Tuning.Current.HintMax);
             Result.Time.text = PlayController.Format(r.Ms);
             Result.BestBadge.SetActive(r.ShowNewBest);
             var s = Play.Session;
