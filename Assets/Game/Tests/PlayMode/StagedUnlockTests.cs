@@ -35,6 +35,7 @@ namespace KraftForm.Tests
         [TearDown]
         public void Clean()
         {
+            Tuning.Current = new Tuning();
             AppFlow.SaveFolderOverride = null;
             if (_saveDir != null && Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
         }
@@ -136,6 +137,31 @@ namespace KraftForm.Tests
                 yield return Solve();
             }
             CollectionAssert.AreEquivalent(new[] { Features.Hint, Features.Daily }, P.Features);
+        }
+
+        [UnityTest]
+        public IEnumerator RemoteRules_TutorialOff_LowerUnlocks_NoFreeHint_NoPenalty()
+        {
+            yield return Load();
+            Tuning.Current = Tuning.From(1, 1, false, 0, false);
+            _app.SendMessage("OnTuningChanged");   // what a finished Remote Config fetch does
+            yield return null;
+            Assert.IsTrue(_app.P.Has(Features.Hint) && _app.P.Has(Features.Daily), "a lowered level opens at once");
+            Assert.IsTrue(_app.Home.Daily.gameObject.activeSelf, "Home shows it without a restart");
+            Assert.IsTrue(_app.Home.DailyHand.Showing);
+            _app.StartLevel(0);
+            yield return null;
+            Assert.AreEqual(-1, _play.TutorialStep, "tutorial_enabled off: no guide");
+            Assert.IsTrue(_play.Hud.Hint.gameObject.activeSelf);
+            Assert.AreEqual("Gợi ý", _play.Hud.HintLabel.text, "no penalty, no free label");
+            _play.Hud.Hint.onClick.Invoke();
+            Assert.AreEqual(1, _play.Session.Hints);
+            Assert.Less(_play.Session.ElapsedMs, 1000);
+            Assert.IsFalse(_app.P.FreeHintUsed, "hint_first_free off: the free hint stays for later");
+
+            Tuning.Current = Tuning.From(50, 60, true, 10, true);
+            _app.SendMessage("OnTuningChanged");
+            Assert.IsTrue(_app.P.Has(Features.Hint) && _app.P.Has(Features.Daily), "a raised level never locks again");
         }
 
         [UnityTest]

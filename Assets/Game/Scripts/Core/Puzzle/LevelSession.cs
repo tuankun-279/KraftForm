@@ -195,7 +195,7 @@ namespace KraftForm.Core
         public enum HintResult { Unavailable, Wait, Shown }
 
         /// <summary>
-        /// Show where one piece of the first unfinished target goes; costs <see cref="Rules.HintPenaltyMs"/> (nothing
+        /// Show where one piece of the first unfinished target goes; costs <see cref="Tuning.HintPenaltyMs"/> (nothing
         /// when <paramref name="free"/>: the player's first hint ever) and starts the clock.
         /// </summary>
         public HintResult UseHint(bool free = false)
@@ -209,7 +209,7 @@ namespace KraftForm.Core
             {
                 var p = Pieces[s.Pid];
                 if (p.OnBoard && p.OnR == s.R && p.OnC == s.C) continue;
-                if (!free) ElapsedMs += Rules.HintPenaltyMs;
+                if (!free) ElapsedMs += Tuning.Current.HintPenaltyMs;
                 Hints++;
                 Hint = new HintInfo { Pid = s.Pid, R = s.R, C = s.C, Target = ti };
                 return HintResult.Shown;

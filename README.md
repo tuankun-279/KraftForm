@@ -23,6 +23,36 @@ game of the studio needs, taken from Circuit Cube (a Unity puzzle game) and made
   first open on the PC must compile with no errors and pass every test except `ProjectSettingsTests`, which passes
   after `Tools/StudioTemplate/Project/Apply Mobile Settings`.
 
+## Remote Config keys
+
+Game rules can change without an app update through Firebase Remote Config. The in-app defaults live in
+`KraftServices.RemoteDefaults`. Values are read at start and again after each Remote Config fetch. Nothing changes
+until a key is set in the console.
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `ads_enabled` | bool | false | - | Interstitial ads between levels on or off. |
+| `ad_first_level` | int | 10 | never below 6 | First level after which an interstitial may show. |
+| `ad_every_min` | int | 2 | - | Fewest eligible level ends between two interstitials. |
+| `ad_every_max` | int | 3 | - | Most eligible level ends between two interstitials (random between min and max). |
+| `ad_min_gap_sec` | int | 90 | - | Minimum seconds between two ads of any kind; also applies after a rewarded ad. |
+| `ad_max_per_session` | int | 6 | - | Most interstitials per session. |
+| `feature_hint_level` | int | 6 | 1..999 | Level the player must reach for the Hint button (the hand points at it once). |
+| `feature_daily_level` | int | 7 | 1..999 | Level the player must reach for the daily challenge card and its streak on Home (hand once). |
+| `hint_first_free` | bool | true | - | The player's first hint ever has no time penalty (the button reads "Hint (free)"). |
+| `hint_penalty_sec` | number | 10 | 0..60 | Seconds added to the clock per hint. At 0 the button reads just "Hint" and no toast shows. Button and toast texts show the value. |
+| `tutorial_enabled` | bool | true | - | The text-free level-1 guide for new players. When off, new players see the How to play screen before level 1 instead. |
+
+- Safety rules kept in code: the first ad level is never below 6 (`AdPacing.MinFirstLevel`), and the minimum gap also
+  starts after a rewarded ad. Out-of-range values are clamped in Core `Tuning.From`; a NaN or infinite penalty falls
+  back to 10 s.
+- Save safety: lowering `feature_hint_level` or `feature_daily_level` for a player already past it opens the feature
+  at once (Home updates without a restart) and sends `feature_unlocked` once. Raising it never locks a feature the
+  player already has.
+- The five new keys (`feature_hint_level`, `feature_daily_level`, `hint_first_free`, `hint_penalty_sec`,
+  `tutorial_enabled`) are not created in the Firebase console yet. The app uses its defaults until a key is added
+  there (Firebase console > Remote Config > Add parameter, same name and type) and published.
+
 ## Use this template (GitHub)
 
 1. Open this repo on GitHub > **Use this template** > **Create a new repository**.
@@ -103,7 +133,7 @@ git config --global merge.unityyamlmerge.recursive binary
 | `Assets/Game/Scripts/Game` | The game assembly (`GameInfo` placeholder) |
 | `Assets/Game/Scripts/Data` | `RemoteContent`: manifest and content download, cache, built-in fallback |
 | `Assets/Game/Editor` | `ProjectSetup` (mobile project settings and their check), `PlayGamesBuildCheck` (refuses a build with an empty Play Games web client id), `AndroidReleaseFixes`, `AtlasBuilder`, `UIAssetImporter`, `ScreenSizes` |
-| `Assets/Game/Tests/Editor`, `Tests/PlayMode` | EditMode tests (Core vectors, save store, ad pacing, Loc, Tweener, Remote Config defaults, project settings) and a PlayMode smoke test |
+| `Assets/Game/Tests/Editor`, `Tests/PlayMode` | EditMode tests (Core vectors, save store, ad pacing, Loc, Tweener, Remote Config defaults, Remote Config tuning, project settings) and a PlayMode smoke test |
 | `Tools/GetGooglePackages.ps1` | Downloads the Firebase packages into `GooglePackages/` |
 | `Tools/PlayUpload` | `upload_play.py` and its README |
 | `Tools/CloudCode` | Module `GameRanks`, `deploy.ps1`, `Deploy/daily_players.lb`, `Deploy/ranks.ac` |

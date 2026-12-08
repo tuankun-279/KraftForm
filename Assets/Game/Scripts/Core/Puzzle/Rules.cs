@@ -42,7 +42,7 @@ namespace KraftForm.Core
         public const int DailyTier = 2;
         /// <summary>Second argument of hash2 for the daily seed.</summary>
         public const int DailySalt = 0x5eed;
-        /// <summary>Seconds added to the clock by one hint.</summary>
+        /// <summary>Default time added to the clock by one hint (Remote Config <c>hint_penalty_sec</c> can change it, see <see cref="Tuning"/>).</summary>
         public const int HintPenaltyMs = 10000;
         /// <summary>The clock is capped here (59:59.9).</summary>
         public const int MaxTimeMs = 3599900;

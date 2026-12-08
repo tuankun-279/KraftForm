@@ -63,9 +63,9 @@ Six moments of the triangle-tile transition. Screenshots: Logs/transition-shots/
 | Item | Reference v9.1 | Unity owner | Proof |
 |---|---|---|---|
 | Analytics events and parameters | `track()` | `KraftTrack` | code review (names match the `track()` calls) |
-| Remote Config defaults | `RC` | `KraftServices.RemoteDefaults` | code review |
+| Remote Config defaults | `RC` | `KraftServices.RemoteDefaults`, `Tuning` (Core) | `TuningTests`, `StagedUnlockTests` |
 | Interstitial pacing (first level never below 6; a rewarded ad also starts the 90 s gap; skip reasons `off`, `cap`, `gap`, `after_rewarded`, `not_loaded`) | `Ads.afterClear` | Core `AdPacing` (`RewardedShown`), `AppFlow.AdAfterClear`, `ad_interstitial` and `ad_interstitial_skipped` events | `AdPacingTests` |
-| Staged unlocks (hint at 6, daily at 7) | none (studio rule 2026-12-08) | Core `Features`, `Progress.CheckUnlocks`, `AppFlow`, `PointerHand` | `FeatureUnlockTests` |
+| Staged unlocks (hint at 6, daily at 7; the levels are Remote Config keys `feature_hint_level` / `feature_daily_level`) | none (studio rule 2026-12-08) | Core `Features`, `Progress.CheckUnlocks`, `AppFlow`, `PointerHand` | `FeatureUnlockTests`, `TuningTests` |
 | Sound cues | `sfx()` | `SfxBuilder` WAV assets, `Sfx` | code review |
 | Haptics | `buzz()` | `Haptics` | device test 2026-12-03 |
 

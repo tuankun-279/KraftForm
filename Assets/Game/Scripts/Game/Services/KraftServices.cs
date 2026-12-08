@@ -17,7 +17,14 @@ namespace KraftForm.Game
         {
             { "ads_enabled", false }, { "ad_first_level", 10L }, { "ad_every_min", 2L }, { "ad_every_max", 3L },
             { "ad_min_gap_sec", 90L }, { "ad_max_per_session", 6L },
+            // staged unlocks, hints and the level-1 guide (2026-12-08); defaults are the shipped behaviour
+            { Tuning.KeyHintLevel, (long)Tuning.DefaultHintLevel }, { Tuning.KeyDailyLevel, (long)Tuning.DefaultDailyLevel },
+            { Tuning.KeyHintFirstFree, true }, { Tuning.KeyHintPenaltySec, Tuning.DefaultHintPenaltySec },
+            { Tuning.KeyTutorialEnabled, true },
         };
+
+        /// <summary>Raised after Remote Config values are applied again (a fetch finished): unlock levels may have moved.</summary>
+        public static event System.Action TuningChanged;
 
         public static readonly AdPacing Pacing = new AdPacing();
         static bool _started;
@@ -31,9 +38,10 @@ namespace KraftForm.Game
             _started = true;
             GameAnalytics.EchoToConsole = Debug.isDebugBuild;
             RemoteFlags.SetDefaults(RemoteDefaults);
-            RemoteFlags.Ready += () => ApplyPacing(p);
+            RemoteFlags.Ready += () => { ApplyPacing(p); ApplyTuning(); TuningChanged?.Invoke(); };
             RemoteFlags.Init();
             ApplyPacing(p);
+            ApplyTuning();
             Pacing.StartSession(Time.realtimeSinceStartupAsDouble);
             // one "last ad of any kind" time: no interstitial within the gap after a rewarded ad
             RewardedAds.AdFinished += _ => Pacing.RewardedShown(Time.realtimeSinceStartupAsDouble);
@@ -56,6 +64,15 @@ namespace KraftForm.Game
             Pacing.MinGapSeconds = RemoteFlags.Double("ad_min_gap_sec");
             Pacing.MaxPerSession = (int)RemoteFlags.Long("ad_max_per_session");
             if (p.Ads != null) Pacing.Left = p.Ads.Left;
+        }
+
+        /// <summary>Unlock levels, hint rules and the guide switch from Remote Config, clamped by <see cref="Tuning.From"/>.</summary>
+        public static void ApplyTuning()
+        {
+            Tuning.Current = Tuning.From(
+                RemoteFlags.Long(Tuning.KeyHintLevel), RemoteFlags.Long(Tuning.KeyDailyLevel),
+                RemoteFlags.Bool(Tuning.KeyHintFirstFree), RemoteFlags.Double(Tuning.KeyHintPenaltySec),
+                RemoteFlags.Bool(Tuning.KeyTutorialEnabled));
         }
 
         public static void Tick()
