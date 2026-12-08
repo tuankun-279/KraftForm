@@ -7,7 +7,8 @@ namespace KraftForm.Game
 {
     /// <summary>
     /// The play screen's parts in the UI prefab (built by Tools/KraftForm/Build/Play Scene): top bar, silhouette
-    /// chips, the stage the board view fills, the hint button and the level-1 guide ribbon. Runtime code only fills
+    /// chips, the stage the board view fills and the hint button (the level-1 guide is drawn on the board, without
+    /// text). Runtime code only fills
     /// text, toggles objects and listens to the buttons.
     /// </summary>
     public sealed class PlayHud : UIScreen
@@ -34,12 +35,10 @@ namespace KraftForm.Game
         public TMP_Text ZoomText;
 
         [Header("Bottom bar")]
+        [Tooltip("Hidden until the hint unlocks (level 6); its bar keeps its height so the board does not move.")]
         public Button Hint;
         public TMP_Text HintLabel;
-
-        [Header("Level 1 guide")]
-        public GameObject Tutorial;
-        public TMP_Text TutorialText;
-        public LabeledButton TutorialGo;
+        [Tooltip("The hand that points at the hint button once, when it unlocks.")]
+        public PointerHand HintHand;
     }
 }

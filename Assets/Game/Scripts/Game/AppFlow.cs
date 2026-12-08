@@ -60,6 +60,7 @@ namespace KraftForm.Game
 
         void Start()
         {
+            ApplyUnlocks();   // a save from before staged unlocks gets what it already passed (and its events) now
             Show(Home);
             if (Save.LoadIssue != SaveService.Issue.None)
             {
@@ -73,6 +74,7 @@ namespace KraftForm.Game
             Home.Settings.onClick.AddListener(OpenSettings);
             Home.Daily.onClick.AddListener(() => Go(Home.Daily, false, () =>
             {
+                if (Home.DailyHand != null) Home.DailyHand.Hide();
                 if (!P.SeenHowto) { P.SeenHowto = true; Save.Persist(); ShowHowto(StartDaily); return; }
                 StartDaily();
             }));
@@ -92,6 +94,7 @@ namespace KraftForm.Game
             Play.PauseRequested += () => Pause.Open(Play.Hud.Pause.transform as RectTransform);
             Play.Finished += OnFinished;
             Play.TutorialEnded += () => { P.TutDone = true; P.SeenHowto = true; Save.Persist(); };
+            Play.FreeHintUsed += () => { P.FreeHintUsed = true; Save.Persist(); };
             Pause.A.Button.onClick.AddListener(() => { Pause.Close(); Play.ResumePlay(); });
             Pause.B.Button.onClick.AddListener(() => ConfirmGiveUp.Open(Rt(Pause.B.Button)));
             ConfirmGiveUp.A.Button.onClick.AddListener(GiveUp);
@@ -152,6 +155,7 @@ namespace KraftForm.Game
             Result.CloseNow();
             _resultNext = null;
             if (screen != Play.Hud) Play.Deactivate();
+            if (screen != Home && Home.DailyHand != null) Home.DailyHand.Hide();   // the unlock hand shows once
             foreach (var s in Root.Screens) if (s != null && s != screen) s.Hide();
             screen.Show();
             if (screen == Home) RenderHome();
@@ -186,6 +190,41 @@ namespace KraftForm.Game
             Home.Streak.text = DailyStreak.Shown(P.Daily.Last, P.Daily.Streak, dk, YesterdayKey()).ToString();
             var tagRole = Home.DailyTag.GetComponent<ThemeRole>();
             if (tagRole != null) { tagRole.Role = doneToday ? UiRole.PositiveText : UiRole.TextMuted; tagRole.Apply(); }
+            // the daily card and its streak open at level 7, with a hand pointing at it once
+            bool daily = P.Has(Features.Daily);
+            Home.Daily.gameObject.SetActive(daily);
+            if (Home.DailyHand == null) return;
+            if (!daily) Home.DailyHand.Hide();
+            else if (P.NeedsPointer(Features.Daily))
+            {
+                P.MarkPointed(Features.Daily);
+                Save.Persist();
+                Home.DailyHand.Show();
+            }
+        }
+
+        /// <summary>Open the features the player has reached; one <c>feature_unlocked</c> each, kept in the save.</summary>
+        void ApplyUnlocks()
+        {
+            var opened = P.CheckUnlocks();
+            if (opened.Count == 0) return;
+            foreach (var f in opened) KraftTrack.Log("feature_unlocked", ("feature", f), ("level", P.ReachedLevel));
+            Save.Persist();
+        }
+
+        /// <summary>The hint button and its free first use follow the save; the hand points at it once.</summary>
+        void PrepareHint()
+        {
+            Play.HintUnlocked = P.Has(Features.Hint);
+            Play.NextHintFree = !P.FreeHintUsed;
+        }
+
+        void PointAtHintOnce()
+        {
+            if (!P.NeedsPointer(Features.Hint) || Play.TutorialStep >= 0) return;
+            P.MarkPointed(Features.Hint);
+            Save.Persist();
+            Play.PointAtHint();
         }
 
         // ---------- levels ----------
@@ -202,8 +241,10 @@ namespace KraftForm.Game
         {
             var lv = _gen.Generate(P.Seed, num, P.BaseOf, P.FirstBatch);
             Show(Play.Hud);
+            PrepareHint();
             Play.Begin(lv, num == 0 && !P.TutDone);
             TrackStart(lv);
+            PointAtHintOnce();
         }
 
         void TrackStart(Level lv) => KraftTrack.Log("level_start", ("replay", P.Cleared.Contains(lv.Key) ? 1 : 0));
@@ -212,8 +253,10 @@ namespace KraftForm.Game
         {
             var lv = _gen.GenerateDaily(TodayKey());
             Show(Play.Hud);
+            PrepareHint();
             Play.Begin(lv, false);
             TrackStart(lv);
+            PointAtHintOnce();
         }
 
         void GiveUp()
@@ -224,6 +267,7 @@ namespace KraftForm.Game
             Save.Persist();
             ConfirmGiveUp.Close();
             Pause.Close();
+            PrepareHint();
             Play.Begin(lv, false);
             TrackStart(lv);
         }
@@ -248,6 +292,7 @@ namespace KraftForm.Game
             var r = P.RecordClear(lv, s.FinalMs, TodayKey(), YesterdayKey());
             if (lv.IsDaily) KraftTrack.Log("daily_complete", ("streak", P.Daily.Streak));
             Save.Persist();
+            ApplyUnlocks();
             Sfx.Play(Sfx.Cue.Win);
             ShowResult(lv, r);
         }
@@ -282,22 +327,32 @@ namespace KraftForm.Game
                     if (r.EndOfBatch) { OpenBatch(P.BatchOf(lv.Num)); return; }
                     ShowMap(r.FirstClear ? lv.Num : -1, lv.Num);   // the crane flies from the level just cleared; Replay works on this visit only
                 });
-                if (r.FirstClear && AdAfterClear(lv.Num)) { InterstitialAds.Show("between_levels", () => next()); return; }
+                if (r.FirstClear && AdAfterClear(lv.Num, next)) return;
                 next();
             };
         }
 
-        /// <summary>Ads.afterClear(): only after a first clear of a numbered level (never after the daily, a give-up or a replay).</summary>
-        bool AdAfterClear(int num)
+        const string BetweenLevels = "between_levels";
+
+        /// <summary>
+        /// Ads.afterClear(): only after a first clear of a numbered level (never after the daily, a give-up or a
+        /// replay). Sends <c>ad_interstitial</c> when an ad shows and <c>ad_interstitial_skipped</c> when one was due
+        /// but did not show. True when the ad is showing (it runs <paramref name="next"/> when closed).
+        /// </summary>
+        bool AdAfterClear(int num, Action next)
         {
             var pace = KraftServices.Pacing;
-            if (!pace.Enabled) return false;
-            bool show = pace.OnEligibleEnd(num + 1, Time.realtimeSinceStartupAsDouble, UnityEngine.Random.value);
+            int level = num + 1;
+            var d = pace.OnEligibleEnd(level, Time.realtimeSinceStartupAsDouble, UnityEngine.Random.value);
             if (P.Ads == null) P.Ads = new AdsInfo();
             P.Ads.Left = pace.Left;
             Save.Persist();
-            if (show) KraftTrack.Log("ad_interstitial_show", ("next_after", pace.Left), ("session_count", pace.ShownThisSession));
-            return show;
+            if (!d.Due) return false;
+            if (!d.Show) { KraftTrack.Log("ad_interstitial_skipped", ("level", level), ("reason", d.ReasonName)); return false; }
+            string failed = InterstitialAds.Show(BetweenLevels, next);
+            if (failed != null) { KraftTrack.Log("ad_interstitial_skipped", ("level", level), ("reason", failed)); return true; }
+            KraftTrack.Log("ad_interstitial", ("placement", BetweenLevels), ("level", level), ("gap_s", d.GapSeconds));
+            return true;
         }
 
         void Update()

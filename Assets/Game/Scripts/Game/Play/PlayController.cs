@@ -38,8 +38,17 @@ namespace KraftForm.Game
         public BoardView View { get; private set; }
         public PointerFeed Pointers { get; private set; }
         public int Num => Session.Level != null ? Session.Level.Num : -1;
-        /// <summary>Level-1 guide: 0 = the hand moves the pieces of shape 1, 1 = the explanation; -1 = off.</summary>
-        public int TutorialStep { get; private set; } = -1;
+        /// <summary>Level-1 guide step (<see cref="TutorialGuide"/>): 0 = hand on the first piece, 1 = outline on the rest, 2 = pieces back and reuse; -1 = off.</summary>
+        public int TutorialStep => _guide.Step;
+
+        [Header("Staged unlocks (set by the app flow before Begin)")]
+        [Tooltip("The hint button is shown (unlocked at level 6).")]
+        public bool HintUnlocked = true;
+        [Tooltip("The next hint has no time penalty (the player's first hint ever).")]
+        public bool NextHintFree;
+
+        /// <summary>The free first hint was used (the save marks it).</summary>
+        public event Action FreeHintUsed;
 
         /// <summary>The level is finished (after the short delay): the app shows the result.</summary>
         public event Action Finished;
@@ -49,6 +58,8 @@ namespace KraftForm.Game
         public event Action TutorialEnded;
 
         readonly LevelGenerator _gen = new LevelGenerator();
+        readonly TutorialGuide _guide = new TutorialGuide();
+        double _guideStepAt;
         readonly double[] _doneAt = new double[3];
         readonly Vector3[] _corners = new Vector3[4];
         readonly char[] _timer = new char[8];
@@ -85,7 +96,6 @@ namespace KraftForm.Game
             }
             Hud.Pause.onClick.AddListener(RequestPause);
             Hud.Hint.onClick.AddListener(UseHint);
-            if (Hud.TutorialGo.Button != null) Hud.TutorialGo.Button.onClick.AddListener(EndTutorial);
         }
 
         void OnEnable()
@@ -133,13 +143,20 @@ namespace KraftForm.Game
             _stage = default;   // force a layout pass for the new tray
             _active = true;
             Hud.LevelLabel.text = lv.IsDaily ? Loc.T(KraftText.Daily) : Loc.T(KraftText.Level) + " " + (lv.Num + 1);
-            Hud.HintLabel.text = Loc.T(KraftText.Hint);
+            Hud.HintLabel.text = Loc.T(NextHintFree ? KraftText.HintFree : KraftText.Hint);
+            Hud.Hint.gameObject.SetActive(HintUnlocked);
+            if (Hud.HintHand != null) Hud.HintHand.Hide();
             RenderChips();
             UpdateFrame();
-            TutorialStep = tutorial ? 0 : -1;
-            if (tutorial) KraftTrack.Log("tutorial_begin");
-            SyncTutorial();
+            if (tutorial) { _guide.Begin(); _guideStepAt = Now; KraftTrack.Log("tutorial_begin"); }
+            else _guide.Stop();
             if (!tutorial) ShowToast(KraftText.TapToStart);
+        }
+
+        /// <summary>Point the unlock hand at the hint button (once, when it unlocks); it goes when the hint is used.</summary>
+        public void PointAtHint()
+        {
+            if (Hud.HintHand != null && HintUnlocked) Hud.HintHand.Show();
         }
 
         /// <summary>Stop drawing and reading input (another screen is up).</summary>
@@ -173,7 +190,7 @@ namespace KraftForm.Game
                 _finishSent = true;
                 Finished?.Invoke();
             }
-            View.Draw(Session, Layout, Input, now, _doneAt, _hintT0, TutorialStep == 0 && Input.Drag == null ? Session.TutorialNext() : null);
+            View.Draw(Session, Layout, Input, now, _doneAt, _hintT0, GuideFrame(now));
             UpdateTimer();
             UpdateHud();
             UpdateFps(now);
@@ -234,7 +251,6 @@ namespace KraftForm.Game
                     break;
                 case BoardInput.Outcome.Placed:
                 case BoardInput.Outcome.Swapped:
-                    if (TutorialStep == 1) EndTutorial();   // playing on after the explanation also ends the guide
                     if (o == BoardInput.Outcome.Swapped) ShowToast(KraftText.Swap);
                     Sfx.Play(o == BoardInput.Outcome.Swapped ? Sfx.Cue.Swap : Sfx.Cue.Place);
                     Haptics.Play(Haptics.Kind.Tick);
@@ -248,14 +264,16 @@ namespace KraftForm.Game
                         Haptics.Play(Session.Finished ? Haptics.Kind.Success : Haptics.Kind.Tap);
                     }
                     if (Session.JustDone.Count > 0) RenderChips();
-                    if (TutorialStep >= 0) SyncTutorial();
+                    if (_guide.Active) StepGuide(now);
                     break;
             }
         }
 
         void UseHint()
         {
-            switch (Session.UseHint())
+            if (!HintUnlocked) return;
+            bool free = NextHintFree;
+            switch (Session.UseHint(free))
             {
                 case LevelSession.HintResult.Wait:
                     ShowToast(KraftText.HintWait);
@@ -263,32 +281,51 @@ namespace KraftForm.Game
                     break;
                 case LevelSession.HintResult.Shown:
                     _hintT0 = Now;
-                    ShowToast(KraftText.HintUsed);
+                    if (!free) ShowToast(KraftText.HintUsed);
                     Sfx.Play(Sfx.Cue.Tap);
-                    KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target));
+                    KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target), ("free", free ? 1 : 0));
+                    if (Hud.HintHand != null) Hud.HintHand.Hide();
+                    if (free)
+                    {
+                        NextHintFree = false;
+                        Hud.HintLabel.text = Loc.T(KraftText.Hint);
+                        FreeHintUsed?.Invoke();
+                    }
                     break;
             }
         }
 
-        // ---------- level 1 guide (locked 2026-12-01) ----------
+        // ---------- level 1 guide: no text (studio FTUE rules, 2026-12-08) ----------
 
-        void SyncTutorial()
+        /// <summary>How long the pieces of the finished shape take to fly back to the tray at step 2.</summary>
+        public const double GuideFlyMs = 650;
+
+        /// <summary>The guide's picture for this frame (nothing while a piece is dragged).</summary>
+        BoardView.Guide GuideFrame(double now)
         {
-            if (TutorialStep < 0) { Hud.Tutorial.SetActive(false); return; }
-            if (TutorialStep == 0 && Session.Done[0]) { TutorialStep = 1; KraftTrack.Log("tutorial_step", ("step", 1)); }
-            int placed = TutorialStep == 0 ? Session.TutorialPlaced() : 0;
-            Hud.TutorialText.text = Loc.T(TutorialStep == 1 ? KraftText.Tut3 : placed > 0 ? KraftText.Tut2 : KraftText.Tut1);
-            Hud.TutorialGo.Label.text = Loc.T(KraftText.TutGo);
-            Hud.TutorialGo.Button.gameObject.SetActive(TutorialStep == 1);
-            Hud.Tutorial.SetActive(true);
+            if (!_guide.Active || Input.Drag != null) return default;
+            var t = _guide.Target(Session);
+            if (t == null) return default;
+            return new BoardView.Guide
+            {
+                On = true, Step = _guide.Step, Target = t.Value, StepAtMs = _guideStepAt, FlyMs = GuideFlyMs,
+                Returned = Session.Level.Targets[0].Sol,
+            };
+        }
+
+        void StepGuide(double now)
+        {
+            int before = _guide.Step;
+            bool ended = _guide.OnPlaced(Session);
+            for (int i = 0; i < _guide.JustDone.Count; i++) KraftTrack.Log("tutorial_step", ("step", _guide.JustDone[i]));
+            if (_guide.Step != before) _guideStepAt = now;
+            if (ended) EndTutorial();
         }
 
         void EndTutorial()
         {
-            if (TutorialStep < 0) return;
-            TutorialStep = -1;
-            Session.Tutorial = false;
-            Hud.Tutorial.SetActive(false);
+            _guide.Stop();
+            Session.Tutorial = false;   // the clock starts at the next piece touch
             ShowToast(KraftText.TapToStart);
             KraftTrack.Log("tutorial_complete", ("guided", 1));
             TutorialEnded?.Invoke();
@@ -340,14 +377,14 @@ namespace KraftForm.Game
         }
 
         /// <summary>Re-render the chips and the guide after the session changed outside the input (tests, tools).</summary>
-        public void RefreshHud() { RenderChips(); if (TutorialStep >= 0) SyncTutorial(); }
+        public void RefreshHud() { RenderChips(); if (_guide.Active) StepGuide(Now); }
 
         /// <summary>GLYPH_CH: circle, triangle, square (each silhouette has its own glyph, so it never depends on colour alone).</summary>
         public static string Glyph(int ti) => ti == 0 ? "●" : ti == 1 ? "▲" : "■";
 
         void UpdateHud()
         {
-            bool hintOn = !Session.Finished && !Session.Paused && Session.Hint == null && TutorialStep < 0;
+            bool hintOn = !Session.Finished && !Session.Paused && Session.Hint == null && !_guide.Active;
             if (Hud.Hint.interactable != hintOn) Hud.Hint.interactable = hintOn;
 
             int z = Layout.Zoom > 1.01 ? (int)Math.Round(Layout.Zoom * 10) - 10 : -1;

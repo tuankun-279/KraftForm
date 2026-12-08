@@ -33,6 +33,11 @@ namespace KraftForm.Game
         public static bool SdkReady => _sdkReady;
         /// <summary>Fires on the main thread when the SDK has started.</summary>
         public static event Action SdkStarted;
+        /// <summary>
+        /// Fires on the main thread when a rewarded ad that was on screen is gone (watched, closed early or failed while
+        /// showing), with its placement. The interstitial pacing starts its gap again from here.
+        /// </summary>
+        public static event Action<string> AdFinished;
 
         /// <summary>
         /// Start the SDK and load one ad per placement. Call only after <see cref="Consent"/> allowed it (the consent
@@ -128,6 +133,7 @@ namespace KraftForm.Game
                 AudioListener.pause = false;
                 ad.Destroy();
                 Load(name);
+                AdFinished?.Invoke(name);
                 if (earned || failedToShow)
                 {
                     if (earned) GameAnalytics.LogEvent("ad_rewarded", ("placement", name));

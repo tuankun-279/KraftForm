@@ -89,9 +89,33 @@ namespace KraftForm.Game
 
         bool IsHole(LevelSession session, int r, int c, int ti) => r >= 0 && c >= 0 && r < N && c < N && session.At(r, c).Hole == ti;
 
-        /// <summary>Draw one frame. <paramref name="nowMs"/> is real time; <paramref name="doneAtMs"/> when each silhouette was finished; <paramref name="hintT0"/> when the hint was shown.</summary>
-        public void Draw(LevelSession session, BoardLayout L, BoardInput input, double nowMs, double[] doneAtMs, double hintT0, Placement? tutorial = null)
+        /// <summary>What the text-free level-1 guide shows this frame (<see cref="TutorialGuide"/>). Default: nothing.</summary>
+        public struct Guide
         {
+            public bool On;
+            /// <summary>0: hand glides <see cref="Target"/>; 1: outline pulses on it; 2: <see cref="Returned"/> fly back, then the hand glides <see cref="Target"/>.</summary>
+            public int Step;
+            public Placement Target;
+            /// <summary>Real time (ms) the step began.</summary>
+            public double StepAtMs;
+            public double FlyMs;
+            /// <summary>Where the pieces of the finished shape were (step 2 flies them from there to the tray).</summary>
+            public Placement[] Returned;
+
+            public bool Flying(double nowMs) => On && Step == 2 && Returned != null && nowMs - StepAtMs < FlyMs;
+
+            public bool IsReturned(int pid)
+            {
+                if (Returned == null) return false;
+                for (int i = 0; i < Returned.Length; i++) if (Returned[i].Pid == pid) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Draw one frame. <paramref name="nowMs"/> is real time; <paramref name="doneAtMs"/> when each silhouette was finished; <paramref name="hintT0"/> when the hint was shown.</summary>
+        public void Draw(LevelSession session, BoardLayout L, BoardInput input, double nowMs, double[] doneAtMs, double hintT0, Guide guide = default)
+        {
+            bool flying = guide.Flying(nowMs);
             _batch.Begin();
             if (_pal == null || session.Level == null || !L.Ready) { _batch.End(); return; }
             double s = L.Cell;
@@ -152,6 +176,7 @@ namespace KraftForm.Game
             {
                 var p = pieces[i];
                 if (p.OnBoard || (drag != null && drag.Value.Pid == i)) continue;
+                if (flying && guide.IsReturned(i)) continue;   // still on its way back (drawn by the guide)
                 L.SlotOrigin(i, Shapes.All[p.Si], out double ox, out double oy);
                 Piece(p.Si, i, ox, oy, L.Tc);
             }
@@ -174,7 +199,7 @@ namespace KraftForm.Game
                 }
             }
 
-            if (tutorial != null) Tutorial(session, L, tutorial.Value, nowMs, table);
+            if (guide.On) DrawGuide(session, L, guide, nowMs, table);
 
             // snap preview under the dragged piece
             if (input.PreviewSnap(out int sr, out int sc))
@@ -196,8 +221,51 @@ namespace KraftForm.Game
             _batch.End();
         }
 
+        /// <summary>The text-free level-1 guide: only the existing outline, hand and pieces, moved and faded.</summary>
+        void DrawGuide(LevelSession session, BoardLayout L, Guide g, double nowMs, LayoutRect table)
+        {
+            double s = L.Cell;
+            if (g.Step == 0) { Tutorial(session, L, g.Target, nowMs, table); return; }
+            if (g.Step == 1)
+            {
+                // pulse the outline around the remaining piece and its empty cells (no hand)
+                var p = session.Pieces[g.Target.Pid];
+                var sh = Shapes.All[p.Si];
+                var col = A(_pal.Piece(g.Target.Pid), (float)(0.45 + 0.4 * System.Math.Sin((nowMs - g.StepAtMs) / 140)));
+                var lw = new Color(3 * _k, 0, 0, 0);
+                SetClip(table);
+                ShapeOutline(p.Si, L.Bx + g.Target.C * s, L.Oy + g.Target.R * s, s, col);
+                if (p.OnBoard) ShapeOutline(p.Si, L.Bx + p.OnC * s, L.Oy + p.OnR * s, s, col);
+                _batch.Clip = BoardBatch.NoClip;
+                if (!p.OnBoard && g.Target.Pid < L.SlotCount)
+                {
+                    L.SlotOrigin(g.Target.Pid, sh, out double ox, out double oy);
+                    Quad(BoardBatch.Kind.RoundOutline, ox - 6, oy - 6, sh.W * L.Tc + 12, sh.H * L.Tc + 12, col, lw, 10, true);
+                }
+                return;
+            }
+            double since = nowMs - g.StepAtMs;
+            if (since < g.FlyMs && g.Returned != null)
+            {
+                // the pieces of the finished shape fly from their cells back to their tray slots, shrinking to tray size
+                double m = since / g.FlyMs, e = m * m * (3 - 2 * m);
+                for (int i = 0; i < g.Returned.Length; i++)
+                {
+                    var r = g.Returned[i];
+                    if (r.Pid >= L.SlotCount || session.Pieces[r.Pid].OnBoard) continue;
+                    int si = session.Pieces[r.Pid].Si;
+                    L.SlotOrigin(r.Pid, Shapes.All[si], out double tx, out double ty);
+                    double fx = L.Bx + r.C * s, fy = L.Oy + r.R * s;
+                    Piece(si, r.Pid, fx + (tx - fx) * e, fy + (ty - fy) * e, s + (L.Tc - s) * e);
+                }
+                return;
+            }
+            // then the hand drags one of them to the second shape (its cycle starts when the flight ends)
+            Tutorial(session, L, g.Target, since - g.FlyMs, table);
+        }
+
         /// <summary>
-        /// The level-1 guide (tutorial hand of the reference): outline the cells, then a faded piece glides from its
+        /// The level-1 guide hand (tutorial hand of the reference): outline the cells, then a faded piece glides from its
         /// slot (or board spot) to them every 2 s with a hand on it.
         /// </summary>
         void Tutorial(LevelSession session, BoardLayout L, Placement ts, double nowMs, LayoutRect table)

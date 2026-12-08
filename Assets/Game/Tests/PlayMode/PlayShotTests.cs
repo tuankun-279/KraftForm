@@ -216,5 +216,54 @@ namespace KraftForm.Tests
                 Release();
             }
         }
+
+        /// <summary>The text-free level-1 guide (steps 0, 1, 2) and the hint and daily unlock hands.</summary>
+        [UnityTest]
+        public IEnumerator GuideAndUnlocks()
+        {
+            foreach (var size in Sizes())
+            {
+                var fresh = Progress.Fresh(Seed);
+                fresh.SeenHowto = true;
+                yield return Open(fresh, size);
+                _app.StartLevel(0);
+                yield return Wait(1.0f);   // the hand half way
+                yield return Shot("guide-step0", size);
+                var sol0 = _play.Session.Level.Targets[0].Sol;
+                _play.Session.Place(sol0[0].Pid, sol0[0].R, sol0[0].C);
+                _play.RefreshHud();
+                yield return Wait(0.5f);
+                yield return Shot("guide-step1", size);
+                for (int i = 1; i < sol0.Length; i++) _play.Session.Place(sol0[i].Pid, sol0[i].R, sol0[i].C);
+                _play.RefreshHud();
+                yield return Wait(0.3f);
+                yield return Shot("guide-step2-fly", size);
+                yield return Wait(1.4f);
+                yield return Shot("guide-step2-hand", size);
+                Release();
+
+                var six = Played();
+                six.Unlocked = 5;
+                for (int i = 4; i < 5; i++) { var k = Progress.KeyOf(i); six.Cleared.Add(k); six.Best[k] = six.First[k] = 40000; }
+                yield return Open(six, size);
+                _app.StartLevel(5);
+                yield return Wait(0.5f);
+                yield return Shot("unlock-hint", size);
+                Release();
+
+                var seven = Played();
+                seven.Unlocked = 6;
+                for (int i = 4; i < 6; i++) { var k = Progress.KeyOf(i); seven.Cleared.Add(k); seven.Best[k] = seven.First[k] = 40000; }
+                seven.Features.Add(Features.Hint); seven.Pointed.Add(Features.Hint);
+                yield return Open(seven, size);
+                yield return Wait(0.5f);
+                yield return Shot("unlock-daily", size);
+                Release();
+
+                yield return Open(Played(), size);
+                yield return Shot("home-before-daily", size);
+                Release();
+            }
+        }
     }
 }
