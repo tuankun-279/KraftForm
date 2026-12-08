@@ -44,6 +44,8 @@ namespace KraftForm.Game
         public const string StreakDays = "day streak", Streak = "Day streak", Ready = "Ready", TapToStart = "The timer starts when you touch the first piece";
         public const string Hint = "Hint (+10 s)", HintUsed = "Hint: +10 s", DragHint = "Drag a piece into a silhouette";
         public const string HintFree = "Hint (free)";
+        /// <summary>The hint texts with the Remote Config penalty (<see cref="Hint"/> is the builder's default label).</summary>
+        public const string HintPlus = "Hint (+{0} s)", HintUsedPlus = "Hint: +{0} s", HintPlain = "Hint";
         public const string LocalNote = "Progress is saved on this device only. Reinstalling loses it.";
         public const string Pieces = "{0} pcs";
         public const string CloudNote = "Clear level {0} to part the clouds and open new land", CloudReady = "Ready to part the clouds: upcoming levels";
@@ -94,6 +96,7 @@ namespace KraftForm.Game
                 { StreakDays, "ngày liên tiếp" }, { Streak, "Chuỗi ngày chơi" }, { Ready, "Sẵn sàng" }, { TapToStart, "Đồng hồ chạy khi bạn chạm mảnh đầu tiên" },
                 { Hint, "Gợi ý (+10 giây)" }, { HintUsed, "Gợi ý: +10 giây" }, { DragHint, "Kéo mảnh vào hình bóng" },
                 { HintFree, "Gợi ý (miễn phí)" },
+                { HintPlus, "Gợi ý (+{0} giây)" }, { HintUsedPlus, "Gợi ý: +{0} giây" }, { HintPlain, "Gợi ý" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },
                 { Pieces, "{0} mảnh" },
                 { CloudNote, "Xong màn {0} để vén mây, mở vùng đất mới" }, { CloudReady, "Sẵn sàng vén mây: màn sắp tới" },

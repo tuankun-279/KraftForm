@@ -56,7 +56,24 @@ namespace KraftForm.Game
             ApplySettings();
             Wire();
             KraftServices.Start(P);
+            KraftServices.TuningChanged += OnTuningChanged;
         }
+
+        void OnDestroy() => KraftServices.TuningChanged -= OnTuningChanged;
+
+        /// <summary>
+        /// Remote Config changed the unlock levels or hint rules: a lowered level opens its feature now (one
+        /// <c>feature_unlocked</c>); a raised one never locks what the player has. Home shows the result at once.
+        /// </summary>
+        void OnTuningChanged()
+        {
+            if (P == null) return;
+            ApplyUnlocks();
+            if (Home != null && Home.gameObject.activeInHierarchy) RenderHome();
+        }
+
+        /// <summary>The text-free guide runs on level 1 for a player who has not finished it, unless Remote Config turns it off.</summary>
+        bool Guided(int num) => num == 0 && !P.TutDone && Tuning.Current.TutorialEnabled;
 
         void Start()
         {
@@ -216,7 +233,7 @@ namespace KraftForm.Game
         void PrepareHint()
         {
             Play.HintUnlocked = P.Has(Features.Hint);
-            Play.NextHintFree = !P.FreeHintUsed;
+            Play.NextHintFree = !P.FreeHintUsed && Tuning.Current.HintFirstFree;
         }
 
         void PointAtHintOnce()
@@ -233,7 +250,7 @@ namespace KraftForm.Game
         {
             if (P.PendingBatch) { OpenBatch(P.Batches.Count - 1); return; }
             int next = P.NextPlayable();
-            if (!P.SeenHowto && !(next == 0 && !P.TutDone)) { P.SeenHowto = true; Save.Persist(); ShowHowto(() => StartLevel(next)); return; }
+            if (!P.SeenHowto && !Guided(next)) { P.SeenHowto = true; Save.Persist(); ShowHowto(() => StartLevel(next)); return; }
             StartLevel(next);
         }
 
@@ -242,7 +259,7 @@ namespace KraftForm.Game
             var lv = _gen.Generate(P.Seed, num, P.BaseOf, P.FirstBatch);
             Show(Play.Hud);
             PrepareHint();
-            Play.Begin(lv, num == 0 && !P.TutDone);
+            Play.Begin(lv, Guided(num));
             TrackStart(lv);
             PointAtHintOnce();
         }

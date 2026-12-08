@@ -143,7 +143,7 @@ namespace KraftForm.Game
             _stage = default;   // force a layout pass for the new tray
             _active = true;
             Hud.LevelLabel.text = lv.IsDaily ? Loc.T(KraftText.Daily) : Loc.T(KraftText.Level) + " " + (lv.Num + 1);
-            Hud.HintLabel.text = Loc.T(NextHintFree ? KraftText.HintFree : KraftText.Hint);
+            Hud.HintLabel.text = HintLabel(NextHintFree);
             Hud.Hint.gameObject.SetActive(HintUnlocked);
             if (Hud.HintHand != null) Hud.HintHand.Hide();
             RenderChips();
@@ -269,6 +269,14 @@ namespace KraftForm.Game
             }
         }
 
+        /// <summary>The hint button text for the Remote Config penalty: "Hint (free)", "Hint (+N s)", or "Hint" when it costs nothing.</summary>
+        static string HintLabel(bool free)
+        {
+            int penalty = Tuning.Current.HintPenaltySeconds;
+            if (penalty <= 0) return Loc.T(KraftText.HintPlain);
+            return free ? Loc.T(KraftText.HintFree) : Loc.F(KraftText.HintPlus, penalty);
+        }
+
         void UseHint()
         {
             if (!HintUnlocked) return;
@@ -281,14 +289,15 @@ namespace KraftForm.Game
                     break;
                 case LevelSession.HintResult.Shown:
                     _hintT0 = Now;
-                    if (!free) ShowToast(KraftText.HintUsed);
+                    int penalty = Tuning.Current.HintPenaltySeconds;
+                    if (!free && penalty > 0 && Toast != null) Toast.Show(Loc.F(KraftText.HintUsedPlus, penalty));
                     Sfx.Play(Sfx.Cue.Tap);
                     KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target), ("free", free ? 1 : 0));
                     if (Hud.HintHand != null) Hud.HintHand.Hide();
                     if (free)
                     {
                         NextHintFree = false;
-                        Hud.HintLabel.text = Loc.T(KraftText.Hint);
+                        Hud.HintLabel.text = HintLabel(false);
                         FreeHintUsed?.Invoke();
                     }
                     break;
