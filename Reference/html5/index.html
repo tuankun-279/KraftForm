@@ -465,7 +465,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   const tr = (k, vars) => { let s = (STR[lang] && STR[lang][k]) || STR.vi[k] || k; if (vars) for (const v in vars) s = s.replace("{" + v + "}", vars[v]); return s; };
 
   // ---------- storage ----------
-  const SAVE_KEY = "lumiform.v1";
+  const SAVE_KEY = "kraftform.v1";
   // Locked 2026-12-01: every save also writes a backup copy. On load: main -> backup -> fresh start. A broken save is
   // never deleted: it is copied to SAVE_KEY + ".broken" and the player is told (Unity: same flow, two files + .broken).
   const BAK_KEY = SAVE_KEY + ".bak", BROKEN_KEY = SAVE_KEY + ".broken";
@@ -1722,7 +1722,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   requestAnimationFrame(loop);
 
   // Test hook for bots and screenshots.
-  window.__lumi = { G, L, Z, TUT, Ads, tierFor, events, hint, startDaily, generateDaily, todayKey, yesterdayKey, renderHome, get save() { return save; }, generateLevel, startLevel, place, lift, fits, show, TIERS, SHAPES, judgeBatch, openBatch, countSolutions, renderLevels, celebrate, pause, giveUp,
+  window.__kraft = { G, L, Z, TUT, Ads, tierFor, events, hint, startDaily, generateDaily, todayKey, yesterdayKey, renderHome, get save() { return save; }, generateLevel, startLevel, place, lift, fits, show, TIERS, SHAPES, judgeBatch, openBatch, countSolutions, renderLevels, celebrate, pause, giveUp,
     solveCurrent() { // place the generator's own solution, target by target
       G.lv.targets.forEach((t, ti) => { if (!G.done[ti]) t.sol.forEach(s => place(s.pid, s.r, s.c)); });
     } };

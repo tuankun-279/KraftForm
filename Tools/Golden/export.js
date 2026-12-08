@@ -38,6 +38,6 @@ for (const c of cases) for (const b of [0, 1]) {
   M.setSave(s);
   out.judge.push({ name: c.name, batch: b, save: { batches: s.batches, first: s.first, best: s.best, giveUps: s.giveUps }, result: M.judgeBatch(b) });
 }
-out.meta = { source: "KraftForm HTML5 v9.1 (/mnt/project-files/lumi-blocks-html5/index.html)", made: "2026-12-02", node: process.version };
+out.meta = { source: "KraftForm HTML5 v9.1 (Reference/html5/index.html)", made: "2026-12-02", node: process.version };
 fs.writeFileSync(process.argv[2], JSON.stringify(out));
 console.log(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Array.isArray(v) ? v.length : "-"])));
