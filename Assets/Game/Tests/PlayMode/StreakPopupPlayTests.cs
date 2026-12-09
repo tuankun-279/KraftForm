@@ -101,7 +101,7 @@ namespace KraftForm.Tests
             Assert.IsTrue(s.PlayButton.Button.gameObject.activeSelf);
             Assert.IsFalse(s.CloseButton.Button.gameObject.activeSelf);
             Assert.AreEqual(Loc.F(KraftText.StreakCycle, 12, 30), s.CycleText.text);
-            Assert.AreEqual(Loc.F(KraftText.StreakNext, 2, 1), s.NextText.text);
+            Assert.AreEqual(Loc.F(KraftText.StreakNext, KraftText.Days(2), KraftText.Hints(1)), s.NextText.text);
             Assert.AreEqual(Loc.F(KraftText.HintsHeld, 4, 10), s.HintsText.text);
             int today = StreakCalendar.WeekIndex(DateTime.Now);
             Assert.IsTrue(s.Pleats[today].Inner.activeSelf, "today: the red edge");
@@ -150,7 +150,7 @@ namespace KraftForm.Tests
             yield return TapChip();
             var s = _app.Streak;
             Assert.AreEqual("0", s.Value.text);
-            Assert.AreEqual(Loc.F(KraftText.StreakBroken, 9), s.Status.text);
+            Assert.AreEqual(Loc.F(KraftText.StreakBroken, KraftText.Days(9)), s.Status.text);
             Assert.AreEqual(Loc.T(KraftText.NewStreak), s.PlayButton.Label.text);
             Assert.IsTrue(s.PlayButton.Button.gameObject.activeSelf);
             s.Backdrop.onClick.Invoke();
@@ -176,7 +176,7 @@ namespace KraftForm.Tests
             Assert.AreEqual(1f, s.Fan.localScale.x, 0.001f, "the fan is fully open");
             Assert.AreEqual("7", s.Value.text);
             Assert.IsTrue(s.BadgeBox.activeSelf);
-            Assert.AreEqual(Loc.F(KraftText.StreakReward, 1), s.Badge.text, "day 7 earns one");
+            Assert.AreEqual(Loc.F(KraftText.StreakReward, KraftText.Hints(1)), s.Badge.text, "day 7 earns one");
             Assert.IsTrue(s.FullNote.gameObject.activeSelf);
             Assert.AreEqual(10, _app.P.Hints);
             int today = StreakCalendar.WeekIndex(DateTime.Now);

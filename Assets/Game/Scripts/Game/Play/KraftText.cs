@@ -48,11 +48,18 @@ namespace KraftForm.Game
         public const string HintPlus = "Hint (+{0} s)", HintUsedPlus = "Hint: +{0} s", HintPlain = "Hint";
         /// <summary>Hint wallet (2026-12-08): toast when none are left and no ad is allowed; daily result line for a streak reward.</summary>
         public const string NoHints = "No hints left for this level";
-        public const string StreakHints = "{0}-day streak: +{1} hints", StreakHintsFull = "{0}-day streak: hint box full ({1})";
-        /// <summary>The streak popup (owner pick N5 fan + N1 strip, 2026-12-08). No "month" wording: the strip is a 30-day cycle.</summary>
-        public const string TodayPlayed = "Today: played", TodayNotPlayed = "Today: not played yet", StreakBroken = "Streak broken. Best: {0} days";
-        public const string StreakCycle = "{0}/{1} days", StreakNext = "{0} days to go: +{1} hints", HintsHeld = "Hints: {0}/{1}";
-        public const string StreakReward = "+{0} hints earned!", HintsFullNote = "Hint box full ({0}/{0}), the rest is lost";
+        /// <summary>A count of days or hints with the right English singular or plural ("1 hint", "2 hints"); fill
+        /// the result into the texts below, whose placeholder is the whole count.</summary>
+        public const string DayOne = "{0} day", DayMany = "{0} days", HintOne = "{0} hint", HintMany = "{0} hints";
+        public static string Days(int n) => Loc.F(n == 1 ? DayOne : DayMany, n);
+        public static string Hints(int n) => Loc.F(n == 1 ? HintOne : HintMany, n);
+        /// <summary>{1}: <see cref="Hints"/>.</summary>
+        public const string StreakHints = "{0}-day streak: +{1}", StreakHintsFull = "{0}-day streak: hint box full ({1})";
+        /// <summary>The streak popup (owner pick N5 fan + N1 strip, 2026-12-08). No "month" wording: the strip is a 30-day cycle.
+        /// StreakBroken {0}: <see cref="Days"/>; StreakNext {0}: <see cref="Days"/>, {1}: <see cref="Hints"/>; StreakReward {0}: <see cref="Hints"/>.</summary>
+        public const string TodayPlayed = "Today: played", TodayNotPlayed = "Today: not played yet", StreakBroken = "Streak broken. Best: {0}";
+        public const string StreakCycle = "{0}/{1} days", StreakNext = "{0} to go: +{1}", HintsHeld = "Hints: {0}/{1}";
+        public const string StreakReward = "+{0} earned!", HintsFullNote = "Hint box full ({0}/{0}), the rest is lost";
         public const string PlayDaily = "Play today's challenge", NewStreak = "Start a new streak", Close = "Close";
         public static readonly string[] WeekDays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
         public const string LocalNote ="Progress is saved on this device only. Reinstalling loses it.";
@@ -69,7 +76,7 @@ namespace KraftForm.Game
 
         public static void Register()
         {
-            if (_done) return;
+            if (_done && System.Linq.Enumerable.Contains(Loc.Languages, "vi")) return;   // again after Loc.ResetForTests
             _done = true;
             var vi = new Dictionary<string, string>
             {
@@ -107,10 +114,11 @@ namespace KraftForm.Game
                 { HintFree, "Gợi ý (miễn phí)" },
                 { HintPlus, "Gợi ý (+{0} giây)" }, { HintUsedPlus, "Gợi ý: +{0} giây" }, { HintPlain, "Gợi ý" },
                 { NoHints, "Hết gợi ý cho màn này" },
-                { StreakHints, "Chuỗi {0} ngày: +{1} gợi ý" }, { StreakHintsFull, "Chuỗi {0} ngày: kho gợi ý đã đầy ({1})" },
-                { TodayPlayed, "Hôm nay: đã chơi" }, { TodayNotPlayed, "Hôm nay: chưa chơi" }, { StreakBroken, "Chuỗi đã đứt. Kỷ lục: {0} ngày" },
-                { StreakCycle, "{0}/{1} ngày" }, { StreakNext, "Còn {0} ngày: +{1} gợi ý" }, { HintsHeld, "Gợi ý: {0}/{1}" },
-                { StreakReward, "Nhận +{0} gợi ý!" }, { HintsFullNote, "Đầy gợi ý ({0}/{0}), phần dư bị bỏ" },
+                { DayOne, "{0} ngày" }, { DayMany, "{0} ngày" }, { HintOne, "{0} gợi ý" }, { HintMany, "{0} gợi ý" },
+                { StreakHints, "Chuỗi {0} ngày: +{1}" }, { StreakHintsFull, "Chuỗi {0} ngày: kho gợi ý đã đầy ({1})" },
+                { TodayPlayed, "Hôm nay: đã chơi" }, { TodayNotPlayed, "Hôm nay: chưa chơi" }, { StreakBroken, "Chuỗi đã đứt. Kỷ lục: {0}" },
+                { StreakCycle, "{0}/{1} ngày" }, { StreakNext, "Còn {0}: +{1}" }, { HintsHeld, "Gợi ý: {0}/{1}" },
+                { StreakReward, "Nhận +{0}!" }, { HintsFullNote, "Đầy gợi ý ({0}/{0}), phần dư bị bỏ" },
                 { PlayDaily, "Chơi thử thách hôm nay" }, { NewStreak, "Bắt đầu chuỗi mới" }, { Close, "Đóng" },
                 { "Mon", "T2" }, { "Tue", "T3" }, { "Wed", "T4" }, { "Thu", "T5" }, { "Fri", "T6" }, { "Sat", "T7" }, { "Sun", "CN" },
                 { LocalNote, "Tiến trình chỉ lưu trên máy này. Cài lại app sẽ mất tiến trình." },

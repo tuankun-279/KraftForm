@@ -14,7 +14,7 @@ namespace KraftForm.Game
         [Serializable] sealed class Entry { public string k; public int v; }
         [Serializable] sealed class BatchDto { public int @base = 1; public bool made = true; }
         [Serializable] sealed class DailyDto { public int last, streak, best; }
-        [Serializable] sealed class SettingsDto { public string sound = "on", vibrate = "on", lang = "vi"; }
+        [Serializable] sealed class SettingsDto { public string sound = "on", vibrate = "on", lang = ""; }
         [Serializable] sealed class AdsDto { public int left; public bool rc; }
 
         [Serializable]
@@ -121,7 +121,9 @@ namespace KraftForm.Game
             {
                 p.Settings.Sound = d.settings.sound == "off" ? "off" : "on";
                 p.Settings.Vibrate = d.settings.vibrate == "off" ? "off" : "on";
-                p.Settings.Lang = d.settings.lang == "en" ? "en" : "vi";
+                // "vi"/"en" as saved; anything else (none yet) follows the phone. Saves from before 2026-12-09 always
+                // hold "vi" or "en" and cannot tell a pick from the old default, so they keep their language.
+                p.Settings.Lang = d.settings.lang == "en" || d.settings.lang == "vi" ? d.settings.lang : "";
             }
             if (d.hasAds && d.ads != null) p.Ads = new AdsInfo { Left = d.ads.left, Rc = d.ads.rc };
             if (d.features != null) foreach (var f in d.features) if (!string.IsNullOrEmpty(f)) p.Features.Add(f);
