@@ -159,7 +159,7 @@ namespace KraftForm.Game
             if (Hud.HintHand != null) Hud.HintHand.Hide();
             RenderChips();
             UpdateFrame();
-            if (tutorial) { _guide.Begin(); _guideStepAt = Now; KraftTrack.Log("tutorial_begin"); }
+            if (tutorial) { _guide.Begin(); _guideStepAt = Now; KraftTrack.Log("tutorial_begin"); LogStep(0, "shown"); }
             else _guide.Stop();
             if (!tutorial) ShowToast(KraftText.TapToStart);
         }
@@ -374,10 +374,23 @@ namespace KraftForm.Game
         {
             int before = _guide.Step;
             bool ended = _guide.OnPlaced(Session);
-            for (int i = 0; i < _guide.JustDone.Count; i++) KraftTrack.Log("tutorial_step", ("step", _guide.JustDone[i]));
-            if (_guide.Step != before) _guideStepAt = now;
+            for (int i = 0; i < _guide.JustDone.Count; i++) LogStep(_guide.JustDone[i], "done");
+            if (_guide.Step != before)
+            {
+                _guideStepAt = now;
+                if (_guide.Active) LogStep(_guide.Step, "shown");
+            }
             if (ended) EndTutorial();
         }
+
+        /// <summary>
+        /// <c>tutorial_step</c> with the studio's (step, action) pair: step is a string ("guide0".."guide2") and action
+        /// "shown" or "done", so the tutorial funnel query reads it unchanged.
+        /// </summary>
+        public static (string key, object value)[] StepParams(int step, string action) =>
+            new (string, object)[] { ("step", "guide" + step), ("action", action) };
+
+        static void LogStep(int step, string action) => KraftTrack.Log("tutorial_step", StepParams(step, action));
 
         void EndTutorial()
         {
