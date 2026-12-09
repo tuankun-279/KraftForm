@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Firebase;
 using Firebase.Analytics;
-using Firebase.Extensions;
 using UnityEngine;
 
 namespace KraftForm.Game
@@ -32,13 +30,10 @@ namespace KraftForm.Game
             _initStarted = true;
             try
             {
-                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+                // one shared dependency check: a second one running at the same time makes Firebase refuse the calls
+                FirebaseBoot.WhenReady(problem =>
                 {
-                    if (task.IsFaulted || task.Result != DependencyStatus.Available)
-                    {
-                        Fail("dependencies " + (task.IsFaulted ? task.Exception?.Message : task.Result.ToString()));
-                        return;
-                    }
+                    if (problem != null) { Fail(problem); return; }
                     try
                     {
                         FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);

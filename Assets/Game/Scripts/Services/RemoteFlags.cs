@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if ST_REMOTECONFIG && !UNITY_EDITOR
-using Firebase;
 using Firebase.Extensions;
 using Firebase.RemoteConfig;
 #endif
@@ -58,9 +57,10 @@ namespace KraftForm.Game
 #if ST_REMOTECONFIG && !UNITY_EDITOR
             try
             {
-                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(dep =>
+                // one shared dependency check with Analytics and Crashlytics (FirebaseBoot)
+                FirebaseBoot.WhenReady(problem =>
                 {
-                    if (dep.IsFaulted || dep.Result != DependencyStatus.Available) { Finish("dependencies"); return; }
+                    if (problem != null) { Finish(problem); return; }
                     try
                     {
                         var rc = FirebaseRemoteConfig.DefaultInstance;
@@ -71,6 +71,13 @@ namespace KraftForm.Game
                                 {
                                     // false with no fault only means "nothing new to activate": cached values are active
                                     _fetched = !fetch.IsFaulted && !fetch.IsCanceled;
+                                    if (_fetched)
+                                    {
+                                        // one line a device check can look for: the value in use and where it came from
+                                        var ads = rc.GetValue("ads_enabled");
+                                        Debug.Log("[RemoteFlags] fetched: ads_enabled=" + Bool("ads_enabled") + ", source="
+                                            + (ads.Source == ValueSource.RemoteValue ? "remote" : "default"));
+                                    }
                                     Finish(_fetched ? null : "fetch failed");
                                 })));
                     }

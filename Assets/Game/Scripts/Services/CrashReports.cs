@@ -1,9 +1,7 @@
 ﻿using System;
 using UnityEngine;
 #if ST_CRASHLYTICS && !UNITY_EDITOR
-using Firebase;
 using Firebase.Crashlytics;
-using Firebase.Extensions;
 #endif
 
 namespace KraftForm.Game
@@ -27,9 +25,9 @@ namespace KraftForm.Game
 #if ST_CRASHLYTICS && !UNITY_EDITOR
             try
             {
-                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+                FirebaseBoot.WhenReady(problem =>
                 {
-                    if (task.IsFaulted || task.Result != DependencyStatus.Available) { Debug.LogWarning("[Crashlytics] off: " + (task.IsFaulted ? task.Exception?.Message : task.Result.ToString())); return; }
+                    if (problem != null) { Debug.LogWarning("[Crashlytics] off: " + problem); return; }
                     try
                     {
                         // off in the manifest until the consent step allows it (Consent, KraftConsent.androidlib)
