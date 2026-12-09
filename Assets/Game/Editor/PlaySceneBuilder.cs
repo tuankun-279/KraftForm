@@ -259,7 +259,7 @@ namespace KraftForm.EditorTools
             app.Play = play;
             app.Home = refs.Home; app.Howto = refs.Howto; app.Batch = refs.Batch; app.Map = refs.Map; app.MapCtl = refs.Map.GetComponent<MapController>();
             app.Pause = refs.Pause; app.ConfirmGiveUp = refs.ConfirmGiveUp; app.Quit = refs.Quit; app.SaveNotice = refs.SaveNotice; app.ResetConfirm = refs.ResetConfirm;
-            app.Settings = refs.Settings; app.Result = refs.Result; app.Toast = refs.Toast;
+            app.Settings = refs.Settings; app.Streak = refs.Streak; app.Result = refs.Result; app.Toast = refs.Toast;
             app.VersionText = "KraftForm: Puzzle · v" + PlayerSettings.bundleVersion;
             app.Transition = BuildTransition(cam, uiGo.GetComponent<Canvas>());
 
@@ -536,6 +536,7 @@ namespace KraftForm.EditorTools
             refs.Quit = BuildQuestion(root.transform, "Quit", KraftText.QuitQ, KraftText.QuitNote, KraftText.QuitYes, KraftText.KeepPlaying, true);
             refs.SaveNotice = BuildQuestion(root.transform, "SaveNotice", KraftText.SaveRestoredT, KraftText.SaveRestoredN, KraftText.GotIt, null, true, primary: true);
             refs.Settings = BuildSettings(root.transform);
+            refs.Streak = BuildStreakPopup(root.transform);
             refs.ResetConfirm = BuildQuestion(root.transform, "ResetConfirm", KraftText.ResetQ, KraftText.ResetNote, KraftText.Reset, KraftText.Cancel, false);
 
             foreach (var s in uiRoot.Screens) s.gameObject.SetActive(s == refs.Home);

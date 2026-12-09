@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using KraftForm.Core;
 using KraftForm.UI;
 using UnityEngine;
@@ -24,6 +24,8 @@ namespace KraftForm.Game
         [Tooltip("Give up this level? (owner decision 2026-12-03: give-up asks first; in v9.1 the confirm card existed but was never opened)")]
         public PopupView ConfirmGiveUp;
         public SettingsView Settings;
+        [Tooltip("The streak popup (fan of the week, 30-day cycle), opened from the streak chip on Home.")]
+        public StreakPopup Streak;
         public ResultView Result;
         public Toast Toast;
         [Tooltip("Screen changes with triangle tiles (owner pick E, 2026-12-07). Empty: screens change at once.")]
@@ -39,6 +41,8 @@ namespace KraftForm.Game
         double _resultAt = double.NaN;
         Action _resultNext;
         bool _making;
+        /// <summary>A first daily clear today: Home opens the streak popup with the fan motion (hints earned, hints added).</summary>
+        (int reward, int added)? _streakCelebrate;
         int _makeBatch, _makeIndex;
 
         public static int TodayKey() { var d = DateTime.Now; return Rules.DayKey(d.Year, d.Month, d.Day); }
@@ -89,12 +93,16 @@ namespace KraftForm.Game
         void Wire()
         {
             Home.Settings.onClick.AddListener(OpenSettings);
-            Home.Daily.onClick.AddListener(() => Go(Home.Daily, false, () =>
+            // the streak card opens the streak popup; its play button starts today's challenge
+            Home.Daily.onClick.AddListener(() => { if (Home.DailyHand != null) Home.DailyHand.Hide(); OpenStreak(false); });
+            if (Home.DailyPlay != null) Home.DailyPlay.onClick.AddListener(() => OpenDaily(Home.DailyPlay));
+            if (Streak != null)
             {
-                if (Home.DailyHand != null) Home.DailyHand.Hide();
-                if (!P.SeenHowto) { P.SeenHowto = true; Save.Persist(); ShowHowto(StartDaily); return; }
-                StartDaily();
-            }));
+                Streak.Close.onClick.AddListener(Streak.Hide);
+                Streak.Backdrop.onClick.AddListener(Streak.Hide);
+                Streak.CloseButton.Button.onClick.AddListener(Streak.Hide);
+                Streak.PlayButton.Button.onClick.AddListener(() => OpenDaily(Streak.PlayButton.Button));
+            }
             Home.Play.Button.onClick.AddListener(() => Go(Home.Play.Button, false, PlayNext));
             Home.Levels.Button.onClick.AddListener(() => Go(Home.Levels.Button, false, () => ShowMap(-1)));
             MapCtl.PlayLevel += i => { if (i < 0) Go(MapCtl.From, true, () => Show(Home)); else Go(MapCtl.From, false, () => StartLevel(i)); };
@@ -170,6 +178,7 @@ namespace KraftForm.Game
             Toast.PlaceAt(float.NaN);
             Pause.CloseNow(); ConfirmGiveUp.CloseNow(); Quit.CloseNow(); ResetConfirm.CloseNow();
             CloseSettings(false);
+            if (Streak != null) Streak.HideNow();
             Result.CloseNow();
             _resultNext = null;
             if (screen != Play.Hud) Play.Deactivate();
@@ -205,12 +214,18 @@ namespace KraftForm.Game
             bool doneToday = P.Daily.Last == dk;
             Home.DailyState.text = doneToday && P.Best.TryGetValue(Progress.DailyKeyOf(dk), out int ms)
                 ? Loc.F(KraftText.DailyDone, PlayController.Format(ms)) : Loc.T(KraftText.DailyNew);
-            Home.Streak.text = DailyStreak.Shown(P.Daily.Last, P.Daily.Streak, dk, YesterdayKey()).ToString();
+            if (Home.DailyGo != null) Home.DailyGo.SetActive(!doneToday);
+            if (Home.DailyDoneMark != null) Home.DailyDoneMark.SetActive(doneToday);
             var tagRole = Home.DailyTag.GetComponent<ThemeRole>();
             if (tagRole != null) { tagRole.Role = doneToday ? UiRole.PositiveText : UiRole.TextMuted; tagRole.Apply(); }
             // the daily card and its streak open at level 7, with a hand pointing at it once
             bool daily = P.Has(Features.Daily);
             Home.Daily.gameObject.SetActive(daily);
+            if (Home.StreakChip != null)
+            {
+                Home.StreakChip.gameObject.SetActive(daily);
+                if (daily) Home.StreakChip.Render(StreakNow());
+            }
             if (Home.DailyHand == null) return;
             if (!daily) Home.DailyHand.Hide();
             else if (P.NeedsPointer(Features.Daily))
@@ -219,6 +234,31 @@ namespace KraftForm.Game
                 Save.Persist();
                 Home.DailyHand.Show();
             }
+        }
+
+        /// <summary>The streak fan and cycle for today.</summary>
+        StreakCalendar.View StreakNow() => StreakCalendar.Build(DateTime.Now, P.Daily.Last, P.Daily.Streak, P.Daily.Best);
+
+        /// <summary>The daily challenge, from its card or the streak popup (the how-to first if it was never seen).</summary>
+        void OpenDaily(Component from) => Go(from, false, () =>
+        {
+            if (Home.DailyHand != null) Home.DailyHand.Hide();
+            if (!P.SeenHowto) { P.SeenHowto = true; Save.Persist(); ShowHowto(StartDaily); return; }
+            StartDaily();
+        });
+
+        /// <summary>
+        /// The streak popup from the chip. <paramref name="celebrate"/>: right after today's first daily clear, the
+        /// fan opens and the reward of that clear shows.
+        /// </summary>
+        public void OpenStreak(bool celebrate)
+        {
+            if (Streak == null) return;
+            var c = celebrate ? _streakCelebrate : null;
+            _streakCelebrate = null;
+            Streak.Render(StreakNow(), P.Hints, Tuning.Current.HintMax, c?.reward ?? 0, c?.added ?? 0);
+            Streak.Open(Home.StreakChip != null && Home.StreakChip.isActiveAndEnabled ? Rt(Home.StreakChip) : null, c.HasValue);
+            KraftTrack.Log("streak_open", ("streak", P.Daily.Streak), ("from", celebrate ? "clear" : "chip"));
         }
 
         /// <summary>Open the features the player has reached; one <c>feature_unlocked</c> each, kept in the save.</summary>
@@ -315,7 +355,9 @@ namespace KraftForm.Game
             var lv = s.Level;
             bool first = !P.Cleared.Contains(lv.Key);
             KraftTrack.Log("level_complete", ("seconds", s.FinalMs / 1000.0), ("moves", s.Moves), ("hints", s.Hints), ("first", first ? 1 : 0));
+            int lastDaily = P.Daily.Last;
             var r = P.RecordClear(lv, s.FinalMs, TodayKey(), YesterdayKey());
+            _streakCelebrate = lv.IsDaily && P.Daily.Last != lastDaily ? (r.StreakWeekHints + r.StreakMonthHints, r.StreakHintsAdded) : ((int, int)?)null;
             if (lv.IsDaily) KraftTrack.Log("daily_complete", ("streak", P.Daily.Streak));
             if (r.StreakReward)
             {
@@ -357,7 +399,11 @@ namespace KraftForm.Game
                 if (Transition != null && Transition.Busy) return;
                 _resultNext = null;
                 // Result -> next screen is a back transition from the screen's centre; the crane flies only after it
-                if (lv.IsDaily) { Go(UiPoints.ScreenCentre, true, () => Show(Home)); return; }   // never an ad after the daily
+                if (lv.IsDaily)   // never an ad after the daily; the first clear of the day opens the streak fan on Home
+                {
+                    Go(UiPoints.ScreenCentre, true, () => { Show(Home); if (_streakCelebrate.HasValue && P.Has(Features.Daily)) OpenStreak(true); });
+                    return;
+                }
                 Action next = () => Go(UiPoints.ScreenCentre, true, () =>
                 {
                     if (r.EndOfBatch) { OpenBatch(P.BatchOf(lv.Num)); return; }

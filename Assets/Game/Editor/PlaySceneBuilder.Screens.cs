@@ -49,28 +49,48 @@ namespace KraftForm.EditorTools
             view.BatchValue = Stat(stats, KraftText.Batch);
             view.ClearedValue = Stat(stats, KraftText.Cleared);
 
-            // daily card with the washi tape and the streak box
+            // the streak card (owner 2026-12-08: the streak replaces the daily card's place): this week's fan, the
+            // streak, today's challenge state; tap opens the streak popup, the play button starts today's challenge
             var daily = Node("Daily", col);
             var dimg = Card(daily, 10);
             dimg.raycastTarget = true;
             view.Daily = daily.gameObject.AddComponent<Button>();
             view.Daily.targetGraphic = dimg;
             daily.gameObject.AddComponent<ButtonPress>();
-            HStack(daily, 12, 14, 14, 14, 14, TextAnchor.MiddleLeft);
+            HStack(daily, 12, 14, 14, 16, 14, TextAnchor.MiddleLeft);
+            var chip = daily.gameObject.AddComponent<StreakChip>();
+            chip.Button = view.Daily;
+            var fanBox = Node("FanBox", daily);
+            LE(fanBox, 50, -1, 80);
+            var fan = FanBox(fanBox, "Fan", 80, 50, 40, 46);
+            fan.anchorMin = fan.anchorMax = new Vector2(0.5f, 0.5f);
+            fan.anchoredPosition = new Vector2(0, -(46 - 25) * U);
+            for (int i = 0; i < 7; i++) chip.Pleats[i] = Pleat(fan, i, 38, 7, 1.6f);
+            Hub(fan, 9, 3);
             var left = Node("Left", daily);
             LE(left, -1, -1, -1, 1);
-            VStack(left, 2, 0, 0, 0, 0, TextAnchor.MiddleLeft);
-            view.DailyTag = Text(left, "Tag", UiRole.TextMuted, 12, FontStyles.Bold | FontStyles.UpperCase, KraftText.Daily, TextAlignmentOptions.Left, true, 0.12f);
-            view.DailyState = Text(left, "State", UiRole.Text, 16, FontStyles.Bold, "-", TextAlignmentOptions.Left);
-            var streak = Node("Streak", daily);
-            Paint(streak, UiRole.Fold);
-            LE(streak, -1, -1, 82);
-            VStack(streak, 0, 8, 8, 6, 6, TextAnchor.MiddleCenter);
-            var flame = Node("Flame", streak);
-            LE(flame, 16, -1, 16);
-            Paint(flame, UiRole.Accent, 1, false, "icon_streak").preserveAspect = true;
-            view.Streak = Disp(Text(streak, "Value", UiRole.Text, 24, FontStyles.Bold, "0"));
-            Text(streak, "Days", UiRole.TextMuted, 12, FontStyles.Normal, KraftText.StreakDays, TextAlignmentOptions.Center, true);
+            VStack(left, 0, 0, 0, 0, 0, TextAnchor.MiddleLeft);
+            view.DailyTag = Text(left, "Tag", UiRole.TextMuted, 12, FontStyles.Bold | FontStyles.UpperCase, KraftText.Daily, TextAlignmentOptions.Left, true, 0.08f);
+            view.DailyTag.textWrappingMode = TextWrappingModes.NoWrap;   // one line: shrink in narrow cards and long languages
+            view.DailyTag.enableAutoSizing = true; view.DailyTag.fontSizeMin = 9 * U; view.DailyTag.fontSizeMax = 12 * U;
+            var count = Node("Count", left);
+            HStack(count, 6, 0, 0, 0, 0, TextAnchor.MiddleLeft);
+            chip.Value = Disp(Text(count, "Value", UiRole.Text, 28, FontStyles.Bold, "0", TextAlignmentOptions.Left));
+            Text(count, "Days", UiRole.Text, 14, FontStyles.Bold, KraftText.StreakDays, TextAlignmentOptions.Left, true);
+            view.DailyState = Text(left, "State", UiRole.TextMuted, 13, FontStyles.Normal, "-", TextAlignmentOptions.Left);
+            view.StreakChip = chip;
+            var go = Node("Go", daily);
+            LE(go, 48, -1, 48);
+            var gb = Btn(go, BtnKind.Primary, null);
+            var gi = Node("Icon", go);
+            Place(gi, new Vector2(0.5f, 0.5f), 1, 0, 20, 20);
+            Paint(gi, UiRole.OnAccent, 1, false, "icon_play").preserveAspect = true;
+            view.DailyPlay = gb.Button;
+            view.DailyGo = go.gameObject;
+            var done = Node("Done", daily);
+            LE(done, 28, -1, 48);
+            Paint(done, UiRole.Positive, 1, false, "icon_check").preserveAspect = true;
+            view.DailyDoneMark = done.gameObject;
             var tape = Node("Tape", daily);
             tape.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Place(tape, new Vector2(0.5f, 1), 0, 6, 56, 14);

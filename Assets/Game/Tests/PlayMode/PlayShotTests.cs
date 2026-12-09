@@ -217,6 +217,69 @@ namespace KraftForm.Tests
             }
         }
 
+        /// <summary>A player past level 9 with the daily open and a streak ending at <paramref name="lastAgo"/> days ago.</summary>
+        static Progress Streaker(int streak, int lastAgo, int best, int hints)
+        {
+            var p = Progress.Fresh(Seed);
+            p.SeenHowto = true; p.TutDone = true; p.FreeHintUsed = true;
+            for (int i = 0; i < 9; i++) { var k = Progress.KeyOf(i); p.Cleared.Add(k); p.Best[k] = p.First[k] = 40000; }
+            p.Unlocked = 9;
+            foreach (var f in Features.All) { p.Features.Add(f); p.Pointed.Add(f); }
+            p.HintStartGiven = true;
+            p.Hints = hints;
+            var d = System.DateTime.Now.AddDays(-lastAgo);
+            p.Daily.Last = Rules.DayKey(d.Year, d.Month, d.Day);
+            p.Daily.Streak = streak; p.Daily.Best = best;
+            if (lastAgo == 0) p.Best[Progress.DailyKeyOf(p.Daily.Last)] = 52300;
+            return p;
+        }
+
+        /// <summary>The streak chip on Home and the streak popup: not played today, played, broken, the fan opening after a clear.</summary>
+        [UnityTest]
+        public IEnumerator Streak()
+        {
+            foreach (var size in Sizes())
+            {
+                yield return Open(Streaker(12, 1, 12, 4), size);
+                yield return Shot("streak-home", size);
+                _app.Home.StreakChip.Button.onClick.Invoke();
+                yield return Wait(0.8f);
+                yield return Shot("streak-not-played", size);
+                Release();
+
+                yield return Open(Streaker(4, 0, 9, 6), size);
+                yield return Shot("streak-home-played", size);
+                _app.Home.StreakChip.Button.onClick.Invoke();
+                yield return Wait(0.8f);
+                yield return Shot("streak-played", size);
+                Release();
+
+                yield return Open(Streaker(9, 3, 9, 2), size);
+                yield return Shot("streak-home-zero", size);
+                _app.Home.StreakChip.Button.onClick.Invoke();
+                yield return Wait(0.8f);
+                yield return Shot("streak-broken", size);
+                Release();
+
+                yield return Open(Streaker(6, 1, 6, 10), size);
+                _app.SendMessage("StartDaily");
+                yield return null;
+                foreach (var t in _play.Session.Level.Targets) foreach (var p in t.Sol) _play.Session.Place(p.Pid, p.R, p.C);
+                _play.RefreshHud();
+                float w = 0;
+                while (!_app.Streak.gameObject.activeSelf && w < 6) { w += Time.unscaledDeltaTime; yield return null; }
+                yield return Wait(0.75f);
+                yield return Shot("streak-fan-opening", size);
+                yield return Wait(1.0f);
+                yield return Shot("streak-reward-full", size);
+                Release();
+
+                yield return Open(Played(), size);   // level 5: before the daily (level 7)
+                yield return Shot("streak-home-before-7", size);
+                Release();
+            }
+        }
+
         /// <summary>The text-free level-1 guide (steps 0, 1, 2) and the hint and daily unlock hands.</summary>
         [UnityTest]
         public IEnumerator GuideAndUnlocks()
