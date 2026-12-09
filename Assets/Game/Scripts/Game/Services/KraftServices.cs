@@ -60,9 +60,23 @@ namespace KraftForm.Game
             });
         }
 
+        /// <summary>
+        /// Whether ads show (owner 2026-12-09: only the admin switches ads, through Remote Config). <paramref name="remote"/>
+        /// is <c>ads_enabled</c>; the saved test toggle counts only in development builds and the Editor, never for players.
+        /// </summary>
+        public static bool AdsOn(bool remote, bool savedToggle, bool developmentBuild) => remote || (developmentBuild && savedToggle);
+
+        /// <summary>Apply the ads switch: the interstitial pacing and the rewarded hint ad both follow it.</summary>
+        public static void ApplyAdsSwitch(Progress p)
+        {
+            Pacing.Enabled = AdsOn(RemoteFlags.Bool("ads_enabled"), p != null && p.Ads != null && p.Ads.Rc, Debug.isDebugBuild);
+            // off: no ad is shown; a rewarded hint is granted at once (RewardedAds.Show logs ad_unavailable reason "off")
+            AdsGate.Configure(Pacing.Enabled ? 1 : 0, "");
+        }
+
         static void ApplyPacing(Progress p)
         {
-            Pacing.Enabled = RemoteFlags.Bool("ads_enabled") || (p.Ads != null && p.Ads.Rc);
+            ApplyAdsSwitch(p);
             Pacing.FirstLevel = (int)RemoteFlags.Long("ad_first_level");   // raised to AdPacing.MinFirstLevel (6) when lower
             Pacing.EveryMin = (int)RemoteFlags.Long("ad_every_min");
             Pacing.EveryMax = (int)RemoteFlags.Long("ad_every_max");

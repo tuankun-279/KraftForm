@@ -529,9 +529,13 @@ namespace KraftForm.Game
         int _taps;
         double _tapsAt;
 
-        /// <summary>Five taps on the version line switch the simulated Remote Config ads flag (kept from the reference for tests).</summary>
+        /// <summary>
+        /// Development builds and the Editor only: five taps on the version line switch the simulated Remote Config ads
+        /// flag (kept from the reference for tests). Players never switch ads: that is Remote Config's job (2026-12-09).
+        /// </summary>
         void VersionTapped()
         {
+            if (!Debug.isDebugBuild) return;
             double t = Time.unscaledTimeAsDouble;
             if (t - _tapsAt > 1.5) _taps = 0;
             _tapsAt = t;
@@ -541,7 +545,7 @@ namespace KraftForm.Game
             P.Ads.Rc = !P.Ads.Rc;
             P.Ads.Left = KraftServices.Pacing.Roll(UnityEngine.Random.value);
             KraftServices.Pacing.Left = P.Ads.Left;
-            KraftServices.Pacing.Enabled = P.Ads.Rc || RemoteFlags.Bool("ads_enabled");
+            KraftServices.ApplyAdsSwitch(P);
             Save.Persist();
             Toast.Show(Loc.T(P.Ads.Rc ? KraftText.AdsOn : KraftText.AdsOff));
         }
