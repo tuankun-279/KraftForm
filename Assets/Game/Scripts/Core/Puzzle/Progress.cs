@@ -16,10 +16,13 @@ namespace KraftForm.Core
         public int Last, Streak, Best;
     }
 
-    /// <summary>Player settings. Sound and vibration "on"/"off", language "vi"/"en".</summary>
+    /// <summary>
+    /// Player settings. Sound and vibration "on"/"off". Language "vi"/"en" once the player picks one in Settings;
+    /// empty until then, so the game follows the phone's language (owner 2026-12-09: Vietnamese is not the default).
+    /// </summary>
     public sealed class SettingsInfo
     {
-        public string Sound = "on", Vibrate = "on", Lang = "vi";
+        public string Sound = "on", Vibrate = "on", Lang = "";
     }
 
     /// <summary>Interstitial pacing kept between sessions (the prototype's save.ads).</summary>

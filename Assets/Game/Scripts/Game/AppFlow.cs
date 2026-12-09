@@ -555,7 +555,8 @@ namespace KraftForm.Game
             Settings.Privacy.gameObject.SetActive(Consent.PrivacyOptionsRequired);
             Seg(Settings.SoundOn, P.Settings.Sound == "on"); Seg(Settings.SoundOff, P.Settings.Sound == "off");
             Seg(Settings.VibrateOn, P.Settings.Vibrate == "on"); Seg(Settings.VibrateOff, P.Settings.Vibrate == "off");
-            Seg(Settings.LangVi, P.Settings.Lang == "vi"); Seg(Settings.LangEn, P.Settings.Lang == "en");
+            string lang = GameLanguage.Current(P.Settings.Lang);
+            Seg(Settings.LangVi, lang == GameLanguage.Vietnamese); Seg(Settings.LangEn, lang == GameLanguage.English);
             Settings.Version.text = VersionText;
         }
 
@@ -571,7 +572,7 @@ namespace KraftForm.Game
         /// <summary>applySettings(): language, sound and vibration.</summary>
         void ApplySettings()
         {
-            Loc.Set(P.Settings.Lang == "en" ? Loc.English : "vi");
+            Loc.Set(GameLanguage.Current(P.Settings.Lang) == GameLanguage.English ? Loc.English : GameLanguage.Vietnamese);
             Haptics.Enabled = P.Settings.Vibrate == "on";
             Sfx.On = P.Settings.Sound == "on";
             AudioListener.volume = P.Settings.Sound == "on" ? 1 : 0;

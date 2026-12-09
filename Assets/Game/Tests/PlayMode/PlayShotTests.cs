@@ -280,6 +280,30 @@ namespace KraftForm.Tests
             }
         }
 
+        /// <summary>English (owner 2026-12-09: Vietnamese is not the default): Home and the streak popup with English
+        /// picked, and Home with no pick, which follows this machine's language.</summary>
+        [UnityTest]
+        public IEnumerator Language()
+        {
+            foreach (var size in Sizes())
+            {
+                var en = Streaker(12, 1, 12, 4);
+                en.Settings.Lang = "en";
+                yield return Open(en, size);
+                yield return Shot("lang-en-home", size);
+                _app.Home.StreakChip.Button.onClick.Invoke();
+                yield return Wait(0.8f);
+                yield return Shot("lang-en-streak-popup", size);
+                Release();
+
+                var none = Streaker(12, 1, 12, 4);
+                none.Settings.Lang = "";
+                yield return Open(none, size);
+                yield return Shot("lang-nopick-" + GameLanguage.Current("") + "-home", size);
+                Release();
+            }
+        }
+
         /// <summary>The text-free level-1 guide (steps 0, 1, 2) and the hint and daily unlock hands.</summary>
         [UnityTest]
         public IEnumerator GuideAndUnlocks()
