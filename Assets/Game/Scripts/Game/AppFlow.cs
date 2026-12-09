@@ -381,7 +381,7 @@ namespace KraftForm.Game
             Result.Sub.text = Loc.T(lines[UnityEngine.Random.Range(0, lines.Length)]);
             // a daily clear on a streak reward day says what it earned (or that the hint box is full) instead of the cheer
             if (lv.IsDaily && r.StreakReward)
-                Result.Sub.text = r.StreakHintsAdded > 0 ? Loc.F(KraftText.StreakHints, P.Daily.Streak, r.StreakHintsAdded)
+                Result.Sub.text = r.StreakHintsAdded > 0 ? Loc.F(KraftText.StreakHints, P.Daily.Streak, KraftText.Hints(r.StreakHintsAdded))
                     : Loc.F(KraftText.StreakHintsFull, P.Daily.Streak, Tuning.Current.HintMax);
             Result.Time.text = PlayController.Format(r.Ms);
             Result.BestBadge.SetActive(r.ShowNewBest);

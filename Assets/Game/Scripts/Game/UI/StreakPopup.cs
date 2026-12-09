@@ -45,7 +45,7 @@ namespace KraftForm.Game
                 Pleats[i].MarkToday(i == v.TodayIndex);
             }
             Value.text = v.Streak.ToString();
-            Status.text = v.Broken ? Loc.F(KraftText.StreakBroken, v.Best)
+            Status.text = v.Broken ? Loc.F(KraftText.StreakBroken, KraftText.Days(v.Best))
                 : Loc.T(v.DoneToday ? KraftText.TodayPlayed : KraftText.TodayNotPlayed);
             var sr = Status.GetComponent<ThemeRole>();
             if (sr != null) { sr.Role = v.Broken || !v.DoneToday ? UiRole.Accent : UiRole.TextMuted; sr.Apply(); }
@@ -59,10 +59,10 @@ namespace KraftForm.Game
                 Strip[i].Apply();
             }
             _newPleat = lit - 1;
-            NextText.text = Loc.F(KraftText.StreakNext, v.NextIn, v.NextReward);
+            NextText.text = Loc.F(KraftText.StreakNext, KraftText.Days(v.NextIn), KraftText.Hints(v.NextReward));
             HintsText.text = Loc.F(KraftText.HintsHeld, hints, hintMax);
             BadgeBox.SetActive(reward > 0);
-            if (reward > 0) Badge.text = Loc.F(KraftText.StreakReward, reward);
+            if (reward > 0) Badge.text = Loc.F(KraftText.StreakReward, KraftText.Hints(reward));
             FullNote.gameObject.SetActive(reward > rewardAdded);
             if (reward > rewardAdded) FullNote.text = Loc.F(KraftText.HintsFullNote, hintMax);
             bool play = v.Broken || !v.DoneToday;
