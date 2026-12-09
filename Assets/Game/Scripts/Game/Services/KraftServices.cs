@@ -37,6 +37,9 @@ namespace KraftForm.Game
         /// <summary>Analytics go out only from release builds: development builds and the Editor never count as players.</summary>
         public static bool SendAnalytics => !Debug.isDebugBuild && !Application.isEditor;
 
+        /// <summary>The <c>build_type</c> user property: "dev" for development builds, "release" otherwise.</summary>
+        public static string BuildType(bool developmentBuild) => developmentBuild ? "dev" : "release";
+
         public static void Start(Progress p)
         {
             if (_started) return;
@@ -54,7 +57,12 @@ namespace KraftForm.Game
             Consent.Run(() =>
             {
                 CrashReports.Init();
-                if (SendAnalytics) GameAnalytics.Init();
+                if (SendAnalytics)
+                {
+                    GameAnalytics.Init();
+                    // every event row carries it, so BigQuery can drop anything that is not a player's release build
+                    GameAnalytics.SetUserProperty("build_type", BuildType(Debug.isDebugBuild));
+                }
                 RewardedAds.Init();
                 InterstitialAds.Init();
             });

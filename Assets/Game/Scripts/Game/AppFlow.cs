@@ -63,7 +63,12 @@ namespace KraftForm.Game
             KraftServices.TuningChanged += OnTuningChanged;
         }
 
-        void OnDestroy() => KraftServices.TuningChanged -= OnTuningChanged;
+        void OnDestroy()
+        {
+            KraftServices.TuningChanged -= OnTuningChanged;
+            AppLifecycle.WentToBackground -= OnAppBackground;
+            AppLifecycle.CameBack -= OnAppForeground;
+        }
 
         /// <summary>
         /// Remote Config changed the unlock levels or hint rules: a lowered level opens its feature now (one
@@ -82,6 +87,9 @@ namespace KraftForm.Game
         void Start()
         {
             ApplyUnlocks();   // a save from before staged unlocks gets what it already passed (and its events) now
+            SendPendingQuit();
+            AppLifecycle.WentToBackground += OnAppBackground;
+            AppLifecycle.CameBack += OnAppForeground;
             Show(Home);
             if (Save.LoadIssue != SaveService.Issue.None)
             {
@@ -111,7 +119,8 @@ namespace KraftForm.Game
             Howto.Back.onClick.AddListener(() => Go(Howto.Back, true, () => Show(Home)));
             Howto.Ok.Button.onClick.AddListener(() => Go(Howto.Ok.Button, _howtoThen == null, () =>
             {
-                KraftTrack.Log("tutorial_complete");
+                // the "How to play" screen; tutorial_complete is the level-1 guide's own event (PlayController)
+                KraftTrack.Log("howto_done");
                 var f = _howtoThen; _howtoThen = null;
                 if (f != null) f(); else Show(Home);
             }));
@@ -258,7 +267,7 @@ namespace KraftForm.Game
             _streakCelebrate = null;
             Streak.Render(StreakNow(), P.Hints, Tuning.Current.HintMax, c?.reward ?? 0, c?.added ?? 0);
             Streak.Open(Home.StreakChip != null && Home.StreakChip.isActiveAndEnabled ? Rt(Home.StreakChip) : null, c.HasValue);
-            KraftTrack.Log("streak_open", ("streak", P.Daily.Streak), ("from", celebrate ? "clear" : "chip"));
+            KraftTrack.Log("streak_open", ("streak", P.Daily.Streak), ("from", celebrate ? "clear" : "card"));   // the Home streak card (2026-12-09)
         }
 
         /// <summary>Open the features the player has reached; one <c>feature_unlocked</c> each, kept in the save.</summary>
@@ -313,7 +322,62 @@ namespace KraftForm.Game
             PointAtHintOnce();
         }
 
-        void TrackStart(Level lv) => KraftTrack.Log("level_start", ("replay", P.Cleared.Contains(lv.Key) ? 1 : 0));
+        void TrackStart(Level lv)
+        {
+            KraftTrack.Log("level_start", ("replay", P.Cleared.Contains(lv.Key) ? 1 : 0));
+            _attempt.Begin();
+            ClearPendingQuit();
+            CrashReports.SetLevel(lv.IsDaily ? "daily" : "level", lv.Num + 1);   // sent with any crash that follows
+        }
+
+        // ---------- level_quit: leaving, a long background stay, or a killed app (sent at the next launch) ----------
+
+        readonly LevelAttempt _attempt = new LevelAttempt();
+        const string PendingQuitKey = "kf.pendingQuit";
+
+        static double WallSeconds => (DateTime.UtcNow - new DateTime(2020, 1, 1)).TotalSeconds;
+
+        bool InLevel => Play != null && Play.Session != null && Play.Session.Level != null && KraftTrack.Current != null;
+
+        void LogQuit() => KraftTrack.Log("level_quit", ("seconds", KraftTrack.Seconds(Play.Session.ElapsedMs)), ("moves", Play.Session.Moves));
+
+        void OnAppBackground()
+        {
+            if (!InLevel || !_attempt.Background(WallSeconds, Play.Session.Finished, Play.Session.Moves)) return;
+            var lv = Play.Session.Level;
+            // kept in case the app is killed in the background: mode|level|batch|tier|seconds|moves
+            PlayerPrefs.SetString(PendingQuitKey, string.Join("|", lv.IsDaily ? "daily" : "level", lv.Num + 1, lv.Batch + 1, lv.Tier,
+                KraftTrack.Seconds(Play.Session.ElapsedMs).ToString(System.Globalization.CultureInfo.InvariantCulture), Play.Session.Moves));
+            PlayerPrefs.Save();
+        }
+
+        void OnAppForeground()
+        {
+            bool quit = InLevel && _attempt.Foreground(WallSeconds, Play.Session.Finished, Play.Session.Moves);
+            ClearPendingQuit();
+            if (quit) LogQuit();
+        }
+
+        static void ClearPendingQuit()
+        {
+            if (!PlayerPrefs.HasKey(PendingQuitKey)) return;
+            PlayerPrefs.DeleteKey(PendingQuitKey);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>A quit kept by the last session (the app was killed in the background mid-level): send it now.</summary>
+        static void SendPendingQuit()
+        {
+            string s = PlayerPrefs.GetString(PendingQuitKey, "");
+            ClearPendingQuit();
+            var f = s.Split('|');
+            if (f.Length != 6) return;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!int.TryParse(f[1], out int level) || !int.TryParse(f[2], out int batch) || !int.TryParse(f[3], out int tier)
+                || !double.TryParse(f[4], System.Globalization.NumberStyles.Float, inv, out double seconds) || !int.TryParse(f[5], out int moves)) return;
+            KraftTrack.Log("level_quit", ("mode", f[0]), ("level", level), ("batch", batch), ("tier", tier),
+                ("seconds", seconds), ("moves", moves), ("killed", 1));
+        }
 
         void StartDaily()
         {
@@ -329,6 +393,7 @@ namespace KraftForm.Game
         {
             var lv = Play.Session.Level;
             KraftTrack.Log("level_restart", ("seconds", KraftTrack.Seconds(Play.Session.ElapsedMs)), ("moves", Play.Session.Moves));
+            _attempt.Close();   // a restart closes the attempt without a quit
             P.RecordGiveUp(lv);
             Save.Persist();
             ConfirmGiveUp.Close();
@@ -342,7 +407,9 @@ namespace KraftForm.Game
 
         void QuitToHomeNow()
         {
-            if (!Play.Session.Finished) KraftTrack.Log("level_quit", ("seconds", KraftTrack.Seconds(Play.Session.ElapsedMs)), ("moves", Play.Session.Moves));
+            // at least one move, once per attempt, never after a win (studio player-tracking rules)
+            if (_attempt.Leave(Play.Session.Finished, Play.Session.Moves)) LogQuit();
+            ClearPendingQuit();
             KraftTrack.Current = null;
             Show(Home);
         }
@@ -354,7 +421,11 @@ namespace KraftForm.Game
             var s = Play.Session;
             var lv = s.Level;
             bool first = !P.Cleared.Contains(lv.Key);
-            KraftTrack.Log("level_complete", ("seconds", s.FinalMs / 1000.0), ("moves", s.Moves), ("hints", s.Hints), ("first", first ? 1 : 0));
+            // expert: cleared with no hint (the standard level_complete parameter); seconds like the other level events
+            KraftTrack.Log("level_complete", ("seconds", KraftTrack.Seconds(s.FinalMs)), ("moves", s.Moves), ("hints", s.Hints),
+                ("expert", s.Hints == 0 ? 1 : 0), ("first", first ? 1 : 0));
+            _attempt.Close();
+            ClearPendingQuit();
             int lastDaily = P.Daily.Last;
             var r = P.RecordClear(lv, s.FinalMs, TodayKey(), YesterdayKey());
             _streakCelebrate = lv.IsDaily && P.Daily.Last != lastDaily ? (r.StreakWeekHints + r.StreakMonthHints, r.StreakHintsAdded) : ((int, int)?)null;
