@@ -184,7 +184,7 @@ namespace KraftForm.Game
             SetLayer(false, false, false);
             Lock(false);
             if (!feedback) return;
-            Sfx.Play(Sfx.Cue.Place);
+            Sfx.Play(Sfx.Cue.Transition);   // a page turn
             Haptics.Play(Haptics.Kind.Tick);   // light buzz at the end of a screen change
             Finished?.Invoke();
         }

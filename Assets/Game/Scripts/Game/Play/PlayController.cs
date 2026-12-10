@@ -253,8 +253,10 @@ namespace KraftForm.Game
                     Sfx.Play(Sfx.Cue.Pick);
                     break;
                 case BoardInput.Outcome.SentBack:
-                case BoardInput.Outcome.Returned:
                     Sfx.Play(Sfx.Cue.Back);
+                    break;
+                case BoardInput.Outcome.Returned:   // dropped where it does not fit
+                    Sfx.Play(Sfx.Cue.Blocked);
                     break;
                 case BoardInput.Outcome.TrayTap:
                     ShowToast(KraftText.DragHint);
@@ -296,6 +298,7 @@ namespace KraftForm.Game
             {
                 ShowToast(KraftText.HintWait);
                 Haptics.Play(Haptics.Kind.Blocked);
+                Sfx.Play(Sfx.Cue.Blocked);
                 return;
             }
             if (can != LevelSession.HintResult.Shown) return;
@@ -306,6 +309,7 @@ namespace KraftForm.Game
                 {
                     ShowToast(KraftText.NoHints);
                     Haptics.Play(Haptics.Kind.Blocked);
+                    Sfx.Play(Sfx.Cue.Blocked);
                     return;
                 }
                 _adBusy = true;
@@ -314,6 +318,7 @@ namespace KraftForm.Game
                     _adBusy = false;
                     Session.AdHints++;
                     int g = HintWallet.Grant(Wallet, 1);
+                    Sfx.Play(Sfx.Cue.HintReward);
                     KraftTrack.Log("reward_granted", ("source", HintWallet.NameOf(HintWallet.Source.Ad)), ("amount", g), ("total", Wallet.Hints));
                     HintsChanged?.Invoke();
                     GiveHint();
@@ -338,7 +343,7 @@ namespace KraftForm.Game
                     if (Wallet != null) HintWallet.Spend(Wallet);
                     int penalty = Tuning.Current.HintPenaltySeconds;
                     if (!free && penalty > 0 && Toast != null) Toast.Show(Loc.F(KraftText.HintUsedPlus, penalty));
-                    Sfx.Play(Sfx.Cue.Tap);
+                    Sfx.Play(Sfx.Cue.Hint);
                     KraftTrack.Log("hint_used", ("shape", Session.Hint.Value.Target), ("free", free ? 1 : 0), ("left", Wallet != null ? Wallet.Hints : -1));
                     if (Wallet != null) HintsChanged?.Invoke();
                     if (Hud.HintHand != null) Hud.HintHand.Hide();

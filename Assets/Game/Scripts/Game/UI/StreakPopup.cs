@@ -76,7 +76,8 @@ namespace KraftForm.Game
 
         public void Open(RectTransform from, bool celebrate)
         {
-            if (Motion != null) Motion.Open(from); else gameObject.SetActive(true);
+            if (Motion != null) { Motion.OpenSound = Sfx.Cue.FanOpen; Motion.Open(from); }
+            else gameObject.SetActive(true);
             if (!celebrate) return;
             // after the card lands: the fan opens from the hub, today's pleat turns red, the strip's new pleat fills
             _celebrateAt = Now + (Motion != null ? PopupMotion.OpenMs : 0);

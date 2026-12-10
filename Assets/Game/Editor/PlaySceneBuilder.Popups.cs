@@ -124,6 +124,7 @@ namespace KraftForm.EditorTools
             LE((RectTransform)t.transform, -1, -1, -1, 1);
             view.Close = IconBtn(bar, "Close", "icon_close");
             SegRow(card, KraftText.Sound, KraftText.On, KraftText.Off, true, out view.SoundOn, out view.SoundOff);
+            SegRow(card, KraftText.Music, KraftText.On, KraftText.Off, true, out view.MusicOn, out view.MusicOff);
             SegRow(card, KraftText.Vibrate, KraftText.On, KraftText.Off, true, out view.VibrateOn, out view.VibrateOff);
             SegRow(card, KraftText.Language, "VI", "EN", false, out view.LangVi, out view.LangEn);
             var reset = Node("Reset", card); LE(reset, 48);
@@ -144,7 +145,8 @@ namespace KraftForm.EditorTools
             var row = Node(label, card);
             LE(row, 44);
             HStack(row, 12, 0, 0, 0, 0, TextAnchor.MiddleLeft);
-            string icon = label == KraftText.Sound ? "icon_sound_on" : label == KraftText.Vibrate ? "icon_vibration" : "icon_language";
+            string icon = label == KraftText.Sound ? "icon_sound_on" : label == KraftText.Music ? "icon_music"
+                : label == KraftText.Vibrate ? "icon_vibration" : "icon_language";
             var ic = Node("Icon", row);
             LE(ic, 20, -1, 20);
             Paint(ic, UiRole.TextMuted, 1, false, icon).preserveAspect = true;

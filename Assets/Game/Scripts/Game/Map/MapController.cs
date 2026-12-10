@@ -223,8 +223,17 @@ namespace KraftForm.Game
             if (_m.FlyFrom >= 0) return;
             if (_p.PendingBatch) { PlayNext?.Invoke(); return; }
             int next = _p.NextPlayable();
-            if (_m.Go(Now)) { _pendingStart = next; Haptics.Play(Haptics.Kind.Tick); return; }
+            if (GoCrane()) { _pendingStart = next; Haptics.Play(Haptics.Kind.Tick); return; }
             PlayLevel?.Invoke(next);
+        }
+
+        /// <summary>The waiting crane takes off (a wing flutter when a new flight starts). True while it flies.</summary>
+        bool GoCrane()
+        {
+            bool flying = _m.FlyFrom >= 0;
+            bool go = _m.Go(Now);
+            if (go && !flying) Sfx.Play(Sfx.Cue.Crane);
+            return go;
         }
 
         void Update()
@@ -241,7 +250,7 @@ namespace KraftForm.Game
             }
             switch (_m.Update(t))
             {
-                case MapModel.Tick.TookOff: Haptics.Play(Haptics.Kind.Tick); break;
+                case MapModel.Tick.TookOff: Haptics.Play(Haptics.Kind.Tick); Sfx.Play(Sfx.Cue.Crane); break;
                 case MapModel.Tick.Landed:
                     Haptics.Play(Haptics.Kind.Tap);
                     _popBtnAt = t;
@@ -628,7 +637,7 @@ namespace KraftForm.Game
                 {
                     var st = _m.StateOf(i, IsCleared, _p.Unlocked, Now);
                     From = e.position;
-                    if (_m.WaitFrom >= 0 && i == _m.WaitTo) { _m.Go(Now); _pendingStart = i; }
+                    if (_m.WaitFrom >= 0 && i == _m.WaitTo) { GoCrane(); _pendingStart = i; }
                     else if (st != MapModel.NodeState.Locked) PlayLevel?.Invoke(i);
                 }
             }
