@@ -12,6 +12,8 @@ namespace KraftForm.Game
         [Tooltip("Tap on the dim area outside the card closes it.")]
         public Button Backdrop;
         public LabeledButton SoundOn, SoundOff, VibrateOn, VibrateOff, LangVi, LangEn;
+        [Tooltip("Background music, its own switch next to Sound (2026-12-10).")]
+        public LabeledButton MusicOn, MusicOff;
         public Button Reset;
         public TMP_Text Version;
         [Tooltip("Five taps on the version line switch the simulated ads flag (the reference's hidden switch).")]

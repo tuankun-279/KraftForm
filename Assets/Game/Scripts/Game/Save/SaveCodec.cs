@@ -14,7 +14,8 @@ namespace KraftForm.Game
         [Serializable] sealed class Entry { public string k; public int v; }
         [Serializable] sealed class BatchDto { public int @base = 1; public bool made = true; }
         [Serializable] sealed class DailyDto { public int last, streak, best; }
-        [Serializable] sealed class SettingsDto { public string sound = "on", vibrate = "on", lang = ""; }
+        // music "" = a save from before the music switch (2026-12-10): it follows sound
+        [Serializable] sealed class SettingsDto { public string sound = "on", vibrate = "on", lang = "", music = ""; }
         [Serializable] sealed class AdsDto { public int left; public bool rc; }
 
         [Serializable]
@@ -56,7 +57,7 @@ namespace KraftForm.Game
                 best = Entries(p.Best), first = Entries(p.First), giveUps = Entries(p.GiveUps),
                 unlocked = p.Unlocked, seenHowto = p.SeenHowto, tutDone = p.TutDone,
                 daily = new DailyDto { last = p.Daily.Last, streak = p.Daily.Streak, best = p.Daily.Best },
-                settings = new SettingsDto { sound = p.Settings.Sound, vibrate = p.Settings.Vibrate, lang = p.Settings.Lang },
+                settings = new SettingsDto { sound = p.Settings.Sound, vibrate = p.Settings.Vibrate, lang = p.Settings.Lang, music = p.Settings.Music },
                 hasAds = p.Ads != null,
                 ads = p.Ads != null ? new AdsDto { left = p.Ads.Left, rc = p.Ads.Rc } : new AdsDto(),
                 featuresV = FeaturesVersion,
@@ -121,6 +122,8 @@ namespace KraftForm.Game
             {
                 p.Settings.Sound = d.settings.sound == "off" ? "off" : "on";
                 p.Settings.Vibrate = d.settings.vibrate == "off" ? "off" : "on";
+                // no music field yet: a player who had sound off keeps the music off too
+                p.Settings.Music = string.IsNullOrEmpty(d.settings.music) ? p.Settings.Sound : d.settings.music == "off" ? "off" : "on";
                 // "vi"/"en" as saved; anything else (none yet) follows the phone. Saves from before 2026-12-09 always
                 // hold "vi" or "en" and cannot tell a pick from the old default, so they keep their language.
                 p.Settings.Lang = d.settings.lang == "en" || d.settings.lang == "vi" ? d.settings.lang : "";

@@ -147,6 +147,8 @@ namespace KraftForm.Game
             Settings.Backdrop.onClick.AddListener(() => CloseSettings(true));
             Settings.SoundOn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Sound, "on"));
             Settings.SoundOff.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Sound, "off"));
+            Settings.MusicOn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Music, "on"));
+            Settings.MusicOff.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Music, "off"));
             Settings.VibrateOn.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Vibrate, "on"));
             Settings.VibrateOff.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Vibrate, "off"));
             Settings.LangVi.Button.onClick.AddListener(() => SetSetting(ref P.Settings.Lang, "vi"));
@@ -243,6 +245,7 @@ namespace KraftForm.Game
                 P.MarkPointed(Features.Daily);
                 Save.Persist();
                 Home.DailyHand.Show();
+                Sfx.Play(Sfx.Cue.FeatureUnlock);
             }
         }
 
@@ -301,6 +304,7 @@ namespace KraftForm.Game
             P.MarkPointed(Features.Hint);
             Save.Persist();
             Play.PointAtHint();
+            Sfx.Play(Sfx.Cue.FeatureUnlock);
         }
 
         // ---------- levels ----------
@@ -439,8 +443,17 @@ namespace KraftForm.Game
             }
             Save.Persist();
             ApplyUnlocks();
-            Sfx.Play(Sfx.Cue.Win);
+            Sfx.Play(lv.IsDaily ? Sfx.Cue.DailyDone : Sfx.Cue.Win);
+            if (r.ShowNewBest) StartCoroutine(PlayLater(Sfx.Cue.Record, RecordDelay));   // after the jingle, with the badge
             ShowResult(lv, r);
+        }
+
+        const float RecordDelay = 0.7f;
+
+        static System.Collections.IEnumerator PlayLater(Sfx.Cue cue, float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            Sfx.Play(cue);
         }
 
         /// <summary>celebrate(): stars, a cheer, the time, splits; tap or 1.9 s goes on.</summary>
@@ -526,6 +539,7 @@ namespace KraftForm.Game
             _verdict = P.Judge(b);
             _makeBatch = b;
             KraftTrack.Log("batch_complete", ("batch", b + 1), ("next_base", _verdict.Next), ("delta", _verdict.Delta), ("give_ups", _verdict.GiveUps));
+            Sfx.Play(Sfx.Cue.BatchDone);
             Batch.Title.text = Loc.F(KraftText.BatchDone, b + 1);
             Batch.TotalValue.text = PlayController.Format(_verdict.Total);
             Batch.MedianValue.text = PlayController.Format(_verdict.Median);
@@ -626,6 +640,7 @@ namespace KraftForm.Game
         {
             Settings.Privacy.gameObject.SetActive(Consent.PrivacyOptionsRequired);
             Seg(Settings.SoundOn, P.Settings.Sound == "on"); Seg(Settings.SoundOff, P.Settings.Sound == "off");
+            Seg(Settings.MusicOn, P.Settings.Music == "on"); Seg(Settings.MusicOff, P.Settings.Music == "off");
             Seg(Settings.VibrateOn, P.Settings.Vibrate == "on"); Seg(Settings.VibrateOff, P.Settings.Vibrate == "off");
             string lang = GameLanguage.Current(P.Settings.Lang);
             Seg(Settings.LangVi, lang == GameLanguage.Vietnamese); Seg(Settings.LangEn, lang == GameLanguage.English);
@@ -641,13 +656,13 @@ namespace KraftForm.Game
             if (tx != null) { tx.Role = on ? UiRole.OnAccent : UiRole.Text; tx.Apply(); }
         }
 
-        /// <summary>applySettings(): language, sound and vibration.</summary>
+        /// <summary>applySettings(): language, sound, music and vibration.</summary>
         void ApplySettings()
         {
             Loc.Set(GameLanguage.Current(P.Settings.Lang) == GameLanguage.English ? Loc.English : GameLanguage.Vietnamese);
             Haptics.Enabled = P.Settings.Vibrate == "on";
             Sfx.On = P.Settings.Sound == "on";
-            AudioListener.volume = P.Settings.Sound == "on" ? 1 : 0;
+            Music.On = P.Settings.Music == "on";   // its own switch (2026-12-10): the listener stays on for either
             if (Home != null && Home.isActiveAndEnabled) RenderHome();
         }
 

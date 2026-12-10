@@ -32,6 +32,7 @@ namespace KraftForm.Game
         public const string TotalTime = "Total time", Median = "Median time", GiveUps = "Give-ups";
         public const string NewBatchT = "20 new levels", NewBatchWhy = "Made just for you, based on how you played the last batch.";
         public const string GotIt = "Got it", Sound = "Sound", Vibrate = "Vibration", Language = "Language", On = "On", Off = "Off";
+        public const string Music = "Music";
         public const string Reset = "Reset progress", ResetQ = "Reset all progress?", ResetNote = "Best times and level batches will be lost. This cannot be undone.";
         public const string QuitQ = "Leave this level?", QuitNote = "The time so far will be lost. Next time this level starts from 0.", QuitYes = "Leave to home";
         public const string HintWait = "Place the hinted piece first";
@@ -99,7 +100,7 @@ namespace KraftForm.Game
                 { StartN, "Bắt đầu Màn {0}" },
                 { TotalTime, "Tổng thời gian" }, { Median, "Thời gian trung vị" }, { GiveUps, "Số lần bỏ cuộc" },
                 { NewBatchT, "20 màn mới" }, { NewBatchWhy, "Được tạo riêng cho bạn, theo cách bạn đã chơi đợt vừa rồi." },
-                { GotIt, "Đã hiểu" }, { Sound, "Âm thanh" }, { Vibrate, "Rung" }, { Language, "Ngôn ngữ" }, { On, "Bật" }, { Off, "Tắt" },
+                { GotIt, "Đã hiểu" }, { Sound, "Âm thanh" }, { Music, "Nhạc" },{ Vibrate, "Rung" }, { Language, "Ngôn ngữ" }, { On, "Bật" }, { Off, "Tắt" },
                 { Reset, "Xóa tiến trình" }, { ResetQ, "Xóa toàn bộ tiến trình?" }, { ResetNote, "Kỷ lục và các đợt màn sẽ mất. Không hoàn tác được." },
                 { QuitQ, "Thoát màn này?" }, { QuitNote, "Thời gian đang chạy sẽ mất. Lần sau vào lại, màn này bắt đầu từ 0." }, { QuitYes, "Thoát về trang chính" },
                 { HintWait, "Đặt mảnh đang được gợi ý trước đã" },

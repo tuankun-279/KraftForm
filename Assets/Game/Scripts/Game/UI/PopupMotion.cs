@@ -31,6 +31,9 @@ namespace KraftForm.Game
 
         enum Phase { Closed, Opening, Open, Closing }
 
+        /// <summary>The sound of the next open (the streak popup uses the fan; others a light paper place).</summary>
+        [NonSerialized] public Sfx.Cue OpenSound = Sfx.Cue.Place;
+
         Phase _phase;
         Vector2 _rest, _from;
         bool _hasRest, _locked;
@@ -64,7 +67,7 @@ namespace KraftForm.Game
             _closed = null;
             Lock(true);
             SetMask(true);
-            Sfx.Play(Sfx.Cue.Place);
+            Sfx.Play(OpenSound);
             Apply(0);
         }
 
@@ -79,6 +82,7 @@ namespace KraftForm.Game
             _closed = done;
             Lock(true);
             SetMask(true);
+            Sfx.Play(Sfx.Cue.PopupClose);
             Apply(0);
         }
 

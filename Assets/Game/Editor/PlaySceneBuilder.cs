@@ -40,7 +40,6 @@ namespace KraftForm.EditorTools
             EnsureTmpEssentials();
             AtlasBuilder.BuildUiAtlas();   // picks up new art folders (Mascot)
             Fonts.Build();
-            SfxBuilder.Build();
             _theme = BuildTheme();
             var material = BuildMaterial();
             var ui = BuildUi();
@@ -250,8 +249,18 @@ namespace KraftForm.EditorTools
             var sfx = audioGo.AddComponent<Sfx>();
             sfx.Source = audioGo.AddComponent<AudioSource>();
             sfx.Source.playOnAwake = false;
-            for (int i = 0; i < SfxBuilder.Cues.Length; i++)
-                sfx.Clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxBuilder.Folder + "/sfx_" + SfxBuilder.Cues[i].name + ".wav");
+            sfx.Clips = new AudioClip[Sfx.Names.Length];
+            for (int i = 0; i < Sfx.Names.Length; i++)
+            {
+                sfx.Clips[i] = AudioImport.Cue(Sfx.Names[i]);
+                if (sfx.Clips[i] == null) Debug.LogError("[PlaySceneBuilder] missing sound sfx_" + Sfx.Names[i] + ".ogg");
+            }
+            // background music: its own source, so sound and music have separate switches
+            var music = audioGo.AddComponent<Music>();
+            music.Source = audioGo.AddComponent<AudioSource>();
+            music.Source.playOnAwake = false;
+            music.Source.loop = true;
+            music.Clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioImport.MusicPath);
 
             var appGo = new GameObject("App");
             var app = appGo.AddComponent<AppFlow>();
