@@ -11,7 +11,8 @@ namespace KraftForm.Tests
 {
     /// <summary>
     /// Plays levels 1-7 in the Play scene with a fresh save and with a save from before staged unlocks: the text-free
-    /// level-1 guide, the hint button from level 6 with its hand once, the daily card from level 7 with its hand once.
+    /// level-1 guide, the hint button from level 6 with its hand once, the daily card from the start with its hand
+    /// once after level 1.
     /// </summary>
     public class StagedUnlockTests
     {
@@ -79,7 +80,9 @@ namespace KraftForm.Tests
         {
             yield return Load();
             var P = _app.P;
-            Assert.IsFalse(_app.Home.Daily.gameObject.activeSelf, "no daily on a fresh Home");
+            Assert.IsTrue(_app.Home.Daily.gameObject.activeSelf, "the daily is open from the start (2026-12-10)");
+            Assert.IsTrue(_app.Home.StreakChip.gameObject.activeSelf, "with its streak card");
+            Assert.IsFalse(_app.Home.DailyHand.Showing, "no hand on the first Home: level 1 comes first");
 
             // level 1: the text-free guide
             _app.StartLevel(0);
@@ -105,8 +108,8 @@ namespace KraftForm.Tests
             for (int num = 1; num < 7; num++)
             {
                 yield return Home();
-                Assert.AreEqual(num >= 6, _app.Home.Daily.gameObject.activeSelf, "daily card before level " + (num + 1));
-                if (num == 6)
+                Assert.IsTrue(_app.Home.Daily.gameObject.activeSelf, "daily card before level " + (num + 1));
+                if (num == 1)   // back on Home after level 1: the hand points at the daily once
                 {
                     Assert.IsTrue(_app.Home.DailyHand.Showing, "the hand points at the daily card once");
                     yield return Home();
@@ -148,7 +151,7 @@ namespace KraftForm.Tests
             yield return null;
             Assert.IsTrue(_app.P.Has(Features.Hint) && _app.P.Has(Features.Daily), "a lowered level opens at once");
             Assert.IsTrue(_app.Home.Daily.gameObject.activeSelf, "Home shows it without a restart");
-            Assert.IsTrue(_app.Home.DailyHand.Showing);
+            Assert.IsFalse(_app.Home.DailyHand.Showing, "a new player's first Home leads to level 1");
             _app.StartLevel(0);
             yield return null;
             Assert.AreEqual(-1, _play.TutorialStep, "tutorial_enabled off: no guide");

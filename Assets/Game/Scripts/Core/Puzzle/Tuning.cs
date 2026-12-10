@@ -14,7 +14,7 @@ namespace KraftForm.Core
         public const string KeyHintFirstFree = "hint_first_free", KeyHintPenaltySec = "hint_penalty_sec";
         public const string KeyTutorialEnabled = "tutorial_enabled";
 
-        public const int DefaultHintLevel = 6, DefaultDailyLevel = 7, MinLevel = 1, MaxLevel = 999;
+        public const int DefaultHintLevel = 6, DefaultDailyLevel = 1, MinLevel = 1, MaxLevel = 999;
         public const double DefaultHintPenaltySec = 10, MaxHintPenaltySec = 60;
 
         /// <summary>The rules in use. Replace it (never edit it in place) when Remote Config changes.</summary>

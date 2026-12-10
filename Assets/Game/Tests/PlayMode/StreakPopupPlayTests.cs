@@ -78,14 +78,14 @@ namespace KraftForm.Tests
         }
 
         [UnityTest]
-        public IEnumerator ChipHidden_UntilTheDailyOpens()
+        public IEnumerator Chip_ShownFromTheStart()
         {
-            var p = Progress.Fresh(20261201);
-            p.SeenHowto = true; p.TutDone = true;
-            for (int i = 0; i < 3; i++) { var k = Progress.KeyOf(i); p.Cleared.Add(k); p.Best[k] = p.First[k] = 40000; }
-            p.Unlocked = 3;   // level 4: before feature_daily_level (7)
-            yield return Load(p);
-            Assert.IsFalse(_app.Home.StreakChip.gameObject.activeSelf);
+            // a brand-new player: nothing cleared, how-to not seen (feature_daily_level 1, owner 2026-12-10)
+            yield return Load(Progress.Fresh(20261201));
+            Assert.IsTrue(_app.Home.StreakChip.gameObject.activeSelf);
+            Assert.AreEqual("0", _app.Home.StreakChip.Value.text);
+            Assert.IsTrue(_app.Home.Daily.gameObject.activeSelf);
+            Assert.IsFalse(_app.Home.DailyHand.Showing, "level 1 comes first");
         }
 
         [UnityTest]
