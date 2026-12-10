@@ -227,7 +227,8 @@ namespace KraftForm.Game
             if (Home.DailyDoneMark != null) Home.DailyDoneMark.SetActive(doneToday);
             var tagRole = Home.DailyTag.GetComponent<ThemeRole>();
             if (tagRole != null) { tagRole.Role = doneToday ? UiRole.PositiveText : UiRole.TextMuted; tagRole.Apply(); }
-            // the daily card and its streak open at level 7, with a hand pointing at it once
+            // the daily card and its streak open at feature_daily_level (default 1: from the start), with a hand
+            // pointing at it once; never on a new player's first Home, where level 1 comes first
             bool daily = P.Has(Features.Daily);
             Home.Daily.gameObject.SetActive(daily);
             if (Home.StreakChip != null)
@@ -237,7 +238,7 @@ namespace KraftForm.Game
             }
             if (Home.DailyHand == null) return;
             if (!daily) Home.DailyHand.Hide();
-            else if (P.NeedsPointer(Features.Daily))
+            else if (P.NeedsPointer(Features.Daily) && P.ReachedLevel > 1)
             {
                 P.MarkPointed(Features.Daily);
                 Save.Persist();

@@ -348,7 +348,29 @@ namespace KraftForm.Tests
                 Release();
 
                 yield return Open(Played(), size);
-                yield return Shot("home-before-daily", size);
+                yield return Shot("home-level5", size);
+                Release();
+            }
+        }
+
+        /// <summary>The daily and its streak card from the start (2026-12-10): a new player's Home, then Home after level 1 with the hand.</summary>
+        [UnityTest]
+        public IEnumerator DailyFromStart()
+        {
+            foreach (var size in Sizes())
+            {
+                yield return Open(Progress.Fresh(Seed), size);
+                yield return Wait(0.5f);
+                yield return Shot("home-new-player", size);
+                Release();
+
+                var one = Progress.Fresh(Seed);
+                one.SeenHowto = true; one.TutDone = true;
+                var k = Progress.KeyOf(0); one.Cleared.Add(k); one.Best[k] = one.First[k] = 21300;
+                one.Unlocked = 1;
+                yield return Open(one, size);
+                yield return Wait(0.5f);
+                yield return Shot("home-after-level1", size);
                 Release();
             }
         }

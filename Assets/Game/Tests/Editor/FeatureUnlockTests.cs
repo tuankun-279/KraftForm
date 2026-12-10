@@ -9,28 +9,41 @@ namespace KraftForm.Tests
         static Level Lv(int num) => new Level { Num = num, Batch = Rules.BatchOf(num, Rules.FirstBatch), Idx = num - Rules.BatchStart(Rules.BatchOf(num, Rules.FirstBatch), Rules.FirstBatch), Pool = new int[0], Targets = new Target[0] };
 
         [Test]
-        public void Levels1To5_CoreLoopOnly_HintAt6_DailyAt7_EachOnce()
+        public void DailyFromTheStart_HintAt6_EachOnce()
         {
             var p = Progress.Fresh(3);
-            Assert.AreEqual(0, p.CheckUnlocks().Count);
+            CollectionAssert.AreEqual(new[] { Features.Daily }, p.CheckUnlocks(), "the daily is open for a new player (2026-12-10)");
+            Assert.IsTrue(p.NeedsPointer(Features.Daily));
             for (int i = 0; i < 4; i++) { p.RecordClear(Lv(i), 1000, 1, 0); Assert.AreEqual(0, p.CheckUnlocks().Count, "after level " + (i + 1)); }
             Assert.IsFalse(p.Has(Features.Hint));
             p.RecordClear(Lv(4), 1000, 1, 0);   // level 5 cleared: level 6 reached
             CollectionAssert.AreEqual(new[] { Features.Hint }, p.CheckUnlocks());
             Assert.IsTrue(p.NeedsPointer(Features.Hint), "a new player gets the hand");
-            Assert.IsFalse(p.Has(Features.Daily));
-            p.RecordClear(Lv(5), 1000, 1, 0);
-            CollectionAssert.AreEqual(new[] { Features.Daily }, p.CheckUnlocks());
             Assert.AreEqual(0, p.CheckUnlocks().Count, "each feature unlocks once");
             p.MarkPointed(Features.Hint);
             Assert.IsFalse(p.NeedsPointer(Features.Hint));
-            Assert.IsTrue(p.NeedsPointer(Features.Daily));
+        }
+
+        [Test]
+        public void DailyAt7_StillWorks_WhenRemoteConfigSetsIt()
+        {
+            Tuning.Current = Tuning.From(6, 7, true, 10, true);
+            try
+            {
+                var p = Progress.Fresh(3);
+                for (int i = 0; i < 5; i++) p.RecordClear(Lv(i), 1000, 1, 0);
+                CollectionAssert.AreEqual(new[] { Features.Hint }, p.CheckUnlocks());
+                p.RecordClear(Lv(5), 1000, 1, 0);
+                CollectionAssert.AreEqual(new[] { Features.Daily }, p.CheckUnlocks());
+            }
+            finally { Tuning.Current = new Tuning(); }
         }
 
         [Test]
         public void Replays_DoNotUnlockAnything()
         {
             var p = Progress.Fresh(3);
+            p.CheckUnlocks();   // the daily, open from the start
             for (int i = 0; i < 10; i++) p.RecordClear(Lv(0), 1000, 1, 0);
             Assert.AreEqual(0, p.CheckUnlocks().Count);
         }
@@ -72,21 +85,19 @@ namespace KraftForm.Tests
         }
 
         [Test]
-        public void OldSave_AtLevel6_GetsTheHintAtOnce_AndTheDailyLaterWithItsHand()
+        public void OldSave_AtLevel6_GetsTheHintAndTheDailyAtOnce_WithoutHands()
         {
             var p = SaveCodec.FromJson(OldSave(5));
-            CollectionAssert.AreEqual(new[] { Features.Hint }, p.CheckUnlocks());
+            CollectionAssert.AreEquivalent(new[] { Features.Hint, Features.Daily }, p.CheckUnlocks());
             Assert.IsFalse(p.NeedsPointer(Features.Hint));
-            p.RecordClear(Lv(5), 1000, 1, 0);
-            CollectionAssert.AreEqual(new[] { Features.Daily }, p.CheckUnlocks());
-            Assert.IsTrue(p.NeedsPointer(Features.Daily));
+            Assert.IsFalse(p.NeedsPointer(Features.Daily));
         }
 
         [Test]
         public void OldSave_Early_KeepsTheStagedUnlocks()
         {
             var p = SaveCodec.FromJson(OldSave(2));
-            Assert.AreEqual(0, p.CheckUnlocks().Count);
+            CollectionAssert.AreEqual(new[] { Features.Daily }, p.CheckUnlocks(), "only the daily, open from the start");
             for (int i = 2; i < 5; i++) p.RecordClear(Lv(i), 1000, 1, 0);
             CollectionAssert.AreEqual(new[] { Features.Hint }, p.CheckUnlocks());
             Assert.IsTrue(p.NeedsPointer(Features.Hint), "reached after the update: the hand shows");
@@ -99,7 +110,7 @@ namespace KraftForm.Tests
             p.CheckUnlocks();
             var r = Progress.ResetKeepingSettings(p, 9);
             Assert.IsFalse(r.Has(Features.Hint));
-            Assert.AreEqual(0, r.CheckUnlocks().Count);
+            CollectionAssert.AreEqual(new[] { Features.Daily }, r.CheckUnlocks(), "the hint locks again; the daily is open from the start");
         }
 
         [Test]

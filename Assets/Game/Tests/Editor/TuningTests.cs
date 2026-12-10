@@ -23,13 +23,13 @@ namespace KraftForm.Tests
         {
             var t = new Tuning();
             Assert.AreEqual(6, t.HintLevel);
-            Assert.AreEqual(7, t.DailyLevel);
+            Assert.AreEqual(1, t.DailyLevel, "open from the start (2026-12-10)");
             Assert.IsTrue(t.HintFirstFree);
             Assert.AreEqual(Rules.HintPenaltyMs, t.HintPenaltyMs);
             Assert.AreEqual(10, t.HintPenaltySeconds);
             Assert.IsTrue(t.TutorialEnabled);
             Assert.AreEqual(6, Features.LevelOf(Features.Hint));
-            Assert.AreEqual(7, Features.LevelOf(Features.Daily));
+            Assert.AreEqual(1, Features.LevelOf(Features.Daily));
             Assert.AreEqual(int.MaxValue, Features.LevelOf("nope"));
         }
 
@@ -98,6 +98,7 @@ namespace KraftForm.Tests
         public void LoweringALevel_UnlocksAtTheNextCheck_Once()
         {
             var p = ReachedLevel(4);
+            Tuning.Current = Tuning.From(6, 7, true, 10, true);
             Assert.AreEqual(0, p.CheckUnlocks().Count);
             Tuning.Current = Tuning.From(3, 4, true, 10, true);
             CollectionAssert.AreEqual(new[] { Features.Hint, Features.Daily }, p.CheckUnlocks(), "both open at once");
