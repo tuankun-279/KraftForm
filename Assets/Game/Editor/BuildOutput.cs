@@ -49,7 +49,7 @@ namespace KraftForm.EditorTools
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
                 return path;
             }
-            string key = FolderPrefKey + extension;
+            string key = FolderPrefKey + extension + (string.IsNullOrEmpty(suffix) ? "" : "-" + suffix);   // dev and release APKs apart
             string folder = EditorPrefs.GetString(key, "");
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) { Directory.CreateDirectory(DefaultFolder); folder = Path.GetFullPath(DefaultFolder); }
             string chosen = EditorUtility.SaveFilePanel("Save the " + extension.ToUpperInvariant() + " as", folder, name, extension);
