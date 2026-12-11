@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -9,13 +9,18 @@ namespace KraftForm.EditorTools
     /// Development APK for device tests (debug signing, test ads, FPS readout, no Play Games sign-in needed):
     /// <c>Tools/KraftForm/Build/Android Dev APK</c>, or headless with
     /// <c>-buildTarget Android -executeMethod KraftForm.EditorTools.AndroidBuild.DevApkBatch</c>.
-    /// Output: Builds/Android/KraftForm-dev.apk (not in git).
-    /// Release AAB: <c>-buildTarget Android -executeMethod KraftForm.EditorTools.AndroidBuild.ReleaseAabBatch</c>.
+    /// Output: a Save dialog picks the file name and folder (suggested KraftForm-&lt;version&gt;-vc&lt;code&gt;-dev.apk in the
+    /// folder used last time, first time Builds/Android; Cancel builds nothing). Headless: <c>-outputPath &lt;file&gt;</c>,
+    /// otherwise the suggested name in Builds/Android. See <see cref="BuildOutput"/>. Builds are not in git.
+    /// Release AAB: <c>Tools/KraftForm/Build/Android Release AAB</c>, headless <c>-executeMethod KraftForm.EditorTools.AndroidBuild.ReleaseAabBatch</c>.
+    /// Release APK for a phone test (same signing and ids, an .apk): <c>Tools/KraftForm/Build/Android Release APK (phone test)</c>,
+    /// headless <c>ReleaseApkBatch</c>.
     /// Signing: the keystore path and alias come from <c>signing.local.json</c> at the project root (gitignored; the
     /// studio keystore shared with Caro and Circuit Cube); the passwords only from the environment variables
     /// <c>KF_KEYSTORE_PASS</c> and <c>KF_KEY_PASS</c>, set by the owner in his own terminal; those fields are cleared
     /// after the build. When the owner has filled the keystore in Project Settings &gt; Player of the open Editor instead,
-    /// the menu build uses that and leaves it as it is. Output: Builds/Android/KraftForm-release.aab.
+    /// the menu build uses that and leaves it as it is. Output: same Save dialog (suggested KraftForm-&lt;version&gt;-vc&lt;code&gt;.aab)
+    /// or <c>-outputPath</c> headless.
     /// Real AdMob ids come from <c>ads.local.json</c> (gitignored; the game's values table): during the release build
     /// only, the AdMob app id is written into GoogleMobileAdsSettings and a Resources/AdsConfig asset with the real
     /// interstitial unit and test ads off is made; both are put back afterwards. Dev builds keep Google's test ids.
@@ -23,12 +28,12 @@ namespace KraftForm.EditorTools
     /// </summary>
     public static class AndroidBuild
     {
-        public const string DevApkPath = "Builds/Android/KraftForm-dev.apk";
-
         [MenuItem("Tools/KraftForm/Build/Android Dev APK")]
         public static bool DevApk()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(DevApkPath));
+            // the name and folder are picked in a Save dialog (batchmode: -outputPath), see BuildOutput
+            string output = BuildOutput.Choose("apk", "dev");
+            if (output == null) return false;
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             var scenes = new[] { PlaySceneBuilder.ScenePath };
@@ -36,7 +41,7 @@ namespace KraftForm.EditorTools
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
-                locationPathName = DevApkPath,
+                locationPathName = output,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.Development,
@@ -47,7 +52,6 @@ namespace KraftForm.EditorTools
             return s.result == BuildResult.Succeeded;
         }
 
-        public const string ReleaseAabPath = "Builds/Android/KraftForm-release.aab";
         const string SigningFile = "signing.local.json";
 
         [System.Serializable]
@@ -91,8 +95,21 @@ namespace KraftForm.EditorTools
         }
 
         [MenuItem("Tools/KraftForm/Build/Android Release AAB")]
-        public static bool ReleaseAab()
+        public static bool ReleaseAab() => Release(true);
+
+        /// <summary>
+        /// A release APK signed with the upload key, real ids, no dev overlay: the same game as the AAB, for installing
+        /// on a phone with adb install -r (owner 2026-12-10: he builds test APKs himself).
+        /// </summary>
+        [MenuItem("Tools/KraftForm/Build/Android Release APK (phone test)")]
+        public static bool ReleaseApk() => Release(false);
+
+        static bool Release(bool bundle)
         {
+            string kind = bundle ? "release AAB" : "release APK";
+            // first the name and folder (Save dialog, or -outputPath headless): Cancel leaves every setting untouched
+            string output = bundle ? BuildOutput.Choose("aab") : BuildOutput.Choose("apk", "release");
+            if (output == null) return false;
             // Signing filled in by the owner in Project Settings > Player of the open Editor: use it as it is and leave
             // it there afterwards (the passwords live only in that Editor session; never read or logged here).
             bool fromEditor = PlayerSettings.Android.useCustomKeystore && File.Exists(PlayerSettings.Android.keystoreName)
@@ -113,8 +130,8 @@ namespace KraftForm.EditorTools
                 PlayerSettings.Android.keyaliasPass = keyPass;
             }
             Debug.Log("[AndroidBuild] signing with alias " + PlayerSettings.Android.keyaliasName + (fromEditor ? " (from Player Settings)" : " (from signing.local.json and the environment)"));
-            Directory.CreateDirectory(Path.GetDirectoryName(ReleaseAabPath));
-            EditorUserBuildSettings.buildAppBundle = true;
+            Debug.Log("[AndroidBuild] output " + Path.GetFullPath(output));
+            EditorUserBuildSettings.buildAppBundle = bundle;
             EditorUserBuildSettings.development = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             System.Action restoreAds = () => { };
@@ -125,13 +142,13 @@ namespace KraftForm.EditorTools
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { PlaySceneBuilder.ScenePath },
-                    locationPathName = ReleaseAabPath,
+                    locationPathName = output,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
                     options = BuildOptions.None,
                 });
                 var s = report.summary;
-                Debug.Log($"[AndroidBuild] release {s.result}: {s.outputPath}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime}");
+                Debug.Log($"[AndroidBuild] {kind} {s.result}: {s.outputPath}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime}");
                 return s.result == BuildResult.Succeeded;
             }
             finally
@@ -150,20 +167,19 @@ namespace KraftForm.EditorTools
             }
         }
 
-        public static void ReleaseAabBatch()
+        public static void ReleaseAabBatch() => Batch(ReleaseAab);
+
+        public static void ReleaseApkBatch() => Batch(ReleaseApk);
+
+        static void Batch(System.Func<bool> build)
         {
             bool ok = false;
-            try { ok = ReleaseAab(); }
+            try { ok = build(); }
             catch (System.Exception e) { Debug.LogException(e); }
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
-        public static void DevApkBatch()
-        {
-            bool ok = false;
-            try { ok = DevApk(); }
-            catch (System.Exception e) { Debug.LogException(e); }
-            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
-        }
+        public static void DevApkBatch() => Batch(DevApk);
+
     }
 }
