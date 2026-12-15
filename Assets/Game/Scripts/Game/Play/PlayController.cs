@@ -75,6 +75,7 @@ namespace KraftForm.Game
         readonly char[] _timer = new char[8];
         static readonly string[] ZoomTexts = BuildZoomTexts();
         Action<BoardInput.Outcome> _onOutcome;
+        SnapTick _snapTick;
         double _hintT0, _finishedAt = double.NaN;
         int _lastTenth = int.MinValue;
         Rect _stage;
@@ -146,6 +147,7 @@ namespace KraftForm.Game
             KraftTrack.Current = lv;
             Input.Reset();
             Pointers.Reset();
+            View.Motion.Reset();
             Array.Clear(_doneAt, 0, 3);
             _finishedAt = double.NaN;
             _finishSent = false;
@@ -194,6 +196,8 @@ namespace KraftForm.Game
                 if (Input.Drag != null) Input.CancelDrag();
             }
             else Pointers.Update(now, _onOutcome);
+            bool lands = Input.PreviewSnap(out int snapR, out int snapC);
+            if (_snapTick.Step(Input.Drag != null, lands, snapR, snapC, now)) Haptics.Play(Haptics.Kind.Tick);
             Session.Tick(Time.unscaledDeltaTime * 1000.0);
             if (Session.Finished && double.IsNaN(_finishedAt)) _finishedAt = now;
             if (!_finishSent && !double.IsNaN(_finishedAt) && now - _finishedAt >= FinishDelayMs)

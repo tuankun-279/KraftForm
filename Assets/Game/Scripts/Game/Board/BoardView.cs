@@ -14,12 +14,15 @@ namespace KraftForm.Game
         const int N = Rules.N;
 
         readonly BoardBatch _batch;
+        readonly PieceMotion _motion = new PieceMotion();
         BoardPalette _pal;
 
         // stage frame: screen px of the stage's top-left and px per layout unit
         float _left, _top, _k;
 
         public BoardBatch Batch => _batch;
+        /// <summary>Pieces on their way (picked up, dropped, sent back).</summary>
+        public PieceMotion Motion => _motion;
 
         public BoardView(Material material, Camera camera)
         {
@@ -78,6 +81,20 @@ namespace KraftForm.Game
             for (int i = 0; i < sh.Count; i++) Cell(x + sh.Xs[i] * s, y + sh.Ys[i] * s, s, fill, alpha, colorIdx % 2 == 1);
         }
 
+        /// <summary>A held or moving piece, with a stronger shadow the higher it is lifted (all shadows first, so no cell darkens its neighbour).</summary>
+        void FloatingPiece(int si, int pid)
+        {
+            var m = _motion.At(pid);
+            float lift = (float)m.Lift;
+            if (lift > 0)
+            {
+                var sh = Shapes.All[si];
+                for (int i = 0; i < sh.Count; i++)
+                    Shadow(m.X + sh.Xs[i] * m.S, m.Y + sh.Ys[i] * m.S, m.S, m.S, m.S * DragFeel.ShadowBlur, m.S * DragFeel.ShadowOffset, DragFeel.ShadowStrength * lift);
+            }
+            Piece(si, pid, m.X, m.Y, m.S, 1 - (1 - DragFeel.HeldAlpha) * lift);
+        }
+
         /// <summary>Hint and tutorial marks: a rounded outline around each cell of a shape.</summary>
         void ShapeOutline(int si, double x, double y, double s, Color c)
         {
@@ -93,7 +110,7 @@ namespace KraftForm.Game
         public struct Guide
         {
             public bool On;
-            /// <summary>0: hand glides <see cref="Target"/>; 1: outline pulses on it; 2: <see cref="Returned"/> fly back, then the hand glides <see cref="Target"/>.</summary>
+            /// <summary>0: hand glides <see cref="Target"/>; 1: outline pulses on it; 2: <see cref="Returned"/> fly back (drawn by <see cref="PieceMotion"/>), then the hand glides <see cref="Target"/>.</summary>
             public int Step;
             public Placement Target;
             /// <summary>Real time (ms) the step began.</summary>
@@ -115,11 +132,11 @@ namespace KraftForm.Game
         /// <summary>Draw one frame. <paramref name="nowMs"/> is real time; <paramref name="doneAtMs"/> when each silhouette was finished; <paramref name="hintT0"/> when the hint was shown.</summary>
         public void Draw(LevelSession session, BoardLayout L, BoardInput input, double nowMs, double[] doneAtMs, double hintT0, Guide guide = default)
         {
-            bool flying = guide.Flying(nowMs);
             _batch.Begin();
             if (_pal == null || session.Level == null || !L.Ready) { _batch.End(); return; }
             double s = L.Cell;
             var drag = input.Drag;
+            _motion.Update(session, L, drag, nowMs, guide);
 
             // paper panel behind the tray, with a folded corner
             double ty0 = L.Ty - 6, th = L.H - ty0;
@@ -166,7 +183,7 @@ namespace KraftForm.Game
             for (int i = 0; i < pieces.Length; i++)
             {
                 var p = pieces[i];
-                if (!p.OnBoard || (drag != null && drag.Value.Pid == i && drag.Value.Lifted)) continue;
+                if (!p.OnBoard || !_motion.AtRest(i)) continue;
                 Piece(p.Si, i, L.Bx + p.OnC * s, L.Oy + p.OnR * s, s);
             }
             _batch.Clip = BoardBatch.NoClip;
@@ -175,8 +192,7 @@ namespace KraftForm.Game
             for (int i = 0; i < pieces.Length && i < L.SlotCount; i++)
             {
                 var p = pieces[i];
-                if (p.OnBoard || (drag != null && drag.Value.Pid == i)) continue;
-                if (flying && guide.IsReturned(i)) continue;   // still on its way back (drawn by the guide)
+                if (p.OnBoard || !_motion.AtRest(i)) continue;
                 L.SlotOrigin(i, Shapes.All[p.Si], out double ox, out double oy);
                 Piece(p.Si, i, ox, oy, L.Tc);
             }
@@ -213,11 +229,11 @@ namespace KraftForm.Game
                 _batch.Clip = BoardBatch.NoClip;
             }
 
-            if (drag != null && drag.Value.Moved)
-            {
-                var d = drag.Value;
-                Piece(pieces[d.Pid].Si, d.Pid, d.X - d.Ox, d.Y - d.Oy, s, 0.92f);
-            }
+            // pieces on their way, then the held one on top of everything
+            int held = _motion.HeldPid;
+            for (int i = 0; i < pieces.Length; i++)
+                if (i != held && !_motion.AtRest(i)) FloatingPiece(pieces[i].Si, i);
+            if (held >= 0) FloatingPiece(pieces[held].Si, held);
             _batch.End();
         }
 
@@ -245,21 +261,7 @@ namespace KraftForm.Game
                 return;
             }
             double since = nowMs - g.StepAtMs;
-            if (since < g.FlyMs && g.Returned != null)
-            {
-                // the pieces of the finished shape fly from their cells back to their tray slots, shrinking to tray size
-                double m = since / g.FlyMs, e = m * m * (3 - 2 * m);
-                for (int i = 0; i < g.Returned.Length; i++)
-                {
-                    var r = g.Returned[i];
-                    if (r.Pid >= L.SlotCount || session.Pieces[r.Pid].OnBoard) continue;
-                    int si = session.Pieces[r.Pid].Si;
-                    L.SlotOrigin(r.Pid, Shapes.All[si], out double tx, out double ty);
-                    double fx = L.Bx + r.C * s, fy = L.Oy + r.R * s;
-                    Piece(si, r.Pid, fx + (tx - fx) * e, fy + (ty - fy) * e, s + (L.Tc - s) * e);
-                }
-                return;
-            }
+            if (since < g.FlyMs && g.Returned != null) return;   // the pieces of the finished shape fly back first
             // then the hand drags one of them to the second shape (its cycle starts when the flight ends)
             Tutorial(session, L, g.Target, since - g.FlyMs, table);
         }

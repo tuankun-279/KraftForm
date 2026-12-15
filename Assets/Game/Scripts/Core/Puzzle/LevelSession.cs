@@ -91,6 +91,18 @@ namespace KraftForm.Core
             return true;
         }
 
+        /// <summary>Piece <paramref name="pid"/> placed at (r0, c0), where it fits, would send another piece back to the tray.</summary>
+        public bool Kicks(int pid, int r0, int c0)
+        {
+            var sh = Shapes.All[Pieces[pid].Si];
+            for (int i = 0; i < sh.Count; i++)
+            {
+                int v = Board[(r0 + sh.Ys[i]) * N + (c0 + sh.Xs[i])].Pid;
+                if (v >= 0 && v != pid) return true;
+            }
+            return false;
+        }
+
         /// <summary>Take a piece off the board back to the tray.</summary>
         public void Lift(int pid)
         {
