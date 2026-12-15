@@ -59,12 +59,14 @@ namespace KraftForm.Game
             Save.Load();
             ApplySettings();
             Wire();
+            AppUpdates.InLevel = () => Play != null && Play.Active;   // a downloaded update never restarts the app mid-level
             KraftServices.Start(P);
             KraftServices.TuningChanged += OnTuningChanged;
         }
 
         void OnDestroy()
         {
+            AppUpdates.InLevel = null;
             KraftServices.TuningChanged -= OnTuningChanged;
             AppLifecycle.WentToBackground -= OnAppBackground;
             AppLifecycle.CameBack -= OnAppForeground;

@@ -13,7 +13,7 @@ namespace KraftForm.Game
     /// <item>installed version code below the <c>forceBelow</c> value the game passes to <see cref="Check"/> (usually
     /// read from its remote content): the full-screen Play update (Immediate); cancelled, it comes back the next time the game returns to the front;</item>
     /// <item>otherwise at most once a day the Play prompt to download in the background (Flexible); once downloaded
-    /// the game offers a restart, and installs on its own the next time it goes to the background.</item>
+    /// it installs on its own the next time the game goes to the background outside a level (<see cref="InLevel"/>).</item>
     /// </list>
     /// Works only for a build installed from Google Play (testing tracks too); in the editor and in sideloaded builds
     /// it does nothing. Every failure is quiet: the game carries on.
@@ -26,6 +26,9 @@ namespace KraftForm.Game
         public static bool ReadyToInstall { get; private set; }
         /// <summary>Raised once when a flexible update has finished downloading.</summary>
         public static event Action Downloaded;
+
+        /// <summary>Set by the game: true while a level is on screen, so an install never restarts the app over a running timer.</summary>
+        public static Func<bool> InLevel;
 
         const string LastPromptKey = "st.updatePromptDay";
         static int _forceBelow;
@@ -43,6 +46,12 @@ namespace KraftForm.Game
             return Mode.None;
         }
 
+        /// <summary>
+        /// Whether going to the background may install the downloaded update. An ad covering the game also counts as
+        /// the background, so it must not install then. Pure, for the tests.
+        /// </summary>
+        public static bool CanInstall(bool ready, bool inLevel, bool adShowing) => ready && !inLevel && !adShowing;
+
         static int Today => (int)(DateTime.UtcNow - new DateTime(2026, 1, 1)).TotalDays;
 
         static bool PromptedToday
@@ -56,6 +65,7 @@ namespace KraftForm.Game
             _forceBelow = forceBelow;
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (_checking || ReadyToInstall) return;
+            if (_request != null && _requestMode == Mode.Flexible) return;   // already asking or downloading
             _checking = true;
             try { Poll(Manager.GetAppUpdateInfo(), OnInfo); }
             catch (Exception e) { Fail("check", e.Message); }
@@ -68,10 +78,13 @@ namespace KraftForm.Game
             if (_forcedPending) Check(_forceBelow);
         }
 
-        /// <summary>The game went to the background: a downloaded flexible update installs now, without a prompt.</summary>
+        /// <summary>
+        /// The game went to the background: a downloaded flexible update installs now, without a prompt. Mid-level or
+        /// behind an ad it waits for the next time.
+        /// </summary>
         public static void OnPause()
         {
-            if (ReadyToInstall) Complete();
+            if (CanInstall(ReadyToInstall, InLevel != null && InLevel(), RewardedAds.Showing || InterstitialAds.Showing)) Complete();
         }
 
         /// <summary>Install the downloaded update; Android restarts the game.</summary>
@@ -137,12 +150,14 @@ namespace KraftForm.Game
             var info = op.GetResult();
             int installed = InstalledVersionCode;
             bool resuming = info.UpdateAvailability == UpdateAvailability.DeveloperTriggeredUpdateInProgress;
-            bool available = info.UpdateAvailability == UpdateAvailability.UpdateAvailable || resuming;
+            bool downloaded = info.AppUpdateStatus == AppUpdateStatus.Downloaded;   // by an earlier session that never installed it
+            bool available = info.UpdateAvailability == UpdateAvailability.UpdateAvailable || resuming || downloaded;
             if (!available) { _forcedPending = false; return; }
             var immediate = AppUpdateOptions.ImmediateAppUpdateOptions();
             var flexible = AppUpdateOptions.FlexibleAppUpdateOptions();
             var mode = Decide(installed, Math.Max(info.AvailableVersionCode, installed + 1), _forceBelow,
                 info.IsUpdateTypeAllowed(immediate), info.IsUpdateTypeAllowed(flexible), PromptedToday && !resuming);
+            if (downloaded && mode != Mode.Immediate) { ReadyToInstall = true; return; }   // no second prompt, installs in the background
             if (resuming && mode == Mode.None && info.IsUpdateTypeAllowed(immediate)) mode = Mode.Immediate;   // finish what was started
             if (mode == Mode.None) return;
             _forcedPending = mode == Mode.Immediate;

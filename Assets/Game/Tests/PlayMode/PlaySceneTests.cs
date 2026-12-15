@@ -169,6 +169,22 @@ namespace KraftForm.Tests
         }
 
         [UnityTest]
+        public IEnumerator UpdateInstallGate_IsClosedInALevel_AndOpenOnHome()
+        {
+            yield return Load();
+            Assert.IsFalse(AppUpdates.InLevel(), "Home");
+            yield return Begin(5, 2);
+            Assert.IsTrue(AppUpdates.InLevel(), "playing");
+            AppLifecycle.SimulateForTests(true);
+            yield return null;
+            Assert.IsTrue(AppUpdates.InLevel(), "paused in the background");
+            AppLifecycle.SimulateForTests(false);
+            yield return null;
+            _app.Show(_app.Home);
+            Assert.IsFalse(AppUpdates.InLevel(), "back on Home");
+        }
+
+        [UnityTest]
         public IEnumerator GiveUp_AsksFirst_ThenReplaysTheSameLevel()
         {
             yield return Load();
