@@ -31,6 +31,21 @@ namespace KraftForm.Core
             }
         }
 
+        /// <summary>The opposite of <see cref="Parse"/>.</summary>
+        public static char ToChar(int mask)
+        {
+            switch (mask)
+            {
+                case Full: return '#';
+                case TopLeft: return 'a';
+                case TopRight: return 'b';
+                case BottomLeft: return 'c';
+                case BottomRight: return 'd';
+                case None: return '.';
+                default: throw new FormatException("Not an allowed cell mask: " + mask);
+            }
+        }
+
         /// <summary>Quarter triangles in the mask: 4 for a full cell, 2 for a half.</summary>
         public static int Count(int mask) => (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1);
 
