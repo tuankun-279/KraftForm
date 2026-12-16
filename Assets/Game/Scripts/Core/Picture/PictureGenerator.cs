@@ -4,65 +4,43 @@ using System.Collections.Generic;
 namespace KraftForm.Core
 {
     /// <summary>
-    /// Makes picture number n by itself: a coarse mask or a random shape, stair corners turned into diagonals, a split into
-    /// coloured parts, and each part cut into pieces. A cut is kept only when <see cref="PictureSolver"/> finds exactly one
+    /// Makes picture number n by itself: takes its outline from <see cref="PictureShapes"/>, splits it into coloured parts
+    /// and cuts each part into pieces. A cut is kept only when <see cref="PictureSolver"/> finds exactly one
     /// solution. The same number and version always give the same picture. It allocates, so build a picture while loading.
     /// </summary>
     public static class PictureGenerator
     {
-        /// <summary>Raise it when any change here or in <see cref="PictureMasks"/> alters a picture.</summary>
-        public const int Version = 1;
+        /// <summary>Raise it when any change here, in <see cref="PictureShapes"/> or in <see cref="PictureMasks"/> alters a picture.</summary>
+        public const int Version = 2;
 
         public const int MinParts = 2, MaxParts = 5;
         /// <summary>Piece limits in quarter triangles (2.5 to 5 cells) and in cells per side.</summary>
         public const int MinPieceArea = 10, MaxPieceArea = 20, MaxPieceSide = 4;
 
         const int N = PictureMasks.Size, Cells = N * N, Q = CellMask.Quarters;
-        const int PictureTries = 400, PlainAfter = 200, CutTries = 60, SmoothTries = 20;
-        /// <summary>Known pictures and random shapes alternate; no known picture comes twice within one cycle.</summary>
-        const int Cycle = 10;
+        const int PictureTries = 400, PlainAfter = 200, CutTries = 60;
 
         static readonly int[] Dr = { -1, 0, 1, 0 }, Dc = { 0, 1, 0, -1 };   // N, E, S, W: the order of the quarters
 
-        /// <summary>Picture <paramref name="number"/> (1-based). Number 1 teaches: one part, 3-4 pieces, one shared cell.</summary>
+        /// <summary>Picture <paramref name="number"/> (1-based). Number 1 teaches: one part, 3 pieces, one shared cell.</summary>
         public static PicturePuzzle Build(int number)
         {
             if (number < 1) throw new ArgumentOutOfRangeException(nameof(number));
             var rng = new Mulberry32(unchecked((int)Hash.Hash2(number, 0x70696300L + Version)));
-            int mask = MaskOf(number);
+            var shape = PictureShapes.Get(number);
             for (int t = 0; t < PictureTries; t++)
             {
-                var p = Try(number, mask, rng, t < PlainAfter ? 0.25 : 0.08);
+                var p = Try(number, shape, rng, t < PlainAfter ? 0.25 : 0.08);
                 if (p != null) return p;
             }
             return Fallback(number);
         }
 
-        /// <summary>The index in <see cref="PictureMasks.All"/> for a picture number, or -1 for a random shape.</summary>
-        public static int MaskOf(int number)
-        {
-            int at = (number - 1) % Cycle;
-            if (at % 2 == 0) return -1;
-            var order = new List<int>();
-            for (int i = 0; i < PictureMasks.All.Length; i++) order.Add(i);
-            Hash.ShuffleInPlace(order, new Mulberry32(unchecked((int)Hash.Hash2((number - 1) / Cycle, 0x6d61736bL + Version))));
-            return order[at / 2 % order.Count];
-        }
-
-        static PicturePuzzle Try(int number, int maskIndex, Mulberry32 rng, double splitChance)
+        static PicturePuzzle Try(int number, PictureShapes.Shape shape, Mulberry32 rng, double splitChance)
         {
             bool teach = number == 1;
-            var cells = new bool[Cells];
-            var eyes = new List<int>();
-            if (maskIndex >= 0) ReadMask(PictureMasks.All[maskIndex], cells, eyes);
-            else Blob(cells, teach ? 12 : number < Cycle ? 24 + rng.NextInt(8) : 30 + rng.NextInt(16), rng);
-
-            var masks = Smooth(cells, eyes, rng);
-            if (masks == null) return null;
-            int area = 0;
-            foreach (byte m in masks) area += CellMask.Count(m);
-
-            int count = teach ? 1 : Math.Max(MinParts, Math.Min(MaxParts, (int)Math.Round(area / (double)(Q * 13), MidpointRounding.AwayFromZero)));
+            var masks = shape.Cells;
+            int count = teach ? 1 : Math.Max(MinParts, Math.Min(MaxParts, (int)Math.Round(shape.Area / (double)(Q * 13), MidpointRounding.AwayFromZero)));
             var owner = Split(masks, count, rng);
             if (owner == null) return null;
 
@@ -75,131 +53,14 @@ namespace KraftForm.Core
             }
             return new PicturePuzzle
             {
-                Number = number, GeneratorVersion = Version, MaskIndex = maskIndex, Rows = N, Cols = N, Parts = parts,
-                PartColours = Colour(masks, owner, order, maskIndex, rng), EyeCells = eyes.ToArray(),
+                Number = number, GeneratorVersion = Version, MaskIndex = shape.Mask, Rows = N, Cols = N, Parts = parts,
+                PartColours = Colour(masks, owner, order, shape.Mask, rng), EyeCells = shape.Eyes,
             };
         }
 
-        // ---------- shape ----------
-
         static bool Inside(int r, int c) => r >= 0 && c >= 0 && r < N && c < N;
 
-        static bool Has(bool[] cells, int r, int c) => Inside(r, c) && cells[r * N + c];
-
-        static void ReadMask(PictureMasks.Mask mask, bool[] cells, List<int> eyes)
-        {
-            for (int k = 0; k < Cells; k++)
-            {
-                char ch = mask.Rows[k / N][k % N];
-                cells[k] = ch != '.';
-                if (ch == 'e') eyes.Add(k);
-            }
-        }
-
-        /// <summary>A random connected shape of about <paramref name="want"/> cells, often mirrored, without deep dents.</summary>
-        static void Blob(bool[] cells, int want, Mulberry32 rng)
-        {
-            bool mirror = rng.Next() < 0.6;
-            var list = new List<int>();
-            void Add(int r, int c)
-            {
-                if (!cells[r * N + c]) { cells[r * N + c] = true; list.Add(r * N + c); }
-                int m = r * N + N - 1 - c;
-                if (mirror && !cells[m]) { cells[m] = true; list.Add(m); }
-            }
-            Add(N / 2 - rng.NextInt(2), mirror ? N / 2 : N / 2 - rng.NextInt(2));
-            for (int guard = 0; list.Count < want && guard < 5000; guard++)
-            {
-                int k = list[rng.NextInt(list.Count)], d = rng.NextInt(4);
-                int r = k / N + Dr[d], c = k % N + Dc[d];
-                if (Inside(r, c)) Add(r, c);
-            }
-            for (int k = 0; k < Cells; k++)
-            {
-                if (cells[k]) continue;
-                int near = 0;
-                for (int d = 0; d < 4; d++) if (Has(cells, k / N + Dr[d], k % N + Dc[d])) near++;
-                if (near >= 3) cells[k] = true;
-            }
-            Centre(cells);
-        }
-
-        static void Centre(bool[] cells)
-        {
-            int r0 = N, r1 = 0, c0 = N, c1 = 0;
-            for (int k = 0; k < Cells; k++)
-            {
-                if (!cells[k]) continue;
-                r0 = Math.Min(r0, k / N); r1 = Math.Max(r1, k / N);
-                c0 = Math.Min(c0, k % N); c1 = Math.Max(c1, k % N);
-            }
-            int dr = (N - 1 - r1 - r0) / 2, dc = (N - 1 - c1 - c0) / 2;
-            var from = (bool[])cells.Clone();
-            for (int k = 0; k < Cells; k++) cells[k] = Has(from, k / N - dr, k % N - dc);
-        }
-
-        /// <summary>Stair corners become diagonals: some outer corners are cut, some inner ones filled with a half cell. Null when the shape falls apart.</summary>
-        static byte[] Smooth(bool[] cells, List<int> eyes, Mulberry32 rng)
-        {
-            for (int t = 0; t < SmoothTries; t++)
-            {
-                var masks = new byte[Cells];
-                for (int k = 0; k < Cells; k++)
-                {
-                    if (!cells[k]) continue;
-                    masks[k] = CellMask.Full;
-                    int near = Near(cells, k);
-                    if (!eyes.Contains(k) && IsHalf(near) && rng.Next() < 0.75) masks[k] = (byte)near;
-                }
-                for (int k = 0; k < Cells; k++)
-                {
-                    if (cells[k]) continue;
-                    int near = Near(cells, k);
-                    if (!IsHalf(near) || rng.Next() >= 0.5) continue;
-                    bool touches = true;   // both neighbours must still reach the shared edge
-                    for (int d = 0; d < 4; d++)
-                        if ((near >> d & 1) != 0 && (masks[(k / N + Dr[d]) * N + k % N + Dc[d]] >> ((d + 2) & 3) & 1) == 0) touches = false;
-                    if (touches) masks[k] = (byte)near;
-                }
-                if (Connected(masks)) return masks;
-            }
-            return null;
-        }
-
-        /// <summary>The sides with a neighbour, as mask bits.</summary>
-        static int Near(bool[] cells, int k)
-        {
-            int m = 0;
-            for (int d = 0; d < 4; d++) if (Has(cells, k / N + Dr[d], k % N + Dc[d])) m |= 1 << d;
-            return m;
-        }
-
-        static bool IsHalf(int mask) => mask != CellMask.Full && CellMask.IsValid(mask);
-
-        /// <summary>Two neighbouring cells touch when both cover the quarter at their shared edge.</summary>
-        static bool Touch(int maskA, int maskB, int dir) => (maskA >> dir & 1) != 0 && (maskB >> ((dir + 2) & 3) & 1) != 0;
-
-        static bool Connected(byte[] masks)
-        {
-            int total = 0, first = -1;
-            for (int k = 0; k < Cells; k++) if (masks[k] != 0) { total++; if (first < 0) first = k; }
-            if (total == 0) return false;
-            var seen = new bool[Cells];
-            var todo = new Stack<int>();
-            seen[first] = true; todo.Push(first);
-            int found = 0;
-            while (todo.Count > 0)
-            {
-                int k = todo.Pop(); found++;
-                for (int d = 0; d < 4; d++)
-                {
-                    int r = k / N + Dr[d], c = k % N + Dc[d], o = r * N + c;
-                    if (!Inside(r, c) || seen[o] || !Touch(masks[k], masks[o], d)) continue;
-                    seen[o] = true; todo.Push(o);
-                }
-            }
-            return found == total;
-        }
+        static bool Touch(int maskA, int maskB, int dir) => CellMask.Touch(maskA, maskB, dir);
 
         // ---------- parts ----------
 
@@ -319,7 +180,7 @@ namespace KraftForm.Core
             for (int t = 0; t < CutTries; t++)
             {
                 var pieces = Pieces(masks, owner, part, splitChance, rng);
-                if (pieces == null || (teach && (pieces.Length < 3 || pieces.Length > 4 || SharedCells(pieces) != 1))) continue;
+                if (pieces == null || (teach && (pieces.Length != 3 || SharedCells(pieces) != 1))) continue;
                 var level = new PictureLevel(id, rows, pieces);
                 if (PictureSolver.Count(level) == 1) return level;
             }

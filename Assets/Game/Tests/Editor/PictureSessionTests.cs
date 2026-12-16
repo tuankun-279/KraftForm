@@ -202,12 +202,12 @@ namespace KraftForm.Tests
         }
 
         [Test]
-        public void Clock_StartsOnTouch_StopsWhilePausedAndWhenDone()
+        public void PlayTime_CountsFromTouch_ButNotWhilePausedOrDone()
         {
             var s = Begin(Shared());
             s.Tick(1000);
-            Assert.AreEqual(0, s.ElapsedMs);
-            s.StartClock();
+            Assert.AreEqual(0, s.PlayMs);
+            s.Touch();
             s.Tick(1000);
             s.Pause();
             s.Tick(1000);
@@ -215,7 +215,7 @@ namespace KraftForm.Tests
             s.Resume();
             Solve(s, 0); Solve(s, 1);
             s.Tick(1000);
-            Assert.AreEqual(1000, s.FinalMs);
+            Assert.AreEqual(1000, s.PlayMs);
             s.Lift(0);
             Assert.IsTrue(s.Pieces[0].OnBoard, "nothing moves after the end");
         }
@@ -227,20 +227,12 @@ namespace KraftForm.Tests
             Solve(s, 0);
             Assert.AreEqual(PictureSession.HintResult.Shown, s.UseHint());
             Assert.AreEqual(1, s.HintPid);
-            Assert.AreEqual(Tuning.Current.HintPenaltyMs, s.ElapsedMs);
+            Assert.AreEqual(0, s.PlayMs, "a hint costs no time");
             Assert.AreEqual(PictureSession.HintResult.Wait, s.UseHint());
             Assert.AreEqual(1, s.Hints);
             Solve(s, 1);
             Assert.AreEqual(-1, s.HintPid);
             Assert.AreEqual(PictureSession.HintResult.Unavailable, s.UseHint());
-        }
-
-        [Test]
-        public void FreeHint_HasNoPenalty()
-        {
-            var s = Begin(Shared());
-            Assert.AreEqual(PictureSession.HintResult.Shown, s.UseHint(free: true));
-            Assert.AreEqual(0, s.ElapsedMs);
         }
 
         [Test]

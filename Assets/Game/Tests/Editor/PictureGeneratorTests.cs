@@ -48,14 +48,66 @@ namespace KraftForm.Tests
         }
 
         [Test]
-        public void PicturesAreDifferent()
+        public void NoRandomShapeLooksLikeAnEarlierOrAKnownPicture()
         {
-            var seen = new HashSet<string>();
-            foreach (var p in _made)
+            double most = 0;
+            for (int i = 1; i <= Bulk; i++)
             {
-                var key = new StringBuilder();
-                foreach (var part in p.Parts) key.Append(string.Join(",", part.Outline)).Append(';');
-                Assert.IsTrue(seen.Add(key.ToString()), "picture " + p.Number + " repeats an earlier one");
+                var a = PictureShapes.Get(i);
+                for (int j = 1; j < i; j++)
+                {
+                    var b = PictureShapes.Get(j);
+                    if (a.Mask >= 0 && b.Mask >= 0) continue;
+                    double alike = PictureShapes.Alike(a, b);
+                    most = Math.Max(most, alike);
+                    Assert.Less(alike, PictureShapes.MaxAlike, "pictures " + j + " and " + i);
+                }
+            }
+            UnityEngine.Debug.Log("Most alike pair with a random shape: " + most.ToString("0.00"));
+        }
+
+        [Test]
+        public void KnownPicturesDifferAndAreUsedOnce()
+        {
+            var first = new Dictionary<int, int>();
+            foreach (var p in _made)
+                if (p.MaskIndex >= 0) { Assert.IsFalse(first.ContainsKey(p.MaskIndex), "picture " + p.Number); first[p.MaskIndex] = p.Number; }
+            Assert.AreEqual(PictureMasks.All.Length, first.Count);
+            Assert.That(first.Count, Is.GreaterThanOrEqualTo(40));
+            foreach (var a in first)
+                foreach (var b in first)
+                    if (a.Key < b.Key)
+                        Assert.Less(PictureShapes.Alike(PictureShapes.Get(a.Value), PictureShapes.Get(b.Value)), 0.85, PictureMasks.All[a.Key].Id + " and " + PictureMasks.All[b.Key].Id);
+        }
+
+        [Test]
+        public void Alike_SeesThroughMovesAndMirrors()
+        {
+            PictureShapes.Shape Make(Func<int, int, int> mask)
+            {
+                var cells = new byte[100];
+                for (int k = 0; k < 100; k++) cells[k] = (byte)mask(k / 10, k % 10);
+                return PictureShapes.Of(cells);
+            }
+            int L(int r, int c) => c == 3 && r >= 2 && r < 7 ? CellMask.Full : r == 6 && c == 4 ? CellMask.TopLeft : 0;
+            var a = Make(L);
+            Assert.AreEqual(1, PictureShapes.Alike(a, a));
+            Assert.AreEqual(1, PictureShapes.Alike(a, Make((r, c) => L(r - 1, c + 1))), 1e-9, "moved");
+            int Flip(int m) => m == CellMask.TopLeft ? CellMask.TopRight : m;
+            Assert.AreEqual(1, PictureShapes.Alike(a, Make((r, c) => Flip(L(r, 9 - c - 1)))), 1e-9, "mirrored");
+            Assert.Less(PictureShapes.Alike(a, Make((r, c) => r == 5 ? CellMask.Full : 0)), 0.2);
+        }
+
+        [Test]
+        public void PicturesGetBiggerSlowly()
+        {
+            double before = 0;
+            for (int s = 0; s < 8; s++)
+            {
+                double pieces = 0;
+                for (int i = 0; i < 10; i++) foreach (var part in _made[s * 10 + i].Parts) pieces += part.Pieces.Length / 10.0;
+                Assert.Greater(pieces, before - 0.5, "set " + (s + 1));
+                before = Math.Max(before, pieces);
             }
         }
 
@@ -143,27 +195,12 @@ namespace KraftForm.Tests
         {
             var p = _made[0];
             Assert.AreEqual(1, p.Parts.Length);
-            Assert.That(p.Parts[0].Pieces.Length, Is.InRange(3, 4));
+            Assert.AreEqual(3, p.Parts[0].Pieces.Length);
             var seen = new HashSet<int>();
             int shared = 0;
             foreach (var pc in p.Parts[0].Pieces)
                 for (int i = 0; i < pc.Count; i++) if (!seen.Add((pc.SolR + pc.Ys[i]) * p.Cols + pc.SolC + pc.Xs[i])) shared++;
             Assert.AreEqual(1, shared);
-        }
-
-        [Test]
-        public void EveryTenPicturesMixKnownAndRandomShapesWithoutARepeat()
-        {
-            for (int s = 0; s < Bulk / 10; s++)
-            {
-                var masks = new HashSet<int>();
-                for (int i = 0; i < 10; i++)
-                {
-                    int m = _made[s * 10 + i].MaskIndex;
-                    if (m >= 0) Assert.IsTrue(masks.Add(m), "set " + s);
-                }
-                Assert.AreEqual(5, masks.Count);
-            }
         }
 
         [Test]

@@ -32,6 +32,8 @@ namespace KraftForm.EditorTools
             int pieces = 0;
             sb.Append("<figure><svg viewBox=\"0 0 ").Append(p.Cols * 10).Append(' ').Append(p.Rows * 10).Append("\" role=\"img\" aria-label=\"Picture ").Append(p.Number).Append("\">");
             for (int i = 0; i < p.Parts.Length; i++)
+            {
+                sb.Append("<g>");
                 for (int j = 0; j < p.Parts[i].Pieces.Length; j++)
                 {
                     var pc = p.Parts[i].Pieces[j];
@@ -40,6 +42,8 @@ namespace KraftForm.EditorTools
                     for (int k = 0; k < pc.Count; k++) d.Append(Cell((pc.SolC + pc.Xs[k]) * 10, (pc.SolR + pc.Ys[k]) * 10, pc.Masks[k]));
                     sb.Append("<path d=\"").Append(d).Append("\" fill=\"").Append(Hex[p.PartColours[i]]).Append("\"/><path d=\"").Append(d).Append("\" fill=\"").Append(Tint[j % Tint.Length]).Append("\"/>");
                 }
+                sb.Append("</g>");
+            }
             foreach (int k in p.EyeCells)
                 sb.Append("<circle cx=\"").Append(k % p.Cols * 10 + 5).Append("\" cy=\"").Append(k / p.Cols * 10 + 5).Append("\" r=\"2.4\" fill=\"#2e2318\"/>");
             sb.Append("</svg><figcaption>").Append(p.Number).Append(": ").Append(p.Parts.Length).Append(p.Parts.Length == 1 ? " part, " : " parts, ").Append(pieces).Append(" pieces</figcaption></figure>");

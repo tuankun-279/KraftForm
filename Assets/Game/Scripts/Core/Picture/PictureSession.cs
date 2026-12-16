@@ -3,8 +3,8 @@ using System;
 namespace KraftForm.Core
 {
     /// <summary>
-    /// One play of a picture, without visuals: placing, lifting and swapping pieces with diagonal halves, the clock, hints
-    /// and the end. It is separate from <see cref="LevelSession"/> on purpose, so the 3-shape levels cannot change. The
+    /// One play of a picture, without visuals: placing, lifting and swapping pieces with diagonal halves, hints and
+    /// the end. Nothing is timed for the player: no clock, no record and no time cost (owner, 2026-12-16). It is separate from <see cref="LevelSession"/> on purpose, so the 3-shape levels cannot change. The
     /// rules follow it except that placed pieces stay on the board and the picture is done once its outline is covered.
     /// </summary>
     public sealed class PictureSession
@@ -21,7 +21,8 @@ namespace KraftForm.Core
 
         public PictureLevel Level { get; private set; }
         public Piece[] Pieces { get; private set; }
-        public double ElapsedMs { get; private set; }
+        /// <summary>Play time for analytics only. Never show it and never judge by it.</summary>
+        public double PlayMs { get; private set; }
         public bool Started { get; private set; }
         public bool Paused { get; private set; }
         public bool Finished { get; private set; }
@@ -42,7 +43,7 @@ namespace KraftForm.Core
             Pieces = new Piece[level.Pieces.Length];
             for (int i = 0; i < Pieces.Length; i++) Pieces[i] = new Piece { OnR = -1, OnC = -1 };
             _covered = 0;
-            ElapsedMs = 0; Moves = 0; Hints = 0; HintPid = -1;
+            PlayMs = 0; Moves = 0; Hints = 0; HintPid = -1;
             Started = Paused = Finished = false;
             _kicked.Clear();
         }
@@ -132,18 +133,15 @@ namespace KraftForm.Core
 
         int Cell(PicturePiece p, int k, int r0, int c0) => (r0 + p.Ys[k]) * Level.Cols + c0 + p.Xs[k];
 
-        // ---------- clock ----------
+        // ---------- play time (analytics) and pause ----------
 
-        /// <summary>The player touched a piece: the clock starts now (the 3-shape levels do the same).</summary>
-        public void StartClock() { if (Level != null && !Finished) Started = true; }
+        /// <summary>The player touched a piece: play time counts from now.</summary>
+        public void Touch() { if (Level != null && !Finished) Started = true; }
 
-        public void Tick(double dtMs) { if (Started && !Paused && !Finished && dtMs > 0) ElapsedMs += dtMs; }
+        public void Tick(double dtMs) { if (Started && !Paused && !Finished && dtMs > 0) PlayMs += dtMs; }
 
         public void Pause() { if (!Finished) Paused = true; }
         public void Resume() { Paused = false; }
-
-        /// <summary>The time that counts for records: rounded ms, capped at 59:59.9.</summary>
-        public int FinalMs => (int)Math.Min(Rules.MaxTimeMs, Math.Floor(ElapsedMs + 0.5));
 
         // ---------- hints ----------
 
@@ -161,8 +159,8 @@ namespace KraftForm.Core
             return HintPid >= 0 ? HintResult.Wait : HintResult.Shown;
         }
 
-        /// <summary>Point at the place of a piece that is not home yet; costs <see cref="Tuning.HintPenaltyMs"/> unless <paramref name="free"/>.</summary>
-        public HintResult UseHint(bool free = false)
+        /// <summary>Point at the place of a piece that is not home yet. It costs no time; the game takes it from the hint wallet.</summary>
+        public HintResult UseHint()
         {
             var can = CanHint();
             if (can != HintResult.Shown) return can;
@@ -170,7 +168,6 @@ namespace KraftForm.Core
             {
                 if (Home(i)) continue;
                 Started = true;
-                if (!free) ElapsedMs += Tuning.Current.HintPenaltyMs;
                 Hints++;
                 HintPid = i;
                 return HintResult.Shown;

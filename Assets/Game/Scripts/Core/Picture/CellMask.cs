@@ -49,6 +49,9 @@ namespace KraftForm.Core
         /// <summary>Quarter triangles in the mask: 4 for a full cell, 2 for a half.</summary>
         public static int Count(int mask) => (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1);
 
+        /// <summary>Two neighbouring cells touch when both cover the quarter at their shared edge; dir 0-3 = N, E, S, W from a to b.</summary>
+        public static bool Touch(int maskA, int maskB, int dir) => (maskA >> dir & 1) != 0 && (maskB >> ((dir + 2) & 3) & 1) != 0;
+
         /// <summary>The quarter under a point of the cell; (0, 0) is its top-left corner and (1, 1) its bottom-right one.</summary>
         public static byte QuarterAt(double x, double y) => x + y < 1 ? (x > y ? N : W) : (x > y ? E : S);
     }
