@@ -12,6 +12,8 @@ namespace KraftForm.Game
     /// </summary>
     public static class KraftServices
     {
+        public const string KeyUpdateForceBelow = "update_force_below";
+
         /// <summary>Remote Config keys and defaults locked 2026-12-01 (the reference's RC object).</summary>
         public static readonly Dictionary<string, object> RemoteDefaults = new Dictionary<string, object>
         {
@@ -26,6 +28,8 @@ namespace KraftForm.Game
             { Tuning.KeyHintAdPerLevel, (long)Tuning.DefaultHintAdPerLevel },
             { Tuning.KeyStreakWeekDays, (long)Tuning.DefaultStreakWeekDays }, { Tuning.KeyStreakWeekReward, (long)Tuning.DefaultStreakWeekReward },
             { Tuning.KeyStreakMonthDays, (long)Tuning.DefaultStreakMonthDays }, { Tuning.KeyStreakMonthReward, (long)Tuning.DefaultStreakMonthReward },
+            // version code N: installs below it get Play's full-screen update; 0 = never forced (2026-12-15)
+            { KeyUpdateForceBelow, 0L },
         };
 
         /// <summary>Raised after Remote Config values are applied again (a fetch finished): unlock levels may have moved.</summary>
@@ -33,6 +37,12 @@ namespace KraftForm.Game
 
         public static readonly AdPacing Pacing = new AdPacing();
         static bool _started;
+
+        /// <summary>After the consent step, how long the update check waits for Remote Config before using the default.</summary>
+        public const double UpdateFlagsTimeoutSeconds = 5;
+        static bool _updateChecked;
+        static int _updateForceBelow;
+        static double _consentDoneAt = double.NaN;
 
         /// <summary>Analytics go out only from release builds: development builds and the Editor never count as players.</summary>
         public static bool SendAnalytics => !Debug.isDebugBuild && !Application.isEditor;
@@ -46,13 +56,16 @@ namespace KraftForm.Game
             _started = true;
             GameAnalytics.EchoToConsole = Debug.isDebugBuild;
             RemoteFlags.SetDefaults(RemoteDefaults);
-            RemoteFlags.Ready += () => { ApplyPacing(p); ApplyTuning(); TuningChanged?.Invoke(); };
+            RemoteFlags.Ready += () => { ApplyPacing(p); ApplyTuning(); TuningChanged?.Invoke(); RecheckUpdate(); };
             RemoteFlags.Init();
             ApplyPacing(p);
             ApplyTuning();
             Pacing.StartSession(Time.realtimeSinceStartupAsDouble);
             // one "last ad of any kind" time: no interstitial within the gap after a rewarded ad
             RewardedAds.AdFinished += _ => Pacing.RewardedShown(Time.realtimeSinceStartupAsDouble);
+            // Google Play in-app updates: the check itself starts from Tick
+            AppLifecycle.CameBack += AppUpdates.OnResume;
+            AppLifecycle.WentToBackground += AppUpdates.OnPause;
             // consent first; nothing is collected and no ad SDK starts before the form is answered or not required
             Consent.Run(() =>
             {
@@ -110,6 +123,35 @@ namespace KraftForm.Game
         {
             RewardedAds.Tick();
             InterstitialAds.Tick();
+            AppUpdates.Tick();
+            if (!_updateChecked) CheckUpdateWhenDue();
+        }
+
+        /// <summary>
+        /// The one update check at start is due once the consent step is over (its form and Play's dialog never overlap)
+        /// and Remote Config is ready, or did not answer in time. Pure, for the tests.
+        /// </summary>
+        public static bool UpdateCheckDue(bool consentDone, bool flagsReady, double secondsSinceConsent)
+            => consentDone && (flagsReady || secondsSinceConsent >= UpdateFlagsTimeoutSeconds);
+
+        static void CheckUpdateWhenDue()
+        {
+            if (!Consent.Checked) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (double.IsNaN(_consentDoneAt)) _consentDoneAt = now;
+            if (!UpdateCheckDue(true, RemoteFlags.IsReady, now - _consentDoneAt)) return;
+            _updateChecked = true;
+            _updateForceBelow = (int)RemoteFlags.Long(KeyUpdateForceBelow);
+            AppUpdates.Check(_updateForceBelow);
+        }
+
+        /// <summary>Remote Config came after the check: ask again only if it now forces a newer version.</summary>
+        static void RecheckUpdate()
+        {
+            int force = (int)RemoteFlags.Long(KeyUpdateForceBelow);
+            if (!_updateChecked || force <= _updateForceBelow) return;
+            _updateForceBelow = force;
+            AppUpdates.Check(force);
         }
     }
 }

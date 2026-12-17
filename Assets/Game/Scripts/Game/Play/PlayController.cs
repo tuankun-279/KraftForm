@@ -82,6 +82,9 @@ namespace KraftForm.Game
         int _zoomShown = -1;
         bool _finishSent, _active;
 
+        /// <summary>A level is on the play screen (also while paused or showing its result).</summary>
+        public bool Active => _active;
+
         static string[] BuildZoomTexts()
         {
             var a = new string[11];
