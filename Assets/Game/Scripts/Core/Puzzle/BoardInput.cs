@@ -7,6 +7,8 @@ namespace KraftForm.Core
     /// piece back, two-finger pinch and pan, double tap to reset the zoom, wheel zoom. Port of the pointerdown,
     /// pointermove, endDrag, pointercancel and wheel handlers of the HTML5 reference v9.1 (owner rules 2026-12-01:
     /// one finger only drags pieces, two fingers zoom and pan, a second finger cancels the drag, the tray never zooms).
+    /// Known differences from the reference (owner, 2026-12-15): a drop lands on the nearest fitting spot within
+    /// <see cref="BoardLayout.SnapRadius"/>, and a touch drag of a board piece floats above the finger like a tray piece.
     /// Coordinates are <see cref="BoardLayout"/> units. The game feeds pointer events and plays sounds, toasts and
     /// haptics from the returned <see cref="Outcome"/>.
     /// </summary>
@@ -176,7 +178,12 @@ namespace KraftForm.Core
             if (Drag == null) return;
             var dr = Drag.Value;
             dr.X = x; dr.Y = y;
-            if (!dr.Moved && Math.Sqrt(Sq(x - dr.Sx) + Sq(y - dr.Sy)) > BoardLayout.DragThreshold) { dr.Moved = true; dr.Lifted = true; }
+            if (!dr.Moved && Math.Sqrt(Sq(x - dr.Sx) + Sq(y - dr.Sy)) > BoardLayout.DragThreshold)
+            {
+                dr.Moved = true; dr.Lifted = true;
+                // a touched board piece also floats above the finger, so the finger never hides it
+                if (dr.FromBoard && dr.Touch) dr.Oy += _layout.Cell * BoardLayout.TouchLift;
+            }
             Drag = dr;
         }
 
@@ -190,11 +197,9 @@ namespace KraftForm.Core
             Drag = null;
             var s = _session;
             LastPid = d.Pid;
-            var p = s.Pieces[d.Pid];
             if (d.FromBoard && !d.Moved) { s.Lift(d.Pid); return Outcome.SentBack; }
             if (!d.Moved) return Outcome.TrayTap;
-            _layout.SnapAt(d.X, d.Y, d.Ox, d.Oy, out int r, out int c);
-            if (_layout.Visible(Shapes.All[p.Si], r, c))
+            if (ResolveDrop(d, out int r, out int c))
             {
                 var result = s.Place(d.Pid, r, c);
                 if (result == LevelSession.PlaceResult.Placed) return Outcome.Placed;
@@ -219,16 +224,45 @@ namespace KraftForm.Core
             return true;
         }
 
-        /// <summary>Where the snap preview would land for the current drag, or false when not over the board or not fitting.</summary>
+        /// <summary>Where the dragged piece lands when it is let go now, or false when it would go back to the tray.</summary>
         public bool PreviewSnap(out int r, out int c)
         {
             r = c = 0;
             if (Drag == null) return false;
             var d = Drag.Value;
-            if (!d.Moved || !_layout.InBoard(d.Y)) return false;
-            _layout.SnapAt(d.X, d.Y, d.Ox, d.Oy, out r, out c);
-            return _session.Fits(_session.Pieces[d.Pid].Si, r, c);
+            return d.Moved && ResolveDrop(d, out r, out c);
         }
+
+        /// <summary>
+        /// The spot a drop lands on (the preview and the drop share it): the rounded spot when the piece fits there, else
+        /// the nearest fitting spot within <see cref="BoardLayout.SnapRadius"/>. On a tie: a spot that kicks no other piece
+        /// out, then the first in row, column order.
+        /// </summary>
+        bool ResolveDrop(in DragState d, out int r, out int c)
+        {
+            int si = _session.Pieces[d.Pid].Si;
+            _layout.SnapAt(d.X, d.Y, d.Ox, d.Oy, out r, out c);
+            if (CanLand(si, r, c)) return true;
+
+            const double radius = BoardLayout.SnapRadius, eps = 1e-9;
+            _layout.PieceCell(d.X, d.Y, d.Ox, d.Oy, out double fr, out double fc);
+            int r0 = (int)Math.Ceiling(fr - radius - eps), r1 = (int)Math.Floor(fr + radius + eps);
+            int c0 = (int)Math.Ceiling(fc - radius - eps), c1 = (int)Math.Floor(fc + radius + eps);
+            double best = double.PositiveInfinity;
+            bool bestKicks = false;
+            for (int rr = r0; rr <= r1; rr++)
+                for (int cc = c0; cc <= c1; cc++)
+                {
+                    double dist = Math.Sqrt(Sq(rr - fr) + Sq(cc - fc));
+                    if (dist > radius + eps || dist > best + eps || !CanLand(si, rr, cc)) continue;
+                    bool kicks = _session.Kicks(d.Pid, rr, cc);
+                    if (dist >= best - eps && (kicks || !bestKicks)) continue;
+                    best = dist; bestKicks = kicks; r = rr; c = cc;
+                }
+            return best <= radius + eps;
+        }
+
+        bool CanLand(int si, int r, int c) => _session.Fits(si, r, c) && _layout.Visible(Shapes.All[si], r, c);
 
         static double Sq(double v) => v * v;
 

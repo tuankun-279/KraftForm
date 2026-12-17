@@ -139,6 +139,9 @@ namespace KraftForm.Tests
             Assert.That(() => _play.Step(), Is.Not.AllocatingGCMemory(), "frame while dragging");
             Assert.That(() => _play.Input.Move(99, L.Bx + 4.2 * L.Cell, L.Oy + 2.7 * L.Cell), Is.Not.AllocatingGCMemory(), "pointer move");
             _play.Input.Cancel(99);
+            _play.Step();
+            Assert.IsFalse(_play.View.Motion.AtRest(0), "the piece is on its way back");
+            Assert.That(() => _play.Step(), Is.Not.AllocatingGCMemory(), "frame while a piece flies back");
 
             _play.Layout.ZoomAt(1.6, 100, 100);
             _play.Step();

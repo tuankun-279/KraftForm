@@ -32,6 +32,8 @@ namespace KraftForm.Core
         public const double DragThreshold = 6;
         /// <summary>Touch pick-up: the piece floats this many cells above the finger (so the finger never hides it).</summary>
         public const double TouchLift = 0.7;
+        /// <summary>A drop lands on the nearest fitting spot up to this many cells from where the piece was let go.</summary>
+        public const double SnapRadius = 1.0;
         /// <summary>Two taps on an empty board spot within this time (ms) reset the zoom.</summary>
         public const double DoubleTapMs = 320;
         /// <summary>Wheel zoom: factor exp(-deltaY * WheelRate), deltaY in CSS px (one notch is about 100).</summary>
@@ -142,6 +144,13 @@ namespace KraftForm.Core
         {
             r = (int)JsMath.Round((y - oy - Oy) / Cell);
             c = (int)JsMath.Round((x - ox - Bx) / Cell);
+        }
+
+        /// <summary>Top-left of a dragged piece drawn at (x - ox, y - oy), in cells (not rounded).</summary>
+        public void PieceCell(double x, double y, double ox, double oy, out double r, out double c)
+        {
+            r = (y - oy - Oy) / Cell;
+            c = (x - ox - Bx) / Cell;
         }
 
         /// <summary>The whole piece lands inside the visible table (2 px tolerance).</summary>
