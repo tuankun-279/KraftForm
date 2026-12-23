@@ -49,6 +49,11 @@ until a key is set in the console.
 | `streak_week_reward` | int | 1 | 0..10 | Hints on each week day of the cycle. |
 | `streak_month_days` | int | 30 | 1..365 | Length of the streak cycle; its last day gives `streak_month_reward` hints (no week reward that day), then a new cycle starts (day 31 is cycle day 1). |
 | `streak_month_reward` | int | 3 | 0..10 | Hints on the last day of each cycle. |
+| `diff_step_levels` | int | 5 | 1..50 | Levels per difficulty tier on the ramp. Lower = harder sooner. |
+| `diff_peak_tier` | int | 6 | 1..6 | Highest tier the ramp reaches (1 = easiest). The player's own offset may still go above it. |
+| `diff_check_every` | int | 10 | 5..50, or 0 | Newly cleared levels between two difficulty checks; 0 turns the checks off and keeps the player's offset. |
+| `diff_fast_ratio` | number | 0.75 | 0.1..1.5 | A check whose median time / expected time is below this, with few give-ups, makes the next levels one tier harder. Higher = more players move up. |
+| `diff_slow_ratio` | number | 1.5 | 0.5..5, never below `diff_fast_ratio` | A check whose median is above this, or with many give-ups, makes the next levels one tier easier. |
 
 - Safety rules kept in code: the first ad level is never below 6 (`AdPacing.MinFirstLevel`), and the minimum gap also
   starts after a rewarded ad. Out-of-range values are clamped in Core `Tuning.From`; a NaN or infinite penalty falls
@@ -61,6 +66,12 @@ until a key is set in the console.
   `streak_week_reward`, `streak_month_days`, `streak_month_reward`) are not created in the Firebase console yet. The
   app uses its defaults until a key is added there (Firebase console > Remote Config > Add parameter, same name and
   type) and published.
+- Difficulty (Core `Difficulty`, 2026-12-23): the tier of a level is the ramp plus a saved offset of the player, which
+  moves by at most one tier per check. The tier is fixed when the level is first started, so a change in the console
+  only affects levels the player has not opened yet. Saves from before this rule keep the tiers of the levels they had
+  opened, and their next level is at most one tier harder. Replays and the daily never count. Each check logs
+  `difficulty_check` (`level`, `delta`, `offset`, `tier_next`, `ratio`, `give_ups`). The five `diff_*` keys are not
+  created in the Firebase console yet.
 - Hint wallet: each hint costs one from the wallet, and the player gets `hint_start` hints once when the hint button
   unlocks. With 0 hints, tapping the button shows a rewarded ad (placement `hint`, at most `hint_ad_per_level` per
   level attempt) and the hint is used at once; if no ad can be shown, the hint is granted anyway and
