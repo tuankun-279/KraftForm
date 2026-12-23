@@ -41,10 +41,16 @@ namespace KraftForm.Game
             /// <summary>Hint wallet (2026-12-08): 0 and false in older saves, which get the start hints once.</summary>
             public int hints;
             public bool hintStartGiven;
+            /// <summary>Difficulty format: 0 in saves written before 2026-12-23 (see <see cref="Progress.MigrateDifficulty"/>).</summary>
+            public int diffV;
+            public int diffOffset, diffStartAt = -1;
+            public Entry[] tiers, replayGiveUps;
         }
 
         /// <summary>Current version of the staged-unlock fields.</summary>
         const int FeaturesVersion = 1;
+        /// <summary>Current version of the difficulty fields.</summary>
+        const int DifficultyVersion = 1;
 
         public static string ToJson(Progress p)
         {
@@ -64,6 +70,8 @@ namespace KraftForm.Game
                 features = Sorted(p.Features), pointed = Sorted(p.Pointed),
                 freeHintUsed = p.FreeHintUsed,
                 hints = p.Hints, hintStartGiven = p.HintStartGiven,
+                diffV = DifficultyVersion, diffOffset = p.DiffOffset, diffStartAt = p.DiffStartAt,
+                tiers = Entries(p.Tiers), replayGiveUps = Entries(p.ReplayGiveUps),
             };
             for (int i = 0; i < p.Batches.Count; i++) d.batches[i] = new BatchDto { @base = p.Batches[i].Base, made = p.Batches[i].Made };
             p.Cleared.CopyTo(d.cleared);
@@ -135,7 +143,21 @@ namespace KraftForm.Game
             p.Hints = Math.Max(0, d.hints);
             p.HintStartGiven = d.hintStartGiven;
             if (d.featuresV < FeaturesVersion) p.MigrateFeatures();   // older save: what it already passed opens without a hand
+            ReadDifficulty(p, d);
             return p;
+        }
+
+        /// <summary>The opened levels' tiers and the offset, or the migration of an older save. Bad values are clamped or dropped.</summary>
+        static void ReadDifficulty(Progress p, Dto d)
+        {
+            if (d.diffV < DifficultyVersion) { p.MigrateDifficulty(); return; }
+            if (d.tiers != null)
+                foreach (var e in d.tiers)
+                    if (e != null && int.TryParse(e.k, out int num) && num >= 0 && num < p.TotalLevels && Progress.KeyOf(num) == e.k)
+                        p.Tiers[e.k] = Difficulty.ClampTier(e.v);
+            if (d.replayGiveUps != null) Fill(p.ReplayGiveUps, d.replayGiveUps);
+            p.DiffOffset = Math.Max(-Difficulty.MaxOffset, Math.Min(Difficulty.MaxOffset, d.diffOffset));
+            p.DiffStartAt = d.diffStartAt >= 0 && p.Tiers.ContainsKey(Progress.KeyOf(d.diffStartAt)) ? d.diffStartAt : -1;
         }
 
         /// <summary>

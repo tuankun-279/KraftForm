@@ -89,6 +89,42 @@ namespace KraftForm.Core
             return t;
         }
 
+        // ---------- difficulty ramp and checks (2026-12-23): see Difficulty ----------
+
+        public const string KeyDiffStepLevels = "diff_step_levels", KeyDiffPeakTier = "diff_peak_tier", KeyDiffCheckEvery = "diff_check_every";
+        public const string KeyDiffFastRatio = "diff_fast_ratio", KeyDiffSlowRatio = "diff_slow_ratio";
+
+        public const int DefaultDiffStepLevels = 5, DefaultDiffPeakTier = 6, DefaultDiffCheckEvery = 10;
+        public const double DefaultDiffFastRatio = 0.75, DefaultDiffSlowRatio = 1.5;
+        public const int MaxDiffStepLevels = 50, MinDiffCheckEvery = 5, MaxDiffCheckEvery = 50;
+        public const double MinDiffFastRatio = 0.1, MaxDiffFastRatio = 1.5, MinDiffSlowRatio = 0.5, MaxDiffSlowRatio = 5;
+
+        /// <summary>Levels per tier on the ramp.</summary>
+        public int DiffStepLevels { get; private set; } = DefaultDiffStepLevels;
+        /// <summary>Highest tier the ramp reaches, 1-based (1..6); the player's offset may still go above it.</summary>
+        public int DiffPeakTier { get; private set; } = DefaultDiffPeakTier;
+        /// <summary>Newly cleared levels between two difficulty checks; 0 = no checks (the offset stays as it is).</summary>
+        public int DiffCheckEvery { get; private set; } = DefaultDiffCheckEvery;
+        /// <summary>A median time / par under this makes the next levels harder.</summary>
+        public double DiffFastRatio { get; private set; } = DefaultDiffFastRatio;
+        /// <summary>A median time / par over this makes the next levels easier. Never below <see cref="DiffFastRatio"/>.</summary>
+        public double DiffSlowRatio { get; private set; } = DefaultDiffSlowRatio;
+
+        /// <summary>A copy with the difficulty values from Remote Config, clamped.</summary>
+        public Tuning WithDifficulty(long stepLevels, long peakTier, long checkEvery, double fastRatio, double slowRatio)
+        {
+            var t = (Tuning)MemberwiseClone();
+            t.DiffStepLevels = Clamp(stepLevels, 1, MaxDiffStepLevels);
+            t.DiffPeakTier = Clamp(peakTier, 1, Rules.Tiers.Length);
+            t.DiffCheckEvery = checkEvery <= 0 ? 0 : Clamp(checkEvery, MinDiffCheckEvery, MaxDiffCheckEvery);
+            t.DiffFastRatio = ClampRatio(fastRatio, MinDiffFastRatio, MaxDiffFastRatio, DefaultDiffFastRatio);
+            t.DiffSlowRatio = Math.Max(t.DiffFastRatio, ClampRatio(slowRatio, MinDiffSlowRatio, MaxDiffSlowRatio, DefaultDiffSlowRatio));
+            return t;
+        }
+
+        static double ClampRatio(double v, double min, double max, double fallback) =>
+            double.IsNaN(v) || double.IsInfinity(v) ? fallback : Math.Max(min, Math.Min(max, v));
+
         /// <summary>The 1-based level that opens <paramref name="feature"/> (int.MaxValue for an unknown one).</summary>
         public int LevelOf(string feature) =>
             feature == Features.Hint ? HintLevel : feature == Features.Daily ? DailyLevel : int.MaxValue;

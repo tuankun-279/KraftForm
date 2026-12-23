@@ -41,6 +41,17 @@ namespace KraftForm.Core
             return lv;
         }
 
+        /// <summary>
+        /// Level <paramref name="num"/> (0-based) of a player at a given tier (<see cref="Progress.TierOf"/>): the same
+        /// seed as <see cref="Generate"/>, without the batch base.
+        /// </summary>
+        public Level GenerateAt(int playerSeed, int num, int tier, int firstBatch)
+        {
+            var lv = Build(Hash.Hash2(playerSeed, num), tier);
+            lv.Num = num; lv.Batch = Rules.BatchOf(num, firstBatch); lv.Idx = num - Rules.BatchStart(lv.Batch, firstBatch);
+            return lv;
+        }
+
         /// <summary>The daily level for day key yyyymmdd: same for everyone, fixed tier.</summary>
         public Level GenerateDaily(int dayKey)
         {
