@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace KraftForm.Core
 {
-    /// <summary>One batch of levels (the first has <see cref="Progress.FirstBatch"/>, the others 20): its difficulty base.</summary>
+    /// <summary>One batch of levels (the first has <see cref="Progress.FirstBatch"/>, the others 20): its difficulty
+    /// base. Since 2026-12-23 the base no longer sets the tier of new levels (<see cref="Difficulty"/>).</summary>
     public sealed class BatchInfo
     {
         public int Base = 1;
@@ -65,6 +66,21 @@ namespace KraftForm.Core
         public int Hints;
         /// <summary>The start hints were given (once, when the hint button opened or on the update for older saves).</summary>
         public bool HintStartGiven;
+
+        /// <summary>
+        /// Tier of every level opened so far, by level key, fixed at its first start: a Remote Config change or a check
+        /// never moves a level the player has seen.
+        /// </summary>
+        public Dictionary<string, int> Tiers = new Dictionary<string, int>();
+        /// <summary>The part of <see cref="GiveUps"/> that came after the level's first clear: replays never feed a check.</summary>
+        public Dictionary<string, int> ReplayGiveUps = new Dictionary<string, int>();
+        /// <summary>Tiers added to the ramp for this player, moved by the checks.</summary>
+        public int DiffOffset;
+        /// <summary>
+        /// An older save's last level on the old formula (0-based) until its starting offset is settled, else -1. It
+        /// waits for the next new level because Remote Config is not applied yet when the save loads.
+        /// </summary>
+        public int DiffStartAt = -1;
 
         /// <summary>The 1-based level the player has reached (the first one not yet cleared).</summary>
         public int ReachedLevel => Unlocked + 1;
@@ -130,6 +146,69 @@ namespace KraftForm.Core
         /// <summary>Base of batch b (1 when it has none yet, like the prototype's <c>|| 1</c>).</summary>
         public int BaseOf(int b) => b >= 0 && b < Batches.Count && Batches[b].Base > 0 ? Batches[b].Base : 1;
 
+        // ---------- difficulty (2026-12-23) ----------
+
+        /// <summary>The offset in use: the saved one, or the starting offset of an older save that is not settled yet.</summary>
+        int OffsetNow => DiffStartAt >= 0 && Tiers.TryGetValue(KeyOf(DiffStartAt), out int last)
+            ? Difficulty.StartOffset(last, DiffStartAt + 1, Tuning.Current) : DiffOffset;
+
+        void SettleStartOffset()
+        {
+            DiffOffset = OffsetNow;
+            DiffStartAt = -1;
+        }
+
+        /// <summary>Tier of level <paramref name="num"/>: the fixed one once it was opened, else what it would get now.</summary>
+        public int TierOf(int num) => Tiers.TryGetValue(KeyOf(num), out int t) ? t : Difficulty.TierAt(num, OffsetNow, Tuning.Current);
+
+        /// <summary>Fix the tier of level <paramref name="num"/> at its first start. True when it is new (save it).</summary>
+        public bool OpenLevel(int num)
+        {
+            string key = KeyOf(num);
+            if (Tiers.ContainsKey(key)) return false;
+            SettleStartOffset();
+            Tiers[key] = TierOf(num);
+            return true;
+        }
+
+        /// <summary>
+        /// A save from before 2026-12-23: every level up to the current one keeps the tier of the old batch formula, so
+        /// best times and the level in progress do not move; the levels after it follow the new ramp.
+        /// </summary>
+        public void MigrateDifficulty()
+        {
+            int last = Math.Min(Unlocked, TotalLevels - 1);
+            for (int num = 0; num <= last; num++)
+            {
+                int b = BatchOf(num);
+                Tiers[KeyOf(num)] = Rules.TierFor(BaseOf(b), num - BatchStart(b), b);
+            }
+            DiffOffset = 0;
+            DiffStartAt = last;
+        }
+
+        /// <summary>After the first clear of level <paramref name="num"/>: when a check is due, judge the last levels and move the offset.</summary>
+        DifficultyCheck CheckDifficulty(int num)
+        {
+            var t = Tuning.Current;
+            int every = t.DiffCheckEvery;
+            if (every <= 0 || (num + 1) % every != 0) return default;
+            var ratios = new List<double>(every);
+            int gu = 0;
+            for (int i = num + 1 - every; i <= num; i++)
+            {
+                string k = KeyOf(i);
+                if (GiveUps.TryGetValue(k, out int g)) gu += g - (ReplayGiveUps.TryGetValue(k, out int r) ? r : 0);
+                if (First.TryGetValue(k, out int ms) || Best.TryGetValue(k, out ms)) ratios.Add(ms / 1000.0 / Rules.Tiers[TierOf(i)].Par);
+            }
+            int delta = Difficulty.Judge(ratios, gu, every, t, out double median);
+            SettleStartOffset();
+            // from the clamped tier, so an offset never builds up past the top or the bottom
+            int next = Difficulty.ClampTier(Difficulty.TierAt(num + 1, DiffOffset, t) + delta);
+            DiffOffset = next - Difficulty.Ramp(num + 1, t);
+            return new DifficultyCheck(num + 1, delta, DiffOffset, next, median, gu);
+        }
+
         /// <summary>The outcome of <see cref="RecordClear"/>, for the result popup.</summary>
         public readonly struct ClearResult
         {
@@ -142,8 +221,12 @@ namespace KraftForm.Core
             /// cap) and how many of them were added (the rest was over <see cref="Tuning.HintMax"/>).
             /// </summary>
             public readonly int StreakWeekHints, StreakMonthHints, StreakHintsAdded;
-            public ClearResult(int ms, int prev, bool isBest, bool first, bool endOfBatch, int week = 0, int month = 0, int added = 0)
+            /// <summary>The difficulty check this clear ran, if one was due.</summary>
+            public readonly DifficultyCheck Check;
+            public ClearResult(int ms, int prev, bool isBest, bool first, bool endOfBatch, int week = 0, int month = 0, int added = 0,
+                DifficultyCheck check = default)
             {
+                Check = check;
                 Ms = ms; PrevBest = prev; IsBest = isBest; FirstClear = first; EndOfBatch = endOfBatch;
                 StreakWeekHints = week; StreakMonthHints = month; StreakHintsAdded = added;
             }
@@ -176,14 +259,18 @@ namespace KraftForm.Core
                 }
             }
             else if (lv.Num >= Unlocked) Unlocked = lv.Num + 1;
+            var check = firstClear && !lv.IsDaily ? CheckDifficulty(lv.Num) : default;
             bool endOfBatch = !lv.IsDaily && lv.Num == TotalLevels - 1 && firstClear;
-            return new ClearResult(ms, hadPrev ? prev : -1, isBest, firstClear, endOfBatch, week, month, added);
+            return new ClearResult(ms, hadPrev ? prev : -1, isBest, firstClear, endOfBatch, week, month, added, check);
         }
 
         public void RecordGiveUp(Level lv)
         {
             GiveUps.TryGetValue(lv.Key, out int n);
             GiveUps[lv.Key] = n + 1;
+            if (lv.IsDaily || !Cleared.Contains(lv.Key)) return;
+            ReplayGiveUps.TryGetValue(lv.Key, out int r);
+            ReplayGiveUps[lv.Key] = r + 1;
         }
 
         /// <summary>judgeBatch(b) from this save.</summary>

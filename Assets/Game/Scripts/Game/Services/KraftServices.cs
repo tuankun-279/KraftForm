@@ -28,6 +28,10 @@ namespace KraftForm.Game
             { Tuning.KeyHintAdPerLevel, (long)Tuning.DefaultHintAdPerLevel },
             { Tuning.KeyStreakWeekDays, (long)Tuning.DefaultStreakWeekDays }, { Tuning.KeyStreakWeekReward, (long)Tuning.DefaultStreakWeekReward },
             { Tuning.KeyStreakMonthDays, (long)Tuning.DefaultStreakMonthDays }, { Tuning.KeyStreakMonthReward, (long)Tuning.DefaultStreakMonthReward },
+            // difficulty ramp and the check every N levels (2026-12-23)
+            { Tuning.KeyDiffStepLevels, (long)Tuning.DefaultDiffStepLevels }, { Tuning.KeyDiffPeakTier, (long)Tuning.DefaultDiffPeakTier },
+            { Tuning.KeyDiffCheckEvery, (long)Tuning.DefaultDiffCheckEvery },
+            { Tuning.KeyDiffFastRatio, Tuning.DefaultDiffFastRatio }, { Tuning.KeyDiffSlowRatio, Tuning.DefaultDiffSlowRatio },
             // version code N: installs below it get Play's full-screen update; 0 = never forced (2026-12-15)
             { KeyUpdateForceBelow, 0L },
         };
@@ -106,7 +110,7 @@ namespace KraftForm.Game
             if (p.Ads != null) Pacing.Left = p.Ads.Left;
         }
 
-        /// <summary>Unlock levels, hint rules and the guide switch from Remote Config, clamped by <see cref="Tuning.From"/>.</summary>
+        /// <summary>Unlock levels, hint rules, the guide switch and the difficulty from Remote Config, clamped by <see cref="Tuning.From"/>.</summary>
         public static void ApplyTuning()
         {
             Tuning.Current = Tuning.From(
@@ -116,7 +120,10 @@ namespace KraftForm.Game
                 .WithHintWallet(
                     RemoteFlags.Long(Tuning.KeyHintStart), RemoteFlags.Long(Tuning.KeyHintMax), RemoteFlags.Long(Tuning.KeyHintAdPerLevel),
                     RemoteFlags.Long(Tuning.KeyStreakWeekDays), RemoteFlags.Long(Tuning.KeyStreakWeekReward),
-                    RemoteFlags.Long(Tuning.KeyStreakMonthDays), RemoteFlags.Long(Tuning.KeyStreakMonthReward));
+                    RemoteFlags.Long(Tuning.KeyStreakMonthDays), RemoteFlags.Long(Tuning.KeyStreakMonthReward))
+                .WithDifficulty(
+                    RemoteFlags.Long(Tuning.KeyDiffStepLevels), RemoteFlags.Long(Tuning.KeyDiffPeakTier), RemoteFlags.Long(Tuning.KeyDiffCheckEvery),
+                    RemoteFlags.Double(Tuning.KeyDiffFastRatio), RemoteFlags.Double(Tuning.KeyDiffSlowRatio));
         }
 
         public static void Tick()

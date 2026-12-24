@@ -321,7 +321,8 @@ namespace KraftForm.Game
 
         public void StartLevel(int num)
         {
-            var lv = _gen.Generate(P.Seed, num, P.BaseOf, P.FirstBatch);
+            if (P.OpenLevel(num)) Save.Persist();   // its tier is fixed from here on
+            var lv = _gen.GenerateAt(P.Seed, num, P.TierOf(num), P.FirstBatch);
             Show(Play.Hud);
             PrepareHint();
             Play.Begin(lv, Guided(num));
@@ -437,6 +438,9 @@ namespace KraftForm.Game
             var r = P.RecordClear(lv, s.FinalMs, TodayKey(), YesterdayKey());
             _streakCelebrate = lv.IsDaily && P.Daily.Last != lastDaily ? (r.StreakWeekHints + r.StreakMonthHints, r.StreakHintsAdded) : ((int, int)?)null;
             if (lv.IsDaily) KraftTrack.Log("daily_complete", ("streak", P.Daily.Streak));
+            if (r.Check.Ran)
+                KraftTrack.Log("difficulty_check", ("level", r.Check.Level), ("delta", r.Check.Delta), ("offset", r.Check.Offset),
+                    ("tier_next", r.Check.TierNext), ("ratio", Math.Round(r.Check.Ratio, 2)), ("give_ups", r.Check.GiveUps));
             if (r.StreakReward)
             {
                 int weekAdded = Math.Min(r.StreakWeekHints, r.StreakHintsAdded);
@@ -571,7 +575,7 @@ namespace KraftForm.Game
         void MakeStep()
         {
             int first = P.BatchStart(_makeBatch + 1);
-            _gen.Generate(P.Seed, first + _makeIndex, P.BaseOf, P.FirstBatch);
+            _gen.GenerateAt(P.Seed, first + _makeIndex, P.TierOf(first + _makeIndex), P.FirstBatch);
             _makeIndex++;
             SetProgress(_makeIndex / (float)Rules.Batch);
             Batch.Go.Label.text = Loc.F(KraftText.Making, _makeIndex);
